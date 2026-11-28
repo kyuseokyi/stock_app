@@ -19,7 +19,7 @@ export default function HomeFundCard() {
 }
 
 const linkBtn =
-  'inline-flex h-11 items-center justify-center rounded-btn bg-brand px-4 text-sm font-semibold text-ink transition hover:brightness-95'
+  'inline-flex h-11 items-center justify-center rounded-btn bg-brand px-4 text-sm font-semibold text-white transition hover:brightness-95'
 
 function HomeFundCardBody({ uid }: { uid: number | null }) {
   const [funds] = useState(() => loadFunds(uid))

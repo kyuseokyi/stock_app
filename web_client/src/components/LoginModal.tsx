@@ -197,7 +197,7 @@ function LoginDialog({ onClose, onSuccess, description, returnTo }: Omit<LoginMo
           <button
             type="submit"
             disabled={loading}
-            className="mt-3 h-11 w-full rounded-btn bg-brand px-4 text-sm font-semibold text-ink hover:brightness-95 disabled:cursor-wait disabled:opacity-50"
+            className="mt-3 h-11 w-full rounded-btn bg-brand px-4 text-sm font-semibold text-white hover:brightness-95 disabled:cursor-wait disabled:opacity-50"
           >
             {loading ? '로그인하고 있어요…' : '닉네임으로 시작'}
           </button>

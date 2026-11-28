@@ -68,9 +68,10 @@ function useGatedClick() {
   }
 }
 
+// 1차 메뉴 선택은 굵기만으로 — 화면 안 하위 탭(밑줄)과 겹쳐 보이지 않게(토스식 리뉴얼 4장)
 const topClass = (active: boolean) =>
-  `pb-1.5 text-base font-bold transition ${
-    active ? 'border-b-2 border-accent text-ink' : 'text-ink-muted hover:text-ink'
+  `inline-flex min-h-11 items-center text-base transition ${
+    active ? 'font-extrabold text-ink' : 'font-semibold text-ink-muted hover:text-ink'
   }`
 
 /** 데스크톱 상단 메뉴(모바일 폭에서는 숨김 — 하단 탭바가 대신) */
@@ -78,7 +79,7 @@ export function TopNav({ section }: { section: Section | null }) {
   const items = useNavItems()
   const gated = useGatedClick()
   return (
-    <nav className="mt-3 hidden items-center gap-5 sm:flex">
+    <nav className="mt-1 hidden items-center gap-5 sm:flex">
       {items.map((it) => (
         <Link
           key={it.key}
@@ -110,8 +111,8 @@ export function BottomTabBar({ section }: { section: Section | null }) {
               to={it.to}
               onClick={gated(it.key)}
               aria-current={active ? 'page' : undefined}
-              className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
-                active ? 'text-accent' : 'text-ink-muted'
+              className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] ${
+                active ? 'font-bold text-accent' : 'font-medium text-ink-muted'
               }`}
             >
               {it.icon}

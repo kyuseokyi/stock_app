@@ -216,7 +216,7 @@ export default function OrderPanel({
           <button
             type="button"
             onClick={() => setSheetOpen(false)}
-            className="mt-4 h-12 w-full rounded-btn bg-brand text-base font-bold text-ink"
+            className="mt-4 h-12 w-full rounded-btn bg-brand text-base font-bold text-white"
           >
             확인
           </button>
