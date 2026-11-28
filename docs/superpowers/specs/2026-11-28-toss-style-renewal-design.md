@@ -30,10 +30,10 @@
 |---|---|---|---|
 | `canvas` / `background` | `#f7f5ff` 라벤더 | `#F2F3F6` 연회색 | 화면 바탕, 영역 사이 띠 |
 | `surface` | `#ffffff` | `#FFFFFF` | 내용 영역 |
-| `fill` | `#efebfb` | `#F2F3F6` | 꺼진 필터 버튼·입력·보조 버튼 |
+| `fill` | `#efebfb` | `#E8EAEE` | 꺼진 필터 버튼·입력·보조 버튼(회색 바탕 위에서도 보이게 바탕보다 한 단계 진하게) |
 | `line` / `border` | `#ebe7f7` | `#E8EAEE` | 꼭 필요한 구분선 |
 | `ink` / `text` | `#25223a` | `#1C1E27` | 본문·숫자 |
-| `ink.muted` / `textSecondary` | `#6a6681` | `#6B7080` | 보조 글자(흰 바탕 4.9:1) |
+| `ink.muted` / `textSecondary` | `#6a6681` | `#5F6473` | 보조 글자(흰 바탕 5.9:1, `fill` 위 4.9:1) |
 | `brand` / `primary` | `#6f8ef0` | `#3462E0` | 버튼·링크·선택. 흰 글자 5.3:1 |
 | `brand.soft` / `primarySoft` | `#e2ecff` | `#E8EEFF` | 켜진 필터 버튼 바탕 |
 | `brand.strong` | `#4963c1` | `#274DB8` | 파란 글자 강조 |
