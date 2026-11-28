@@ -27,8 +27,8 @@ export const toReportScript = (msg: ReportMessage): string =>
   `window.__report&&window.__report(${JSON.stringify(msg)});true;`;
 
 const CSS = `
-:root { --bg:#f7f5ff; --surface:#fff; --surface-2:#efebfb; --line:#ebe7f7; --text:#25223a; --text-2:#8e8aa6; --text-3:#8e8aa6;
-  --accent:#6f8ef0; --accent-soft:#e2ecff; --up:#c93a6c; --down:#4f73d9; --warn:#c93a6c; --warn-soft:#fbd6e4; }
+:root { --bg:#F2F3F6; --surface:#fff; --surface-2:#E8EAEE; --line:#E8EAEE; --text:#1C1E27; --text-2:#5F6473; --text-3:#5F6473;
+  --accent:#3462E0; --accent-soft:#E8EEFF; --up:#D42B37; --down:#2F64D6; --warn:#D42B37; --warn-soft:#FDECEE; }
 * { box-sizing:border-box; }
 html { -webkit-text-size-adjust:100%; }
 body { margin:0; background:var(--bg); color:var(--text);

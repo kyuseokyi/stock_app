@@ -71,7 +71,7 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-30 border-b border-line bg-canvas/90 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
         <div className={`mx-auto ${headerWidth} px-4 py-3`}>
           <div className="flex items-center justify-between">
             <Link to="/" className="inline-flex items-center gap-1.5 text-lg font-bold text-ink">
@@ -105,7 +105,7 @@ export default function Layout() {
           {/* 블로그(커뮤니티) 섹션일 때만 게시판 탭 */}
           {section === 'community' && boards.length > 1 && (
             <nav aria-label="게시판" className="mt-3">
-              <ScrollRow fade="canvas">
+              <ScrollRow fade="surface">
               {boards.map((b) => (
                 <NavLink
                   key={b.id}
