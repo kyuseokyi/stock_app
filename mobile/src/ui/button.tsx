@@ -1,5 +1,5 @@
 import { ActivityIndicator, Pressable, Text } from 'react-native';
-import { StyleSheet } from 'react-native-unistyles';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 type Props = {
   label: string;
@@ -26,6 +26,7 @@ export function Button({
   labelColor,
 }: Props) {
   const isDisabled = disabled || loading;
+  const { theme } = useUnistyles();
   return (
     <Pressable
       onPress={onPress}
@@ -41,7 +42,7 @@ export function Button({
         isDisabled && styles.disabled,
       ]}>
       {loading ? (
-        <ActivityIndicator color={variant === 'primary' ? '#ffffff' : undefined} />
+        <ActivityIndicator color={variant === 'primary' ? theme.colors.onPrimary : undefined} />
       ) : (
         <Text style={[styles.label, styles[`${variant}Label`], labelColor ? { color: labelColor } : null]}>{label}</Text>
       )}
@@ -63,6 +64,6 @@ const styles = StyleSheet.create((theme) => ({
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.5 },
   label: { fontSize: 16, fontWeight: '700' },
-  primaryLabel: { color: '#ffffff' },
+  primaryLabel: { color: theme.colors.onPrimary }, // 어두운 화면에선 밝은 파랑 위라 어두운 글자
   secondaryLabel: { color: theme.colors.text },
 }));
