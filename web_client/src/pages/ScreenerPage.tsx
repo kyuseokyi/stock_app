@@ -11,7 +11,6 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
 import { DEFAULT_FILTERS, activeCanslimFilters } from '../lib/canslim'
 import type { CanslimItem, CanslimMarket, ScreenFilters } from '../types/screener'
 import PageHeader from '../components/ui/PageHeader'
-import FilterPanel from '../components/ui/FilterPanel'
 import { ListSkeleton } from '../components/ui/Skeleton'
 import TodayPicks from '../components/screener/TodayPicks'
 import Button from '../components/ui/Button'
@@ -80,10 +79,9 @@ export default function ScreenerPage() {
       )}
       <MarketStrip markets={markets} date={date} loading={state === 'loading'} />
       <TodayPicks />
-      <Card>
-        <FilterPanel activeCount={activeCanslimFilters(filters)}>
-          <CanslimFilters value={filters} onChange={setFilters} />
-        </FilterPanel>
+      {/* 한 줄 필터 바 — 칩 여러 줄을 접던 FilterPanel 은 더 필요 없다 */}
+      <Card padding="sm">
+        <CanslimFilters value={filters} onChange={setFilters} />
       </Card>
 
       {state === 'failed' && (
@@ -100,7 +98,17 @@ export default function ScreenerPage() {
       {state === 'ready' && items.length > 0 && (
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start lg:gap-4">
           <Card>
-            <p className="mb-1 text-xs text-ink-muted">{total.toLocaleString('ko-KR')}개 종목</p>
+            <div className="mb-1 flex min-h-9 items-center justify-between text-xs text-ink-muted">
+              <span>
+                <b className="font-bold text-ink">{total.toLocaleString('ko-KR')}개</b> 종목
+                {activeCanslimFilters(filters) > 0 && ` · 필터 ${activeCanslimFilters(filters)}개`}
+              </span>
+              {activeCanslimFilters(filters) > 0 && (
+                <button type="button" onClick={() => setFilters(DEFAULT_FILTERS)} className="min-h-9 font-semibold text-ink-muted hover:text-ink">
+                  초기화
+                </button>
+              )}
+            </div>
             <CanslimList
               items={items}
               selected={shown}
