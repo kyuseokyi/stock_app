@@ -24,7 +24,7 @@ describe('항목 표시', () => {
     expect(letterStatusText(-1)).toBe('데이터 부족')
   })
   it('배지 색 구분 — 통과 채움, 미달 빈 테두리, 부족·준비 중 점선', () => {
-    expect(letterBadgeClass(1)).toBe('bg-brand text-ink')
+    expect(letterBadgeClass(1)).toBe('bg-brand text-white')
     expect(letterBadgeClass(0)).toBe('ring-1 ring-inset ring-line text-ink-muted')
     expect(letterBadgeClass(-1)).toBe('border border-dashed border-line text-ink-muted')
     expect(letterBadgeClass(-2)).toBe(letterBadgeClass(-1))
