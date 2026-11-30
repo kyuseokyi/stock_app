@@ -68,7 +68,7 @@ export default function HomeScreen() {
             {/* ① 내 펀드 */}
             <HomeFundCard />
             {/* ② 추천 블로그 글 — 헤더 오른쪽에서 블로그 탭으로 보낸다 */}
-            <View style={[styles.header, styles.sectionGap]}>
+            <View style={[styles.header, styles.postsGap]}>
               <Text style={styles.title} accessibilityRole="header">📌 추천 블로그 글</Text>
               <Pressable
                 onPress={() => router.push('/community')}
@@ -149,7 +149,10 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.text,
   },
   sectionGap: {
-    marginTop: theme.gap(3.5), // 섹션 간 24~32px(디자인 언어)
+    marginTop: theme.gap(1.5), // 영역 사이 좁은 띠(토스식 리뉴얼 4단계 — 예전 28px)
+  },
+  postsGap: {
+    marginTop: theme.gap(3), // 추천 글 머리줄은 흰 영역 밖이라 조금 더 띄운다
   },
   moreHit: {
     minHeight: 44,
@@ -163,13 +166,13 @@ const styles = StyleSheet.create((theme) => ({
   },
   title: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '800',
     color: theme.colors.text,
   },
   moreLink: {
     fontSize: 14,
     fontWeight: '600',
-    color: theme.colors.primary,
+    color: theme.colors.textSecondary,
   },
   hint: {
     fontSize: 14,

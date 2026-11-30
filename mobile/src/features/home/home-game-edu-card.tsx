@@ -4,7 +4,7 @@ import { StyleSheet } from 'react-native-unistyles';
 
 import { gameVisible } from '@/features/market-access/access';
 import { useGameAccess } from '@/features/market-access/use-game-access';
-import { Card } from '@/ui';
+import { Section } from '@/ui/section';
 
 /**
  * 홈 중단 '오늘의 실전 투자 교육' — 블로그에서 배운 원칙을 게임·차트 퀴즈로 연습하도록 게임 탭으로 안내(웹과 같은 문구).
@@ -16,9 +16,8 @@ export function HomeGameEduCard() {
   // 실제 시세 게임이 열려 있지 않으면(A안 — real_market 거짓·모름) 카드째 숨긴다(게임 탭과 같은 판단값)
   if (!gameVisible(useGameAccess())) return null;
   return (
-    <View style={styles.section}>
-      <Text style={styles.title} accessibilityRole="header">🎮 오늘의 실전 투자 교육</Text>
-      <Card style={styles.card}>
+    <Section title="🎮 오늘의 실전 투자 교육">
+      <View style={styles.card}>
         <Text style={styles.text}>블로그에서 배운 투자 원칙, 실전 차트 게임과 퀴즈로 연습해 보세요.</Text>
         <View style={styles.buttons}>
           <Pressable
@@ -36,21 +35,19 @@ export function HomeGameEduCard() {
             <Text style={styles.secondaryLabel}>🧩 10초 차트 퀴즈</Text>
           </Pressable>
         </View>
-      </Card>
-    </View>
+      </View>
+    </Section>
   );
 }
 
 const styles = StyleSheet.create((theme) => ({
-  section: { gap: theme.gap(1.5) },
-  title: { fontSize: 18, fontWeight: '700', color: theme.colors.text },
   card: { gap: theme.gap(1.5) },
-  text: { fontSize: 14, lineHeight: 20, color: theme.colors.text },
+  text: { fontSize: 14, lineHeight: 20, color: theme.colors.textSecondary },
   buttons: { gap: theme.gap(1) },
   btn: { minHeight: 48, borderRadius: theme.radius.button, alignItems: 'center', justifyContent: 'center', paddingHorizontal: theme.gap(2) },
   primary: { backgroundColor: theme.colors.primary },
   secondary: { backgroundColor: theme.colors.fill },
   pressed: { opacity: 0.85 },
-  primaryLabel: { fontSize: 15, fontWeight: '700', color: '#ffffff' },
+  primaryLabel: { fontSize: 15, fontWeight: '700', color: theme.colors.onPrimary }, // 어두운 화면은 어두운 글자(1단계 규칙)
   secondaryLabel: { fontSize: 15, fontWeight: '700', color: theme.colors.text },
 }));

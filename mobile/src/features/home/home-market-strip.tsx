@@ -11,7 +11,7 @@ import type { MacroValue, MarketIndex } from '@/features/market/types';
 import { useAutoRefresh } from '@/features/market/use-auto-refresh';
 import { useRestResource } from '@/features/market/use-rest-resource';
 import type { ScreenerFeatures } from '@/features/screener/api';
-import { Card } from '@/ui';
+import { Section } from '@/ui/section';
 
 import {
   homeMacroSourceLine,
@@ -81,13 +81,8 @@ export function HomeMarketStrip({ strip }: { strip: HomeMarketStripData }) {
   const goMarket = () => router.push('/market');
   if (!strip.visible) return null;
   return (
-    <View style={styles.section}>
-      <View style={styles.head}>
-        <Text style={styles.title} accessibilityRole="header">오늘 시장 참고</Text>
-        <Pressable onPress={goMarket} style={styles.more} accessibilityRole="link" accessibilityLabel="시장 더보기">
-          <Text style={styles.moreText}>시장 더보기 ›</Text>
-        </Pressable>
-      </View>
+    <Section title="오늘 시장 참고" onMore={goMarket} moreLabel="시장 더보기 ›">
+      <View style={styles.body}>
 
       {strip.phase === 'loading' ? (
         <View style={styles.grid} accessibilityLabel="오늘 시장을 불러오고 있어요">
@@ -96,19 +91,17 @@ export function HomeMarketStrip({ strip }: { strip: HomeMarketStripData }) {
       ) : null}
 
       {strip.phase === 'failed' ? (
-        <Card style={styles.failed}>
+        <View style={styles.failed}>
           <Text style={styles.failedText}>시장 지수를 불러오지 못했어요</Text>
           <Pressable onPress={() => void strip.reload()} style={styles.retry} accessibilityRole="button">
             <Text style={styles.retryText}>다시 시도</Text>
           </Pressable>
-        </Card>
+        </View>
       ) : null}
 
       {strip.phase === 'ready' ? (
         strip.indices.length === 0 && strip.macro.length === 0 ? (
-          <Card>
-            <Text style={styles.failedText}>시장 데이터는 매일 장 마감 후 갱신돼요.</Text>
-          </Card>
+          <Text style={styles.failedText}>시장 데이터는 매일 장 마감 후 갱신돼요.</Text>
         ) : (
           <View style={styles.grid}>
             {strip.indices.map((ix) => <IndexTile key={ix.code} index={ix} onPress={goMarket} />)}
@@ -121,7 +114,8 @@ export function HomeMarketStrip({ strip }: { strip: HomeMarketStripData }) {
         <Text style={styles.note}>{homeMacroSourceLine(strip.macro)}</Text>
       ) : null}
       <Text style={styles.note}>ⓘ 실시간 시세가 아니어서 실제 값과 차이가 있을 수 있어요. 투자 판단의 참고 자료예요.</Text>
-    </View>
+      </View>
+    </Section>
   );
 }
 
@@ -158,19 +152,15 @@ function MacroTile({ macro }: { macro: MacroValue }) {
 
 const styles = StyleSheet.create((theme) => ({
   basis: { fontSize: 12, color: theme.colors.textSecondary, fontVariant: ['tabular-nums'] },
-  section: { gap: theme.gap(1.5) },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { fontSize: 18, fontWeight: '700', color: theme.colors.text },
-  more: { minHeight: 44, justifyContent: 'center' },
-  moreText: { fontSize: 14, fontWeight: '600', color: theme.colors.primary },
+  body: { gap: theme.gap(1.5) },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.gap(1) },
   tile: {
     // 2열 — gap(1)=8 의 절반만큼 뺀다
     width: '48.5%',
     flexGrow: 1,
     minHeight: 64,
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.card,
+    backgroundColor: theme.colors.background, // 흰 영역 안의 연회색 타일(웹과 같음)
+    borderRadius: theme.radius.input,
     paddingHorizontal: theme.gap(1.5),
     paddingVertical: theme.gap(1.25),
     gap: 2,

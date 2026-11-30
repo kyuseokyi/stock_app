@@ -17,14 +17,15 @@ export default function HomePage() {
   return (
     <>
       {/* 탭 제목·스크린리더용 페이지 제목(화면에는 섹션 제목이 보인다).
-          space-y-8 밖에 둔다 — 안에 두면 보이지 않는 이 제목이 '앞 형제'가 되어 첫 섹션 위에 여백 32px 이 더 붙는다 */}
+          간격(space-y) 밖에 둔다 — 안에 두면 보이지 않는 이 제목이 '앞 형제'가 되어 첫 섹션 위에 여백이 한 번 더 붙는다 */}
       <h1 className="sr-only">FunNote 홈</h1>
-      <div className="space-y-8">
+      <div className="space-y-3 sm:space-y-4">
         <HomeFundCard />
 
         {/* 옆 칸(교육 카드·광고)이 둘 다 없으면 aside 가 비므로 숨기고, 넓은 화면도 1단으로 — 빈 20rem 칸이 남지 않게 */}
-        <div className="space-y-8 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8 lg:space-y-0 lg:[&:has(>aside:empty)]:grid-cols-1">
+        <div className="space-y-3 sm:space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-4 lg:space-y-0 lg:[&:has(>aside:empty)]:grid-cols-1">
           <FeaturedPosts
+            framed
             limit={wide ? 4 : 2}
             title={
               <>

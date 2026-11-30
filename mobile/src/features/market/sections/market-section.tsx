@@ -263,14 +263,14 @@ function InlineError({ text, onRetry }: { text: string; onRetry: () => void }) {
 }
 
 const styles = StyleSheet.create((theme) => ({
-  content: { paddingHorizontal: theme.gap(2.5), paddingTop: theme.gap(1), paddingBottom: theme.gap(2), gap: theme.gap(3) },
+  content: { paddingHorizontal: theme.gap(2.5), paddingTop: theme.gap(1), paddingBottom: theme.gap(2), gap: theme.gap(1.5) }, // 영역 사이 12px(토스식 리뉴얼 4단계, 예전 24px)
   section: { gap: theme.gap(1.5) },
   bleed: { flexGrow: 0, marginHorizontal: -theme.gap(2.5) },
   carousel: { gap: theme.gap(1.25), paddingHorizontal: theme.gap(2.5) },
   group: { gap: theme.gap(1) },
-  groupTitle: { fontSize: 16, fontWeight: '700', color: theme.colors.text },
+  groupTitle: { fontSize: 18, fontWeight: '800', color: theme.colors.text },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: theme.gap(1.5) },
-  card: { backgroundColor: theme.colors.surface, borderRadius: theme.radius.card, padding: theme.gap(2), gap: theme.gap(1.5) },
+  card: { backgroundColor: theme.colors.surface, borderRadius: theme.radius.card, paddingHorizontal: theme.gap(2.5), paddingVertical: theme.gap(2), gap: theme.gap(1.5) },
   muted: { fontSize: 14, color: theme.colors.textSecondary },
   subCaption: { fontSize: 13, color: theme.colors.textSecondary },
   inlineError: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.gap(1) },
