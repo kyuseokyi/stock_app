@@ -174,6 +174,7 @@ function StockMarketDetail({ features }: { features: ScreenerFeatures }) {
   )
 
   useDocumentTitle(valid ? scoreData?.name ?? info?.name : null)
+  const goBack = useGoBack(features) // 훅은 아래 조기 반환보다 앞에 — 주소가 바뀌어도 훅 순서 유지
 
   if (!valid) {
     return (
@@ -194,8 +195,6 @@ function StockMarketDetail({ features }: { features: ScreenerFeatures }) {
   const i = dayIdx >= 0 ? dayIdx : recent.length - 1
   const dayChange = i >= 1 && recent[i - 1].close > 0 ? ((recent[i].close - recent[i - 1].close) / recent[i - 1].close) * 100 : null
   const days = PERIODS.find((p) => p.key === period)?.days ?? 370
-
-  const goBack = useGoBack(features)
 
   return (
     <div className="space-y-3 sm:space-y-4">
