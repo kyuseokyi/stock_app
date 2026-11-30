@@ -35,7 +35,7 @@ const styles = StyleSheet.create((theme) => ({
   frame: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 12, backgroundColor: theme.colors.fill },
   cell: { flex: 1, minHeight: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 9 },
   cellOn: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.segmentOn,
     shadowColor: '#1C1E27', shadowOpacity: 0.08, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 1,
   },
   text: { fontSize: 14, fontWeight: '600', color: theme.colors.textSecondary },

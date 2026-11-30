@@ -134,7 +134,10 @@ describe('FinderTab', () => {
 })
 
 describe('FinderTab 한 줄 필터', () => {
-  beforeEach(() => getFinderScreen.mockResolvedValue(scr('2026-11-27', 1, ['A'])))
+  // 중괄호 필수 — 화살표가 mock 을 돌려주면 vitest 가 그것을 정리 함수로 인자 없이 불러 버린다
+  beforeEach(() => {
+    getFinderScreen.mockResolvedValue(scr('2026-11-27', 1, ['A']))
+  })
 
   it('프리셋·시장을 시트에서 고르면 그 조건으로 다시 불러오고 버튼 이름이 바뀐다', async () => {
     renderWithClient(<FinderTab />)
@@ -171,9 +174,9 @@ describe('FinderTab 한 줄 필터', () => {
   })
 
   it('0건이어도 초기화로 처음 조건으로 돌아간다', async () => {
+    getFinderScreen.mockImplementation(async (q) => (q.preset ? scr('2026-11-27', 0, []) : scr('2026-11-27', 1, ['A'])))
     renderWithClient(<FinderTab />)
     await screen.findByText('종목A')
-    getFinderScreen.mockResolvedValueOnce(scr('2026-11-27', 0, [])) // 프리셋을 고른 다음 조회만 0건
     pick('프리셋', '신고가')
     expect(await screen.findByText('조건에 맞는 종목이 없어요')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '초기화' }))
