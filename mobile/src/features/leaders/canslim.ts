@@ -1,6 +1,6 @@
 // 주도주(CANSLIM) 화면용 순수 함수 — 웹 web_client/src/lib/canslim.ts 이식(색은 클래스 대신 테마 키) +
 // 목록 페이지 병합·화면 상태 판정·점수 추이 좌표.
-import type { CanslimHistoryPoint, LetterKey, LetterStatus, ScreenFilters } from './types';
+import type { CanslimHistoryPoint, CanslimSort, LetterKey, LetterStatus, MarketFilter, ScreenFilters } from './types';
 
 /** 목록 한 번에 받는 개수(서버 MAX_LIMIT 200 이하여야 더 불러오기 판정이 맞다) */
 export const LEADERS_PAGE = 50;
@@ -85,6 +85,43 @@ export function activeFilterCount(f: ScreenFilters): number {
     (f.liquidOnly !== DEFAULT_FILTERS.liquidOnly ? 1 : 0) +
     f.required.length
   );
+}
+
+export const MARKET_OPTIONS: { value: MarketFilter; label: string }[] = [
+  { value: 'ALL', label: '전체 시장' },
+  { value: 'KOSPI', label: 'KOSPI' },
+  { value: 'KOSDAQ', label: 'KOSDAQ' },
+];
+export const SORT_OPTIONS: { value: CanslimSort; label: string }[] = [
+  { value: 'score', label: '점수순' },
+  { value: 'rs', label: 'RS순' },
+  { value: 'passCount', label: '통과 수순' },
+];
+export const MIN_PASS_OPTIONS = [0, 3, 4, 5, 6, 7].map((n) => ({ value: n, label: n === 0 ? '전부 보기' : `${n}개 이상` }));
+
+type BarButton = { label: string; active: boolean };
+
+const labelOf = <V,>(list: { value: V; label: string }[], v: V) => list.find((x) => x.value === v)?.label ?? '';
+
+/**
+ * 한 줄 필터 바에 보일 버튼 이름·파란 표시(웹 CanslimFilters 와 같은 문구).
+ * 기본값과 다른 필터만 active. 기본으로 켜진 '거래 활발 종목만'은 '거래 적은 종목도 보기'(showIlliquid)로 뒤집어 보여 준다.
+ */
+export function filterBarState(f: ScreenFilters): {
+  market: BarButton; sort: BarButton; minPass: BarButton; required: BarButton; showIlliquid: boolean;
+} {
+  const d = DEFAULT_FILTERS;
+  const picked = LETTER_KEYS.filter((k) => f.required.includes(k));
+  return {
+    market: { label: labelOf(MARKET_OPTIONS, f.market), active: f.market !== d.market },
+    sort: { label: labelOf(SORT_OPTIONS, f.sort), active: f.sort !== d.sort },
+    minPass: { label: f.minPass === 0 ? '통과 수' : `통과 ${f.minPass}개↑`, active: f.minPass !== d.minPass },
+    required: {
+      label: picked.length ? `필수 ${picked.map((k) => k.toUpperCase()).join('·')}` : '필수 조건',
+      active: picked.length > 0,
+    },
+    showIlliquid: !f.liquidOnly,
+  };
 }
 
 /** 다음 페이지 이어 붙이기 — 같은 티커는 한 번만(순위가 밀려 겹쳐 와도 중복 행 없음). 주도주·조건검색 공용 */

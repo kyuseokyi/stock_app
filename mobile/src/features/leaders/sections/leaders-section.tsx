@@ -1,27 +1,22 @@
-import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { formatIndex } from '@/features/market/format';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
-import { Chip, ListState } from '@/ui';
+import { ListState } from '@/ui';
 
 import { AI_ANALYSIS_TOP_N } from '../ai-rest';
-import { activeFilterCount, listView } from '../canslim';
-import { FilterSheet } from '../components/filter-sheet';
+import { activeFilterCount, DEFAULT_FILTERS, listView } from '../canslim';
+import { LeadersFilters } from '../components/filter-sheet';
 import { LeaderRow } from '../components/leader-row';
 import { MarketStrip } from '../components/market-strip';
 import { TodayPicks } from '../components/today-picks';
-import type { CanslimSort } from '../types';
 import { useCanslimScreen } from '../use-canslim-screen';
 
-const SORTS: [CanslimSort, string][] = [['score', '점수'], ['rs', 'RS'], ['passCount', '통과 수']];
-
-/** 주도주 칩 — 정렬 칩·[필터]·시장 방향 줄·목록(끝까지 내리면 50개 더). 행을 누르면 onOpenStock */
+/** 주도주 칩 — 한 줄 필터 바·시장 방향 줄·목록(끝까지 내리면 50개 더). 행을 누르면 onOpenStock */
 export function LeadersSection({ onOpenStock }: { onOpenStock: (ticker: string, name: string) => void }) {
   const r = useCanslimScreen();
   const { refreshing, onRefresh } = usePullRefresh(r.refresh);
-  const [sheetOpen, setSheetOpen] = useState(false);
   const view = listView({ loading: r.loading, error: r.error, date: r.date, count: r.items.length });
   const filterCount = activeFilterCount(r.filters);
   const lastIndex = r.items.length - 1;
@@ -29,20 +24,7 @@ export function LeadersSection({ onOpenStock }: { onOpenStock: (ticker: string, 
   return (
     <View style={styles.screen}>
       <View style={styles.controls}>
-        {SORTS.map(([v, t]) => <Chip key={v} label={t} selected={r.filters.sort === v} onPress={() => r.setSort(v)} />)}
-        <Pressable
-          style={styles.filterBtn}
-          onPress={() => setSheetOpen(true)}
-          accessibilityRole="button"
-          accessibilityLabel={filterCount > 0 ? `필터, ${filterCount}개 적용 중` : '필터'}
-        >
-          <Text style={styles.filterText}>필터</Text>
-          {filterCount > 0 ? (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{filterCount}</Text>
-            </View>
-          ) : null}
-        </Pressable>
+        <LeadersFilters value={r.filters} onChange={r.setFilters} />
       </View>
       {view === 'loading' ? (
         <ListState mode="loading" />
@@ -56,7 +38,20 @@ export function LeadersSection({ onOpenStock }: { onOpenStock: (ticker: string, 
               <View style={styles.header}>
                 <MarketStrip markets={r.markets} date={r.date} />
                 <TodayPicks onOpenStock={onOpenStock} />
-                {view === 'list' ? <Text style={styles.total}>총 {formatIndex(r.total)}개</Text> : null}
+                {/* 0건이어도 보여 준다 — 필터를 많이 걸어 비었을 때 한 번에 되돌리게 */}
+                {view === 'list' || view === 'empty' ? (
+                  <View style={styles.totalRow}>
+                    <Text style={styles.total}>
+                      총 <Text style={styles.totalNum}>{formatIndex(r.total)}개</Text>
+                      {filterCount > 0 ? ` · 필터 ${filterCount}개` : ''}
+                    </Text>
+                    {filterCount > 0 ? (
+                      <Pressable onPress={() => r.setFilters(DEFAULT_FILTERS)} hitSlop={8} accessibilityRole="button" accessibilityLabel="필터 초기화">
+                        <Text style={styles.reset}>초기화</Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                ) : null}
               </View>
             )
           }
@@ -98,41 +93,20 @@ export function LeadersSection({ onOpenStock }: { onOpenStock: (ticker: string, 
           }
         />
       )}
-      {sheetOpen ? (
-        <FilterSheet
-          value={r.filters}
-          onApply={(f) => {
-            r.setFilters(f);
-            setSheetOpen(false);
-          }}
-          onClose={() => setSheetOpen(false)}
-        />
-      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create((theme) => ({
   screen: { flex: 1 },
-  controls: {
-    flexDirection: 'row', alignItems: 'center', gap: theme.gap(1),
-    paddingHorizontal: theme.gap(2), paddingBottom: theme.gap(1),
-  },
-  filterBtn: {
-    marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: theme.gap(0.5),
-    borderRadius: theme.radius.chip, paddingVertical: theme.gap(0.75), paddingHorizontal: theme.gap(1.5),
-    backgroundColor: theme.colors.fill,
-  },
-  filterText: { fontSize: 14, fontWeight: '600', color: theme.colors.text },
-  badge: {
-    minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4,
-    alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.accent,
-  },
-  badgeText: { fontSize: 11, fontWeight: '800', color: theme.colors.onPrimary },
+  controls: { paddingBottom: theme.gap(1) },
   list: { paddingHorizontal: theme.gap(2), paddingBottom: theme.gap(2) },
   grow: { flexGrow: 1 },
   header: { gap: theme.gap(1), paddingBottom: theme.gap(1) },
-  total: { fontSize: 12, color: theme.colors.textSecondary, paddingHorizontal: theme.gap(0.5) },
+  totalRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: theme.gap(0.5), minHeight: 28 },
+  total: { fontSize: 13, color: theme.colors.textSecondary },
+  totalNum: { fontWeight: '700', color: theme.colors.text },
+  reset: { fontSize: 13, fontWeight: '600', color: theme.colors.textSecondary },
   item: { backgroundColor: theme.colors.surface, paddingHorizontal: theme.gap(2) },
   first: { borderTopLeftRadius: theme.radius.card, borderTopRightRadius: theme.radius.card },
   last: { borderBottomLeftRadius: theme.radius.card, borderBottomRightRadius: theme.radius.card },
