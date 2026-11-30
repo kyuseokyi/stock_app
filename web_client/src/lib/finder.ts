@@ -112,6 +112,11 @@ export function activeFilterCount(f: FinderFilters): number {
   return n
 }
 
+/** '조건 ▾' 버튼에 붙일 상세 조건 수 — 시장·거래 활발은 필터 바에 따로 있어 뺀다 */
+export function detailFilterCount(f: FinderFilters): number {
+  return activeFilterCount(f) - (f.market !== 'ALL' ? 1 : 0) - (f.liquidOnly ? 0 : 1)
+}
+
 /** 프리셋·정렬·필터가 모두 같으면 다시 조회할 필요가 없다 */
 export function sameFinderQuery(a: FinderQuery, b: FinderQuery): boolean {
   if (a.preset !== b.preset || a.sort !== b.sort) return false

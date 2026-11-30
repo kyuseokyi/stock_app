@@ -2,8 +2,9 @@
 // 조건검색 탭 — 로딩·성공·준비 중·빈·오류(다시 시도)·정렬 변경·더 보기(중복 제거·실패 안내)·선택 유지.
 // 데이터 조회 방식을 바꿔도 이 테스트는 그대로 통과해야 한다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { deferred, refetchActiveFailing, renderWithClient } from '../../test/query'
+import { DEFAULT_FINDER_FILTERS } from '../../lib/finder'
 import type { FinderItem, FinderQuery, FinderScreen } from '../../types/finder'
 
 const getFinderScreen = vi.fn<(q: FinderQuery, offset?: number) => Promise<FinderScreen>>()
@@ -23,6 +24,13 @@ beforeEach(() => {
   getFinderScreen.mockReset()
 })
 afterEach(() => cleanup())
+
+const last = () => getFinderScreen.mock.lastCall?.[0]
+// 한 줄 필터 바 — '현재 값 ▾' 버튼을 눌러 시트를 열고 선택지를 고른다
+const pick = (button: string, option: string) => {
+  fireEvent.click(screen.getByRole('button', { name: button }))
+  fireEvent.click(screen.getByRole('radio', { name: option }))
+}
 
 describe('FinderTab', () => {
   it('불러오는 동안 스켈레톤', async () => {
@@ -64,7 +72,7 @@ describe('FinderTab', () => {
     getFinderScreen.mockImplementation(async (q) => (q.sort === 'chg' ? scr('2026-11-26', 1, ['C']) : scr('2026-11-26', 1, ['A'])))
     renderWithClient(<FinderTab />)
     await screen.findByText('종목A')
-    fireEvent.click(screen.getByRole('button', { name: '등락률' }))
+    pick('거래대금', '등락률')
     expect(await screen.findByText('종목C')).toBeTruthy()
     expect(screen.queryByText('종목A')).toBeNull()
     expect(getFinderScreen.mock.lastCall?.[0].sort).toBe('chg')
@@ -106,10 +114,10 @@ describe('FinderTab', () => {
     renderWithClient(<FinderTab />)
     fireEvent.click(await screen.findByRole('button', { name: /종목A/ }))
     expect(await screen.findByText('상세 A')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: '등락률' }))
+    pick('거래대금', '등락률')
     await waitFor(() => expect(getFinderScreen.mock.lastCall?.[0].sort).toBe('chg'))
     expect(await screen.findByText('상세 A')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'RSI' }))
+    pick('등락률', 'RSI')
     expect(await screen.findByText('종목C')).toBeTruthy()
     expect(screen.queryByText(/상세/)).toBeNull()
   })
@@ -122,5 +130,57 @@ describe('FinderTab', () => {
     expect(getFinderScreen).toHaveBeenCalledTimes(2)
     expect(screen.getByText('종목A')).toBeTruthy()
     expect(screen.queryByText('목록을 불러오지 못했어요')).toBeNull()
+  })
+})
+
+describe('FinderTab 한 줄 필터', () => {
+  // 중괄호 필수 — 화살표가 mock 을 돌려주면 vitest 가 그것을 정리 함수로 인자 없이 불러 버린다
+  beforeEach(() => {
+    getFinderScreen.mockResolvedValue(scr('2026-11-27', 1, ['A']))
+  })
+
+  it('프리셋·시장을 시트에서 고르면 그 조건으로 다시 불러오고 버튼 이름이 바뀐다', async () => {
+    renderWithClient(<FinderTab />)
+    await screen.findByText('종목A')
+    pick('프리셋', '골든크로스')
+    await waitFor(() => expect(last()?.preset).toBe('golden_cross'))
+    expect(screen.getByRole('button', { name: '골든크로스' })).toBeTruthy()
+    pick('전체 시장', 'KOSDAQ')
+    await waitFor(() => expect(last()?.filters.market).toBe('KOSDAQ'))
+    expect(await screen.findByText(/필터 2개/)).toBeTruthy()
+  })
+
+  it('거래 적은 종목도 보기 = liquidOnly 끄기', async () => {
+    renderWithClient(<FinderTab />)
+    await screen.findByText('종목A')
+    fireEvent.click(screen.getByRole('button', { name: '거래 적은 종목도 보기' }))
+    await waitFor(() => expect(last()?.filters.liquidOnly).toBe(false))
+  })
+
+  it('조건 시트 — 적용하면 반영하고 버튼에 개수, 시트의 초기화는 시장을 유지', async () => {
+    renderWithClient(<FinderTab />)
+    await screen.findByText('종목A')
+    pick('전체 시장', 'KOSPI')
+    fireEvent.click(screen.getByRole('button', { name: '조건' }))
+    fireEvent.change(screen.getByRole('group', { name: 'RSI(14)' }).querySelectorAll('input')[1], { target: { value: '30' } })
+    fireEvent.click(screen.getByRole('button', { name: '적용' }))
+    await waitFor(() => expect(last()?.filters.rsiMax).toBe(30))
+    expect(last()?.filters.market).toBe('KOSPI')
+    fireEvent.click(screen.getByRole('button', { name: '조건 1개' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '초기화' }))
+    fireEvent.click(screen.getByRole('button', { name: '적용' }))
+    await waitFor(() => expect(last()?.filters.rsiMax).toBeNull())
+    expect(last()?.filters.market).toBe('KOSPI')
+  })
+
+  it('0건이어도 초기화로 처음 조건으로 돌아간다', async () => {
+    getFinderScreen.mockImplementation(async (q) => (q.preset ? scr('2026-11-27', 0, []) : scr('2026-11-27', 1, ['A'])))
+    renderWithClient(<FinderTab />)
+    await screen.findByText('종목A')
+    pick('프리셋', '신고가')
+    expect(await screen.findByText('조건에 맞는 종목이 없어요')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '초기화' }))
+    expect(await screen.findByText('종목A')).toBeTruthy()
+    expect(last()).toEqual({ preset: null, sort: 'value', filters: DEFAULT_FINDER_FILTERS })
   })
 })

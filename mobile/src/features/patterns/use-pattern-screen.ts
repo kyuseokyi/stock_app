@@ -5,7 +5,7 @@ import { errorCode } from '@/features/market/format';
 import { createLatest } from '@/features/market/latest';
 
 import { fetchPatternScreen } from './api';
-import { INITIAL_PATTERN_QUERY, samePatternQuery, togglePatternType } from './patterns';
+import { INITIAL_PATTERN_QUERY, samePatternQuery } from './patterns';
 import type { PatternItem, PatternQuery, PatternReport, PatternType } from './types';
 
 type State = {
@@ -118,14 +118,12 @@ export function usePatternScreen() {
     [],
   );
   const setReport = useCallback((report: PatternReport) => update((q) => ({ ...q, report })), [update]);
-  const togglePattern = useCallback(
-    (t: PatternType) => update((q) => ({ ...q, patternType: togglePatternType(q.patternType, t) })),
-    [update],
-  );
+  /** 한 줄 필터 바의 패턴 시트 — 고른 값으로 바로(null = 전체) */
+  const setPatternType = useCallback((patternType: PatternType | null) => update((q) => ({ ...q, patternType })), [update]);
 
   useEffect(() => {
     void reload();
   }, [reload]);
 
-  return { ...state, query, setReport, togglePattern, reload, refresh, loadMore };
+  return { ...state, query, setReport, setPatternType, reload, refresh, loadMore };
 }

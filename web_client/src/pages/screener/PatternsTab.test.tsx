@@ -24,6 +24,12 @@ beforeEach(() => {
 })
 afterEach(() => cleanup())
 
+// 한 줄 필터 바 — '현재 값 ▾' 버튼을 눌러 시트를 열고 선택지를 고른다
+const pick = (button: string, option: string) => {
+  fireEvent.click(screen.getByRole('button', { name: button }))
+  fireEvent.click(screen.getByRole('radio', { name: option }))
+}
+
 describe('PatternsTab', () => {
   it('불러오는 동안 스켈레톤', async () => {
     getPatternScreen.mockReturnValue(deferred<PatternScreen>().promise)
@@ -64,7 +70,7 @@ describe('PatternsTab', () => {
     getPatternScreen.mockImplementation(async (q) => (q.report === 'near_pivot' ? scr('2026-11-26', 1, ['N']) : scr('2026-11-26', 1, ['A'])))
     renderWithClient(<PatternsTab />)
     await screen.findByText('종목A')
-    fireEvent.click(screen.getByRole('button', { name: '피벗 근접' }))
+    pick('형성 중', '피벗 근접')
     expect(await screen.findByText('종목N')).toBeTruthy()
     expect(screen.queryByText('종목A')).toBeNull()
     expect(getPatternScreen.mock.lastCall?.[0].report).toBe('near_pivot')
@@ -105,10 +111,10 @@ describe('PatternsTab', () => {
     renderWithClient(<PatternsTab />)
     fireEvent.click(await screen.findByRole('button', { name: /종목A/ }))
     expect(await screen.findByText('상세 A')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: '깊이' }))
+    pick('피벗 근접순', '깊이')
     await waitFor(() => expect(getPatternScreen.mock.lastCall?.[0].sort).toBe('depth'))
     expect(await screen.findByText('상세 A')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: '길이' }))
+    pick('깊이', '길이')
     expect(await screen.findByText('종목C')).toBeTruthy()
     expect(screen.queryByText(/상세/)).toBeNull()
   })
@@ -121,5 +127,20 @@ describe('PatternsTab', () => {
     expect(getPatternScreen).toHaveBeenCalledTimes(2)
     expect(screen.getByText('종목A')).toBeTruthy()
     expect(screen.queryByText('목록을 불러오지 못했어요')).toBeNull()
+  })
+})
+
+describe('PatternsTab 한 줄 필터', () => {
+  it('바꾼 필터 수와 초기화 — 0건이어도 되돌릴 수 있다', async () => {
+    getPatternScreen.mockImplementation(async (q) => (q.market === 'KOSDAQ' ? scr('2026-11-26', 0, []) : scr('2026-11-26', 1, ['A'])))
+    renderWithClient(<PatternsTab />)
+    await screen.findByText('종목A')
+    expect(screen.queryByRole('button', { name: '초기화' })).toBeNull()
+    pick('전체 시장', '코스닥')
+    expect(await screen.findByText('조건에 맞는 종목이 없어요')).toBeTruthy()
+    expect(screen.getByText(/필터 1개/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '초기화' }))
+    expect(await screen.findByText('종목A')).toBeTruthy()
+    expect(getPatternScreen.mock.lastCall?.[0]).toEqual({ report: 'forming', patternType: null, market: 'ALL', sort: 'pivot_dist' })
   })
 })

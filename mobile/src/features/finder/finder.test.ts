@@ -2,6 +2,7 @@ import { mergeLeaderPage } from '@/features/leaders/canslim';
 
 import {
   activeFilterCount,
+  finderBarState,
   BB_SIGMAS,
   bbPositionLabel,
   DEFAULT_FINDER_FILTERS,
@@ -180,5 +181,30 @@ describe('조건검색 순수 함수', () => {
 
   it('mergeLeaderPage — 조건검색 항목도 같은 티커는 한 번만', () => {
     expect(mergeLeaderPage([item('A'), item('B')], [item('B'), item('C')]).map((x) => x.ticker)).toEqual(['A', 'B', 'C']);
+  });
+});
+
+describe('한 줄 필터 바(조건검색)', () => {
+  it('처음 조건이면 기본 이름, 파란 것 없음, 필터 0개', () => {
+    const b = finderBarState(INITIAL_QUERY);
+    expect(b.preset).toEqual({ label: '프리셋', active: false });
+    expect(b.market).toEqual({ label: '전체 시장', active: false });
+    expect(b.sort).toEqual({ label: '거래대금', active: false });
+    expect(b.detail).toEqual({ label: '조건', active: false });
+    expect(b.showIlliquid).toBe(false);
+    expect(b.filterCount).toBe(0);
+  });
+  it('바뀐 것만 파랗게 — 조건 버튼은 시장·거래 활발을 빼고 센다, 필터 수는 프리셋 포함·정렬 제외', () => {
+    const b = finderBarState({
+      preset: 'golden_cross',
+      sort: 'rsi',
+      filters: { ...INITIAL_QUERY.filters, market: 'KOSDAQ', liquidOnly: false, rsiMax: 30, maOrder: 'PERFECT' },
+    });
+    expect(b.preset).toEqual({ label: '골든크로스', active: true });
+    expect(b.market).toEqual({ label: 'KOSDAQ', active: true });
+    expect(b.sort).toEqual({ label: 'RSI', active: true });
+    expect(b.detail).toEqual({ label: '조건 2개', active: true });
+    expect(b.showIlliquid).toBe(true);
+    expect(b.filterCount).toBe(5);
   });
 });

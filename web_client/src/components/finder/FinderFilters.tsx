@@ -3,13 +3,7 @@ import Button from '../ui/Button'
 import { chipClass } from '../ui/Chip'
 import { BB_SIGMAS, DEFAULT_FINDER_FILTERS, fromDraft, sigmaLabel, toDraft } from '../../lib/finder'
 import type { BbPosition, FinderDraft, FinderFilters as Filters, MaOrderFilter, NumKey } from '../../types/finder'
-import type { MarketFilter } from '../../types/screener'
 
-const MARKETS: { key: MarketFilter; label: string }[] = [
-  { key: 'ALL', label: '전체' },
-  { key: 'KOSPI', label: 'KOSPI' },
-  { key: 'KOSDAQ', label: 'KOSDAQ' },
-]
 const MA_ORDERS: { key: MaOrderFilter | null; label: string }[] = [
   { key: null, label: '무관' },
   { key: 'PERFECT', label: '정배열' },
@@ -22,11 +16,11 @@ const BB_POSITIONS: { key: BbPosition | null; label: string }[] = [
   { key: 'INSIDE', label: '밴드 안' },
 ]
 
-// 한 줄 — 왼쪽 제목 + 오른쪽 입력들(좁은 화면에서는 줄바꿈)
+// 한 줄 — 왼쪽 제목 + 오른쪽 입력들(휴대폰은 제목을 입력 위에)
 function Row({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div role="group" aria-label={title} className="flex flex-wrap items-center gap-2">
-      <span className="w-28 shrink-0 text-xs font-medium text-ink-muted">{title}</span>
+      <span className="w-full shrink-0 text-xs font-medium text-ink-muted sm:w-28">{title}</span>
       {children}
     </div>
   )
@@ -55,7 +49,8 @@ interface Props {
   onApply: (f: Filters) => void
 }
 
-// 커스텀 필터 패널 — 초안만 바꾸고 [적용]에서 반영. [초기화]는 초안을 기본값으로(적용은 따로). 패널을 닫으면 초안은 버린다.
+// 상세 조건 폼('조건 ▾' 시트 안) — 초안만 바꾸고 [적용]에서 반영. [초기화]는 상세 조건만 기본값으로(시장·거래 활발은 필터 바 몫이라 유지).
+// 시트를 닫으면 초안은 버린다.
 export default function FinderFilters({ value, onApply }: Props) {
   const [draft, setDraft] = useState<FinderDraft>(() => toDraft(value))
   const set = (patch: Partial<FinderDraft>) => setDraft((d) => ({ ...d, ...patch }))
@@ -65,17 +60,6 @@ export default function FinderFilters({ value, onApply }: Props) {
 
   return (
     <div className="space-y-3">
-      <Row title="시장">
-        {MARKETS.map((m) => (
-          <button key={m.key} type="button" aria-pressed={draft.market === m.key} className={chipClass(draft.market === m.key)} onClick={() => set({ market: m.key })}>
-            {m.label}
-          </button>
-        ))}
-      </Row>
-      <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-ink-muted">
-        <input type="checkbox" className="h-5 w-5 shrink-0 accent-brand-strong" checked={draft.liquidOnly} onChange={(e) => set({ liquidOnly: e.target.checked })} />
-        거래가 활발한 종목만(하루 평균 거래대금 10억 원·주가 1,000원 이상)
-      </label>
       <Row title="가격">{num('priceMin', '최소', '원')}<span className="text-ink-muted">~</span>{num('priceMax', '최대', '원')}</Row>
       <Row title="시가총액">{num('mcapMin', '최소', '억')}<span className="text-ink-muted">~</span>{num('mcapMax', '최대', '억')}</Row>
       <Row title="거래대금">{num('valueMin', '최소', '억 이상')}</Row>
@@ -111,7 +95,7 @@ export default function FinderFilters({ value, onApply }: Props) {
       <Row title="매출 성장률">{num('salesGrowthMin', '최소', '% 이상')}</Row>
       <p className="text-xs text-ink-muted">재무(ROE·PER·PBR·부채비율·매출 성장률)는 최신 연간 결산 기준이에요. 빈칸은 조건 없음.</p>
       <div className="flex gap-2">
-        <Button variant="secondary" onClick={() => setDraft(toDraft(DEFAULT_FINDER_FILTERS))}>초기화</Button>
+        <Button variant="secondary" onClick={() => setDraft((d) => ({ ...toDraft(DEFAULT_FINDER_FILTERS), market: d.market, liquidOnly: d.liquidOnly }))}>초기화</Button>
         <Button onClick={() => onApply(fromDraft(draft))}>적용</Button>
       </div>
     </div>

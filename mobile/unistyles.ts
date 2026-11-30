@@ -18,6 +18,7 @@ const lightTheme = {
     background: '#F2F3F6', // 화면 바탕·영역 사이 띠(토스식 리뉴얼 2026-11-28)
     surface: '#FFFFFF', // 내용 영역
     fill: '#E8EAEE', // 꺼진 필터 버튼·입력·보조 버튼 — 회색 바탕 위에서도 보이게 한 단계 진하게
+    segmentOn: '#FFFFFF', // 세그먼트 선택 칸(fill 틀 안에서 떠 보이게)
     surfaceBlue: '#E8EEFF', // 안내 배너(코치·퀴즈)
     border: '#E8EAEE',
     text: '#1C1E27',
@@ -46,6 +47,7 @@ const darkTheme = {
     background: '#15161C',
     surface: '#1F2027',
     fill: '#2A2C35',
+    segmentOn: '#3A3D48', // 어두운 화면은 틀보다 밝게(surface 는 틀보다 어두워 파여 보임)
     surfaceBlue: '#1E2740',
     border: '#30323C',
     text: '#F2F3F6',

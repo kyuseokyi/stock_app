@@ -1,8 +1,12 @@
+import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
-import { Chip, ListState } from '@/ui';
+import { ListState } from '@/ui';
+import { FilterButton } from '@/ui/filter-bar';
+import { SingleSheet } from '@/ui/option-sheet';
+import { Segmented } from '@/ui/segmented';
 
 import { BasisNote } from '../components/basis-note';
 import { CloseBasisCaption } from '../components/close-basis-caption';
@@ -12,22 +16,30 @@ import { useGroupRanking } from '../use-group-ranking';
 import { useReturnRefresh } from '../use-return-refresh';
 
 const PERIODS: [Period, string][] = [['1d', '1일'], ['5d', '5일'], ['20d', '20일']];
-const SORTS: [GroupSort, string][] = [['chg', '등락률'], ['value', '거래대금']];
+const SORTS: { value: GroupSort; label: string }[] = [
+  { value: 'chg', label: '등락률순' },
+  { value: 'value', label: '거래대금순' },
+];
 
-/** 테마·업종 칩 — 기간·정렬 칩, 순위 목록(끝까지 내리면 30개 더), 누르면 그룹 상세 */
+/** 테마·업종 칩 — 기간 세그먼트·정렬 ▾, 순위 목록(끝까지 내리면 30개 더), 누르면 그룹 상세 */
 export function GroupSection({ kind, onOpenGroup }: { kind: GroupKind; onOpenGroup: (kind: GroupKind, id: string) => void }) {
   const r = useGroupRanking(kind);
   const { refreshing, onRefresh } = usePullRefresh(r.refresh);
   useReturnRefresh(r.silentRefresh, r.fetchedAt);
   const label = kind === 'theme' ? '테마' : '업종';
+  const [sortOpen, setSortOpen] = useState(false);
 
   return (
     <View style={styles.screen}>
       <View style={styles.controls}>
-        {PERIODS.map(([v, t]) => <Chip key={v} label={t} selected={r.period === v} onPress={() => r.setPeriod(v)} />)}
-        <View style={styles.sep} />
-        {SORTS.map(([v, t]) => <Chip key={v} label={t} selected={r.sort === v} onPress={() => r.setSort(v)} />)}
+        <View style={styles.flex}>
+          <Segmented label="기간" value={r.period} options={PERIODS} onChange={r.setPeriod} />
+        </View>
+        <FilterButton label={SORTS.find((x) => x.value === r.sort)?.label ?? ''} active={r.sort !== 'chg'} onPress={() => setSortOpen(true)} />
       </View>
+      {sortOpen ? (
+        <SingleSheet title="정렬" options={SORTS} value={r.sort} onPick={r.setSort} onClose={() => setSortOpen(false)} />
+      ) : null}
       <CloseBasisCaption date={r.date} />
       {r.loading && r.items.length === 0 ? (
         <ListState mode="loading" />
@@ -76,8 +88,8 @@ export function GroupSection({ kind, onOpenGroup }: { kind: GroupKind; onOpenGro
 
 const styles = StyleSheet.create((theme) => ({
   screen: { flex: 1 },
-  controls: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.gap(1), paddingHorizontal: theme.gap(2), paddingBottom: theme.gap(1) },
-  sep: { width: 1, height: 20, backgroundColor: theme.colors.border, marginHorizontal: theme.gap(0.5) },
+  controls: { flexDirection: 'row', alignItems: 'center', gap: theme.gap(1), paddingHorizontal: theme.gap(2), paddingBottom: theme.gap(1) },
+  flex: { flex: 1 },
   list: { marginHorizontal: theme.gap(2), paddingHorizontal: theme.gap(2), backgroundColor: theme.colors.surface, borderRadius: theme.radius.card },
   grow: { flexGrow: 1, backgroundColor: 'transparent' },
   line: { height: 1, backgroundColor: theme.colors.border },

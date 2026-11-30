@@ -1,5 +1,6 @@
 import {
   breakoutText,
+  patternBarState,
   currentBase,
   INITIAL_PATTERN_QUERY,
   patternChartLines,
@@ -73,5 +74,22 @@ describe('차트 패턴 순수 함수', () => {
     ]);
     expect(patternChartLines(100, null, colors)).toHaveLength(1);
     expect(patternChartLines(NaN, zones, colors)).toEqual([]);
+  });
+});
+
+describe('한 줄 필터 바(패턴)', () => {
+  it('처음 조건 — 리포트 이름, 패턴 종류 기본 이름, 필터 0개', () => {
+    expect(patternBarState(INITIAL_PATTERN_QUERY)).toEqual({
+      report: { label: '형성 중', active: false },
+      pattern: { label: '패턴 종류', active: false },
+      filterCount: 0,
+    });
+  });
+  it('리포트는 보기 방식이라 파랗게만, 필터 수는 패턴 종류만 센다', () => {
+    expect(patternBarState({ report: 'near_pivot', patternType: 'cup' })).toEqual({
+      report: { label: '피벗 근접', active: true },
+      pattern: { label: '컵', active: true },
+      filterCount: 1,
+    });
   });
 });

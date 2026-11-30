@@ -1,14 +1,12 @@
 import { useState, type ReactNode } from 'react';
-import { ScrollView, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
-import type { MarketFilter } from '@/features/leaders/types';
 import { BottomSheet, Button, Chip } from '@/ui';
 
 import { BB_SIGMAS, DEFAULT_FINDER_FILTERS, fromDraft, sigmaLabel, toDraft } from '../finder';
 import type { BbPosition, FinderDraft, FinderFilters, MaOrderFilter, NumKey } from '../types';
 
-const MARKETS: [MarketFilter, string][] = [['ALL', '전체'], ['KOSPI', 'KOSPI'], ['KOSDAQ', 'KOSDAQ']];
 const MA_ORDERS: [MaOrderFilter | null, string][] = [[null, '무관'], ['PERFECT', '정배열'], ['REVERSE', '역배열']];
 const BB_POSITIONS: [BbPosition | null, string][] = [
   [null, '무관'],
@@ -45,11 +43,10 @@ function NumInput({ value, placeholder, onChange }: { value: string; placeholder
 }
 
 /**
- * 조건검색 필터 바텀시트 — 웹 필터 패널과 같은 항목. 시트 안에서는 초안만 바꾸고 [적용]에서 반영.
- * [초기화]는 초안을 기본값으로(적용은 따로). 닫으면 초안은 버린다. 항목이 많아 안쪽을 스크롤한다. 호출부가 열 때 마운트한다.
+ * 조건검색 '조건 ▾' 바텀시트 — 웹 조건 시트와 같은 항목(시장·거래 활발은 한 줄 필터 바에 따로). 시트 안에서는 초안만 바꾸고 [적용]에서 반영.
+ * [초기화]는 상세 조건만 기본값으로(시장·거래 활발은 유지, 적용은 따로). 닫으면 초안은 버린다. 항목이 많아 안쪽을 스크롤한다. 호출부가 열 때 마운트한다.
  */
 export function FinderFilterSheet({ value, onApply, onClose }: Props) {
-  const { theme } = useUnistyles();
   const { height } = useWindowDimensions();
   const [draft, setDraft] = useState<FinderDraft>(() => toDraft(value));
   const set = (patch: Partial<FinderDraft>) => setDraft((d) => ({ ...d, ...patch }));
@@ -65,27 +62,8 @@ export function FinderFilterSheet({ value, onApply, onClose }: Props) {
   );
 
   return (
-    <BottomSheet title="필터" onClose={onClose} avoidKeyboard>
+    <BottomSheet title="조건" onClose={onClose} avoidKeyboard>
       <ScrollView style={{ maxHeight: height * 0.65 }} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <Section title="시장">
-          <View style={styles.chips}>
-            {MARKETS.map(([v, t]) => (
-              <Chip key={v} label={t} selected={draft.market === v} onPress={() => set({ market: v })} />
-            ))}
-          </View>
-        </Section>
-        <View style={styles.switchRow}>
-          <View style={styles.flex}>
-            <Text style={styles.switchTitle}>거래 활발 종목만</Text>
-            <Text style={styles.hint}>하루 평균 거래대금 10억 원·주가 1,000원 이상</Text>
-          </View>
-          <Switch
-            value={draft.liquidOnly}
-            onValueChange={(v) => set({ liquidOnly: v })}
-            trackColor={{ true: theme.colors.primary, false: theme.colors.border }}
-            accessibilityLabel="거래 활발 종목만"
-          />
-        </View>
         <Section title="가격">{range('priceMin', 'priceMax', '원')}</Section>
         <Section title="시가총액">{range('mcapMin', 'mcapMax', '억 원')}</Section>
         <Section title="거래대금">{num('valueMin', '최소(억 원)')}</Section>
@@ -123,7 +101,7 @@ export function FinderFilterSheet({ value, onApply, onClose }: Props) {
       </ScrollView>
       <View style={styles.buttons}>
         <View style={styles.flex}>
-          <Button label="초기화" variant="secondary" onPress={() => setDraft(toDraft(DEFAULT_FINDER_FILTERS))} />
+          <Button label="초기화" variant="secondary" onPress={() => setDraft((d) => ({ ...toDraft(DEFAULT_FINDER_FILTERS), market: d.market, liquidOnly: d.liquidOnly }))} />
         </View>
         <View style={styles.flex}>
           <Button label="적용" onPress={() => onApply(fromDraft(draft))} />
@@ -148,9 +126,7 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: 15,
     color: theme.colors.text,
   },
-  switchRow: { flexDirection: 'row', alignItems: 'center', gap: theme.gap(1.5) },
   flex: { flex: 1 },
-  switchTitle: { fontSize: 15, fontWeight: '600', color: theme.colors.text },
   hint: { fontSize: 12, color: theme.colors.textSecondary },
   buttons: { flexDirection: 'row', gap: theme.gap(1), marginTop: theme.gap(1) },
 }));
