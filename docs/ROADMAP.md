@@ -249,12 +249,10 @@
 - [ ] Phase 4 (대용량 리스트 가상화 — `@tanstack/react-virtual`): 공통 `VirtualList` & `VirtualTable` (`measureElement` 가변 높이 측정 + `React.memo`) 구축 후 관리자 스크리너·급등락 분석·테마·회원 목록 및 유저 웹 순위/랭킹/게시판 목록에 적용
 - [ ] Phase 5 & 6 (모바일 `mobile` 업그레이드 & 통합 폴리싱): 모바일 `TanStack Query`(`AppState`·`NetInfo` 연동) + `@shopify/flash-list` 가상화 + NativeWind v4 / Shadcn RN(`@rn-primitives/*`) 적용 및 전 플랫폼 회귀 검증
 
-### 관리자 전용 AI 종목 심층 분석 워크스테이션 (7대 오픈소스 무료 금융 스킬 생태계 + Gemini API 결합)
-> 상세 설계 및 로드맵: [`docs/admin_gemini_finance_skills_spec_and_plan.md`](admin_gemini_finance_skills_spec_and_plan.md)
-- [ ] Step 1: PostgreSQL `admin_ai_skill_reports` 테이블(`(ticker, as_of_date)` 유니크, 정량 팩트·SEPA 분석·Vibe 백테스트·포지션 사이징·인과 전달 사슬(Logic Chain) & 가설 기각 조건·EV 3-시나리오·K-Skill DART/밸류에이션·뉴스 촉매 Top 5 저장) 및 Alembic 마이그레이션 추가
-- [ ] Step 2: 7대 오픈소스 금융 스킬 생태계(**`파이낸스 스킬즈` · `AI 투자 스킬즈` · `파이낸셜 서비스` · `바이브 트레이딩` · `트레이딩 스킬즈` · `K 스킬` · `어썸 파이낸스`**) 통합 파이썬 정량 엔진(`backend/apps/ai_analyst/skills/quant_facts.py` — SEPA 8조건, Vibe-Trading 최근 2년 동일 셋업 D+5/10/20 승률 백테스트, Trading-Skills 시장 폭 기반 포지션 사이저, K-Skill DART 오버행/수주 스캐너, 업종 상대 멀티플) 구현
-- [ ] Step 3: 0원 즉시 조회용 `GET /quant-preview/{ticker}` + Gemini 7대 스킬 추론용 `POST /analyze/{ticker}`(Awesome-Finance 4단계 인과 전달 사슬·Financial-Services 가설 Kill Switch·EV 3-시나리오·뉴스 감성 랭킹) 관리자 전용 REST API(`/api/v1/admin/ai-skills/*`, `require_admin` 가드) 구현
-- [ ] Step 4: 관리자 웹(`admin_web` > `시장 데이터` > `🧠 AI 종목 심층 분석 (/market/ai-lab)`) 단독 워크스테이션 화면 및 기존 스크리너(`주도주 · 5·20 정배열 · 급등락 분석`)에서의 원클릭 연동 버튼 구현
+### 관리자 전용 AI 종목 심층 분석 워크스테이션 (기본적 분석 · 공시 · 뉴스 중심 간소화 & 기술적 전략 분리)
+> 원 기획: [`docs/admin_gemini_finance_skills_spec_and_plan.md`](admin_gemini_finance_skills_spec_and_plan.md) · 구현 설계: [`superpowers/specs/2026-11-27-admin-ai-lab-design.md`](superpowers/specs/2026-11-27-admin-ai-lab-design.md) · **간소화 개편 명세**: [`docs/ai_lab_fundamental_simplification_spec.md`](ai_lab_fundamental_simplification_spec.md)
+- [x] A·B·C단계 (2026-11-27~30, dev 구현 완료): 스킬 카탈로그 7종, 정량 엔진(`quant_facts.py`), Gemini 추론·검증(`admin_ai_skill_reports`), 관리자 웹 `/market/ai-lab` 및 일괄 분석 결과 표시
+- [ ] **기본적 분석 & 뉴스 중심 간소화 개편 (2026-12-01)**: `/market/ai-lab` 화면에서 SEPA·CANSLIM(RS)·VCP·셋업 백테스트·포지션 사이징은 **코드/API 삭제 없이(Zero Deletion) 추후 별도 기술적 전략 화면용으로 분리·숨김**하고, AI 간략 요약(3줄 요약·가설·DART 촉매) → 네이버 뉴스(AI 미입력·원문 바로보기) → 기본적 분석(업종 PER/PBR/ROE·분기 실적·DART 공시) 순으로 재구성
 
 ### 날짜별 종가 기준 급등주(+10~+30%) · 급락주(-10~-30%) · 거래대금 상위 & 테마·대장주 분석기
 > 원 기획: [`docs/daily_surge_and_trading_value_analysis_spec.md`](daily_surge_and_trading_value_analysis_spec.md) · **구현 설계(우선)**: [`superpowers/specs/2026-11-26-daily-surge-theme-analyzer-design.md`](superpowers/specs/2026-11-26-daily-surge-theme-analyzer-design.md)
@@ -304,6 +302,7 @@
 ---
 
 ## 참고 문서
+- **AI 종목 분석 화면 간소화(기본적 분석·뉴스 중심 & SEPA/CANSLIM/VCP 분리) 명세: `docs/ai_lab_fundamental_simplification_spec.md`**
 - **프론트엔드 전체 아키텍처 & 디자인 시스템 현대화(Tailwind v4 + shadcn/ui + TanStack) 명세: `docs/frontend_modernization_tailwind4_shadcn_tanstack_spec.md`**
 - **관리자 전용 AI 종목 심층 분석기(오픈소스 금융 스킬 + Gemini) 명세: `docs/admin_gemini_finance_skills_spec_and_plan.md`**
 - **날짜별 종가 급등주(10~30%) & 거래대금 상위·테마·대장주 분석기 명세: `docs/daily_surge_and_trading_value_analysis_spec.md`**
