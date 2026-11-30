@@ -371,3 +371,95 @@ def test_repository_upsert_keeps_one_row_and_updates(env):
         b = repo.upsert(s, {**values, "model_name": "m2", "overall_verdict": "HOLD_WAIT"})
         assert a["id"] == b["id"] and b["model_name"] == "m2" and b["overall_verdict"] == "HOLD_WAIT"
         assert s.scalar(sa.text("SELECT count(*) FROM admin_ai_skill_reports")) == 1
+
+
+# ---------------- 일괄 분석 기록(관리자 화면 표시) ----------------
+
+def _last(env) -> dict:
+    import json as _json
+
+    return _json.loads(env["redis"].get(rs.BATCH_LAST_KEY))
+
+
+def test_batch_records_last_run(env, monkeypatch):
+    monkeypatch.setattr(rs, "_today", lambda: date(2026, 11, 26))
+    _surge(env["factory"], date(2026, 11, 26), [("A", 1), ("B", 2), ("999999", 3)])
+    rs.analyze("A")
+    env["gemini"] = FakeGemini(None)  # 503 재시도 소진 = 응답 없음
+    rs.mark_queued("surge", 5)
+    assert _last(env)["status"] == "queued"
+    rs.batch_top("surge", 5)
+    last = rs.batch_last()
+    assert last["status"] == "done" and last["source"] == "surge" and last["queued_at"]
+    assert last["started_at"] and last["finished_at"] and last["error"] is None
+    assert last["targets"] == ["A", "B", "999999"]
+    assert last["analyzed"] == [] and {"ticker": "A", "reason": "TODAY_EXISTS"} in last["skipped"]
+    assert {"ticker": "B", "reason": "NO_RESPONSE"} in last["failed"]
+    assert {"ticker": "999999", "reason": "NOT_FOUND"} in last["failed"]
+
+
+def test_batch_record_survives_crash_and_early_returns_keep_it(env, monkeypatch):
+    _surge(env["factory"], date(2026, 11, 26), [("A", 1), ("B", 2)])
+    calls = {"n": 0}
+
+    def boom(t, force=False):
+        calls["n"] += 1
+        if calls["n"] == 2:
+            raise KeyboardInterrupt  # 시간 제한처럼 Exception 밖의 예외
+        return {"cached": False}
+    monkeypatch.setattr(rs, "analyze", boom)
+    with pytest.raises(KeyboardInterrupt):
+        rs.batch_top("surge", 5)
+    last = _last(env)
+    assert last["status"] == "error" and last["error"] == "KeyboardInterrupt" and last["analyzed"] == ["A"]
+    assert not env["redis"].exists(rs.BATCH_LOCK_KEY)
+    env["redis"].set(rs.BATCH_LOCK_KEY, "x")
+    assert rs.batch_top("surge", 5) == {"skipped": "locked"}
+    assert rs.batch_top("news", 5) == {"error": "unknown source news"}
+    assert _last(env)["status"] == "error"  # 조기 반환은 기록을 덮지 않는다
+
+
+def test_batch_record_stopped_without_key(env):
+    _surge(env["factory"], date(2026, 11, 26), [("A", 1)])
+    env["gemini"] = None
+    rs.batch_top("surge", 5)
+    assert _last(env)["stopped"] == "GEMINI_UNAVAILABLE" and _last(env)["status"] == "done"
+
+
+def test_batch_continues_when_redis_record_fails(env, monkeypatch):
+    _surge(env["factory"], date(2026, 11, 26), [("A", 1)])
+
+    class Broken:
+        def set(self, *a, **k):
+            raise ConnectionError("down")
+
+        def get(self, *a, **k):
+            raise ConnectionError("down")
+
+        def delete(self, *a, **k):
+            raise ConnectionError("down")
+
+        def exists(self, *a, **k):
+            raise ConnectionError("down")
+    monkeypatch.setattr(rs, "_redis", lambda: Broken())
+    out = rs.batch_top("surge", 5)
+    assert out["analyzed"] == ["A"]
+    assert rs.batch_last() is None and rs.batch_running() is False
+
+
+async def test_batch_last_api(api, env, monkeypatch):
+    client, seed = api
+    monkeypatch.setattr(router_mod.celery_app, "send_task", lambda *a, **k: type("R", (), {"id": "t1"})())
+    await seed(tier="EDITOR")
+    assert (await client.get(f"{BASE}/batch-last")).status_code == 403
+    await seed(tier="ANALYST")
+    assert (await client.get(f"{BASE}/batch-last")).json() == {"running": False, "last": None}
+    await seed(tier="OPERATOR")
+    assert (await client.post(f"{BASE}/batch-top", params={"source": "leaders", "limit": 2})).status_code == 202
+    body = (await client.get(f"{BASE}/batch-last")).json()
+    assert body["running"] is False and body["last"]["status"] == "queued" and body["last"]["source"] == "leaders"
+
+
+def test_mark_queued_ignores_redis_connect_failure(env, monkeypatch):
+    monkeypatch.setattr(rs, "_redis", lambda: (_ for _ in ()).throw(ConnectionError("down")))
+    rs.mark_queued("surge", 5)  # 예외 없이 끝난다(작업 등록은 계속)

@@ -4,6 +4,7 @@ import {
   analyze, batchTop, getCatalog, getQuantPreview, getReport,
   type AiReport, type QuantPreview, type ReportSummary, type SkillMeta,
 } from '../api/aiLab'
+import BatchStatus from '../components/aiLab/BatchStatus'
 import ConfirmDialog from '../components/aiLab/ConfirmDialog'
 import FullScreenSheet from '../components/aiLab/FullScreenSheet'
 import NewsCard from '../components/aiLab/NewsCard'
@@ -49,6 +50,7 @@ export default function MarketAiLab() {
   const [pending, setPending] = useState<Pending>(null)
   const [batchBusy, setBatchBusy] = useState(false)
   const [historyKey, setHistoryKey] = useState(0)
+  const [batchKey, setBatchKey] = useState(0) // 일괄 분석 등록 뒤 기록을 다시 묻는다
   const [historyReport, setHistoryReport] = useState<AiReport | null>(null)
   const [historyLoading, setHistoryLoading] = useState(false)
 
@@ -132,7 +134,8 @@ export default function MarketAiLab() {
     setBatchBusy(true)
     try {
       await batchTop(source, 5)
-      showToast(`작업 등록됨 — ${BATCH_LABEL[source]} 일괄 분석을 시작했습니다. 몇 분 뒤 히스토리를 새로 고치세요.`, { icon: '🧠' })
+      showToast(`작업 등록됨 — ${BATCH_LABEL[source]} 일괄 분석을 시작했습니다. 진행 상황은 아래 '마지막 일괄 분석'에 보입니다.`, { icon: '🧠' })
+      setBatchKey((x) => x + 1)
     } catch (e) {
       showToast(batchErrorMessage(e), { icon: '⚠️' })
     } finally {
@@ -262,6 +265,8 @@ export default function MarketAiLab() {
             ))}
           </div>
         )}
+        <BatchStatus reloadKey={batchKey} canRun={canBatch} onPick={pick}
+          onFinished={() => setHistoryKey((x) => x + 1)} />
       </section>
 
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
