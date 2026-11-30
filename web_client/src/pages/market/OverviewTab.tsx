@@ -262,7 +262,7 @@ export default function OverviewTab() {
             <Pair
               left={split.flow.length + split.rates.length > 0 ? (
                 <Card as="section" aria-label="돈의 흐름">
-                  <h2 className="text-base font-bold text-ink">돈의 흐름</h2>
+                  <h2 className="text-lg font-extrabold text-ink">돈의 흐름</h2>
                   <ul className="mt-1 divide-y divide-line">
                     {split.flow.map((ix) => <IndexRow key={ix.code} ix={ix} />)}
                     {split.rates.map((m) => <RateRow key={m.seriesId} m={m} />)}
@@ -271,7 +271,7 @@ export default function OverviewTab() {
               ) : null}
               right={split.others.length > 0 ? (
                 <Card as="section" aria-label="그 밖의 지수">
-                  <h2 className="text-base font-bold text-ink">그 밖의 지수</h2>
+                  <h2 className="text-lg font-extrabold text-ink">그 밖의 지수</h2>
                   <ul className="mt-1 divide-y divide-line">
                     {split.others.map((ix) => <IndexRow key={ix.code} ix={ix} />)}
                   </ul>

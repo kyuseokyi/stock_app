@@ -2,14 +2,14 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { chipClass } from '../ui/Chip'
 
-/** 섹션 제목 줄 — 제목 + 기준 시각(캡션) + 더 보기 */
+/** 섹션 제목 줄 — 제목(18/800) + 기준 시각(캡션) + 회색 더 보기(토스식 리뉴얼 4단계, 웹 ui/Section 머리줄과 같은 모양) */
 export function SectionHead({ title, caption, more }: { title: string; caption?: string | null; more?: string }) {
   return (
     <div className="mb-2 flex items-center justify-between gap-2">
-      <h2 className="min-w-0 text-base font-bold text-ink">
+      <h2 className="min-w-0 text-lg font-extrabold text-ink">
         {title} {caption && <span className="whitespace-nowrap text-xs font-normal text-ink-muted">{caption}</span>}
       </h2>
-      {more && <Link to={more} className="-my-2 inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-brand-strong">더 보기 ›</Link>}
+      {more && <Link to={more} className="-my-2 inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-ink-muted hover:text-ink">더 보기 ›</Link>}
     </div>
   )
 }
