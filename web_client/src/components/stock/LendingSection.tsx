@@ -28,7 +28,7 @@ export default function LendingSection({ ticker }: { ticker: string }) {
   return (
     <Card as="section" aria-label="대차잔고" className="space-y-2">
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="font-bold text-ink">대차잔고</h2>
+        <h2 className="text-lg font-extrabold text-ink">대차잔고</h2>
         <span className="text-xs text-ink-muted tabular-nums">{last.date} 기준</span>
       </div>
       <p className="text-sm text-ink tabular-nums">

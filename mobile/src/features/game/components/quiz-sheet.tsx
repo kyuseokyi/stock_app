@@ -283,7 +283,7 @@ const styles = StyleSheet.create((theme) => ({
   center: { textAlign: 'center' },
   playHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   ask: { fontSize: 16, fontWeight: '600', color: theme.colors.text },
-  timer: { fontSize: 18, fontWeight: '700', color: theme.colors.text, fontVariant: ['tabular-nums'] },
+  timer: { fontSize: 18, fontWeight: '800', color: theme.colors.text, fontVariant: ['tabular-nums'] },
   timerUrgent: { color: theme.colors.up },
   chartFrame: {
     borderRadius: theme.radius.card,

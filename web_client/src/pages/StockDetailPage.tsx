@@ -241,7 +241,7 @@ function StockMarketDetail({ features }: { features: ScreenerFeatures }) {
       {/* 일봉 차트는 전체 폭, 아래 차트 패턴·대차잔고는 넓은 화면(lg+)에서 2단(대차잔고가 없으면 패턴이 전체 폭) */}
       <Card as="section" aria-label="일봉 차트" className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="font-bold text-ink">일봉</h2>
+          <h2 className="text-lg font-extrabold text-ink">일봉</h2>
           <div className="flex gap-1.5" role="group" aria-label="차트 기간">
             {PERIODS.map((p) => (
               <button
@@ -278,7 +278,7 @@ function StockMarketDetail({ features }: { features: ScreenerFeatures }) {
 
       <div className="space-y-3 sm:space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0 lg:[&>*:only-child]:col-span-2">
         <Card as="section" aria-label="차트 패턴" className="space-y-3">
-          <h2 className="font-bold text-ink">차트 패턴 <span className="text-xs font-normal text-ink-muted">참고용</span></h2>
+          <h2 className="text-lg font-extrabold text-ink">차트 패턴 <span className="text-xs font-normal text-ink-muted">참고용</span></h2>
           {bases.state === 'loading' && (
             <>
               <p role="status" className="sr-only">패턴을 불러오고 있어요</p>

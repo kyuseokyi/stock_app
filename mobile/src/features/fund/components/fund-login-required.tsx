@@ -40,7 +40,7 @@ const styles = StyleSheet.create((theme) => ({
   center: { flex: 1, justifyContent: 'center', padding: theme.gap(2.5) },
   card: { alignItems: 'center', paddingVertical: theme.gap(3), gap: theme.gap(1) },
   emoji: { fontSize: 36 },
-  title: { fontSize: 18, fontWeight: '700', color: theme.colors.text },
+  title: { fontSize: 18, fontWeight: '800', color: theme.colors.text },
   text: { fontSize: 15, lineHeight: 22, color: theme.colors.textSecondary, textAlign: 'center' },
   action: { alignSelf: 'stretch', marginTop: theme.gap(1.5) },
 }));

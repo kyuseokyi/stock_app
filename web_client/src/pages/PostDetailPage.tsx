@@ -138,7 +138,7 @@ export default function PostDetailPage() {
       <AdSlot config={ads} slotKey="WEB_POST_DETAIL_BOTTOM" className="mt-6 min-h-[100px]" />
 
       <Card as="section" className="mt-6 sm:p-6">
-        <h2 className="mb-4 text-lg font-bold text-ink">
+        <h2 className="mb-4 text-lg font-extrabold text-ink">
           댓글 <span className="text-brand-strong">{comments.length}</span>
         </h2>
 

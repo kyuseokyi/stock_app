@@ -137,7 +137,7 @@ export default function EduDailyActionPanel({ state, submitting, error, now, onS
   if (mode === 'login') {
     return (
       <Card>
-        <h2 className="text-base font-bold text-ink">로그인하고 오늘의 결정을 내려 보세요</h2>
+        <h2 className="text-lg font-extrabold text-ink">로그인하고 오늘의 결정을 내려 보세요</h2>
         <p className="mt-1 text-sm text-ink-muted">
           가상 자금 {formatWon(state.season?.initial_cash ?? 10_000_000)}으로 하루 한 번, 오늘 종가에 상승·하락·홀드 중 하나를 고르고 다음 종가 캔들에서 정산돼요.
           실제 돈은 들지 않아요.
@@ -150,7 +150,7 @@ export default function EduDailyActionPanel({ state, submitting, error, now, onS
   if (mode === 'submitted') {
     return (
       <Card>
-        <h2 className="text-base font-bold text-ink">✅ 오늘의 트레이딩 결정을 완료했어요!</h2>
+        <h2 className="text-lg font-extrabold text-ink">✅ 오늘의 트레이딩 결정을 완료했어요!</h2>
         {state.today_action && <p className="mt-2 rounded-card bg-fill p-3 text-sm font-semibold text-ink">{actionSummary(state.today_action)}</p>}
         {position && <div className="mt-3"><PositionSummary position={position} /></div>}
         <p className="mt-3 text-sm text-ink">
@@ -184,7 +184,7 @@ export default function EduDailyActionPanel({ state, submitting, error, now, onS
     )
     return (
       <Card>
-        <h2 className="text-base font-bold text-ink">오늘의 결정 (1일 1회)</h2>
+        <h2 className="text-lg font-extrabold text-ink">오늘의 결정 (1일 1회)</h2>
         <div className="mt-2"><PositionSummary position={position} /></div>
         <div className="mt-3 flex gap-1.5">
           <ChoiceButton active={hold === 'KEEP_POS'} onClick={() => setHold('KEEP_POS')}>🔒 유지</ChoiceButton>
@@ -243,7 +243,7 @@ export default function EduDailyActionPanel({ state, submitting, error, now, onS
   const locked5x = leverage === 5 && !opts.leverage_5x_unlocked
   return (
     <Card>
-      <h2 className="text-base font-bold text-ink">오늘의 결정 (1일 1회)</h2>
+      <h2 className="text-lg font-extrabold text-ink">오늘의 결정 (1일 1회)</h2>
       <p className="mt-0.5 text-sm text-ink-muted">사용 가능 현금 {formatWon(cash)}</p>
       <div className="mt-3 flex gap-1.5">
         <ChoiceButton active={flat === 'ENTER_LONG'} onClick={() => setFlat('ENTER_LONG')}>📈 상승</ChoiceButton>

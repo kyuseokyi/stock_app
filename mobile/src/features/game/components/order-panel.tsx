@@ -197,5 +197,5 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  confirmText: { fontSize: 16, fontWeight: '700', color: '#fff' },
+  confirmText: { fontSize: 16, fontWeight: '700', color: theme.colors.onPrimary }, // primary 바탕 — 어두운 화면은 어두운 글자
 }));

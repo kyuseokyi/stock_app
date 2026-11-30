@@ -262,7 +262,7 @@ const styles = StyleSheet.create((theme) => ({
   screenTitle: { fontSize: 24, fontWeight: '700', color: theme.colors.text },
   subtitle: { fontSize: 14, color: theme.colors.textSecondary },
   returnHint: { fontSize: 13, fontWeight: '600', color: theme.colors.primary },
-  nickname: { fontSize: 18, fontWeight: '700', color: theme.colors.text },
+  nickname: { fontSize: 18, fontWeight: '800', color: theme.colors.text },
   role: { fontSize: 13, color: theme.colors.textSecondary },
   identity: { fontSize: 12, color: theme.colors.textSecondary },
   rankCard: { backgroundColor: theme.colors.primarySoft },

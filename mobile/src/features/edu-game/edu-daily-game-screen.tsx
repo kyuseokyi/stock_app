@@ -263,7 +263,7 @@ const styles = StyleSheet.create((theme) => ({
     overflow: 'hidden',
   },
   statusDone: { color: theme.colors.textSecondary, backgroundColor: theme.colors.fill },
-  name: { fontSize: 18, fontWeight: '700', color: theme.colors.text },
+  name: { fontSize: 18, fontWeight: '800', color: theme.colors.text },
   priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: theme.gap(1), marginTop: theme.gap(0.5), flexWrap: 'wrap' },
   price: { fontSize: 24, fontWeight: '800', color: theme.colors.text },
   change: { fontSize: 15, fontWeight: '700', color: theme.colors.textSecondary },
