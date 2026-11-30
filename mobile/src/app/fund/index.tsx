@@ -22,21 +22,22 @@ import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import {
   addFund,
   displayName,
-  fundStatusLine,
   isFundError,
   MAX_NAME,
   newFundId,
-  readValidCache,
   removeFund,
   useAutoRefreshStatus,
   type FundEntry,
 } from '@/features/fund/core';
-import { deleteCache, fileCache, isOwnerChangedError, loadFunds, saveFundsAs } from '@/features/fund/fund-store';
+import { deleteCache, isOwnerChangedError, loadFunds, saveFundsAs } from '@/features/fund/fund-store';
 import { LegacyImportSheet } from '@/features/fund/components/legacy-import-sheet';
 import { isBackupConfigured } from '@/features/fund/google-auth';
 import { deleteHistory } from '@/features/fund/history-store';
 import { loadLegacyFunds, previewLegacyImport, type LegacyImportPreview } from '@/features/fund/legacy-funds';
-import { Button, Card, ListRow, ListState, ProfileHeaderButton, showToast } from '@/ui';
+import { Button, ListState, ProfileHeaderButton, showToast } from '@/ui';
+import { Section } from '@/ui/section';
+import { FundRow, FundTotal } from '@/features/fund/components/fund-row';
+import { useFundFigures } from '@/features/fund/use-fund-figures';
 import { isPushConfigured } from '@/features/push/config';
 import { PushPermissionBanner } from '@/features/push/permission-banner';
 import { wasPrompted } from '@/features/push/prompt';
@@ -67,7 +68,6 @@ export function FundListScreen({ variant }: { variant: 'stack' | 'tab' }) {
   const [error, setError] = useState('');
   const [loadError, setLoadError] = useState('');
   const status = useAutoRefreshStatus(fundRefresher);
-  const [lines, setLines] = useState<Record<string, string>>({});
   const [promptOpen, setPromptOpen] = useState(false);
   // 배너용 백업 상태 — 백업 화면에서 돌아오면 바로 반영되게 포커스마다 다시 읽는다(계정별)
   const [backup, setBackup] = useState<{ uid: number; state: BackupState; now: number } | null>(null);
@@ -83,22 +83,8 @@ export function FundListScreen({ variant }: { variant: 'stack' | 'tab' }) {
   // 당겨서 새로고침: 등록된 펀드 리포트를 지금 바로 모두 다시 받는다(끝나면 status.version 이 바뀌어 목록 줄 갱신)
   const { refreshing, onRefresh } = usePullRefresh(() => fundRefresher.run({ force: true }));
 
-  // 목록 한 줄(기준일·확인 시각) — 목록이 바뀌거나 자동 갱신이 끝날 때마다 캐시를 다시 읽는다
-  useEffect(() => {
-    if (!funds) return;
-    let alive = true;
-    const now = Date.now();
-    void Promise.all(
-      funds.map(
-        async (f) => [f.id, fundStatusLine(await readValidCache(fileCache, f.id).catch(() => null), now)] as const,
-      ),
-    ).then((pairs) => {
-      if (alive) setLines(Object.fromEntries(pairs));
-    });
-    return () => {
-      alive = false;
-    };
-  }, [funds, status.version]);
+  // 행마다 기준일 줄·오른쪽 값(누적수익율·평가금)과 조건부 합계 — 홈과 같은 훅(목록이 바뀌거나 자동 갱신이 끝날 때마다 다시 읽음)
+  const { lines, figures, total } = useFundFigures(funds);
 
   // 리포트 화면에서 기본 이름이 붙을 수 있어 돌아올 때마다 다시 읽는다
   useFocusEffect(
@@ -289,6 +275,34 @@ export function FundListScreen({ variant }: { variant: 'stack' | 'tab' }) {
     ]);
   };
 
+  // 펀드 추가 폼 — 펀드가 있으면 목록 아래, 없거나 불러오는 중이면 위에 둔다
+  const addForm = (
+    <Section title="펀드 추가">
+      <Text style={styles.label}>펀드 현황 주소</Text>
+      <TextInput
+        value={url}
+        onChangeText={setUrl}
+        placeholder="https://fund.ivyro.net/dataroom/om_data/…"
+        placeholderTextColor={theme.colors.textSecondary}
+        autoCapitalize="none"
+        autoCorrect={false}
+        keyboardType="url"
+        style={styles.input}
+      />
+      <Text style={styles.label}>이름 (선택)</Text>
+      <TextInput
+        value={name}
+        onChangeText={setName}
+        placeholder="비우면 투자자 번호로 정해져요"
+        placeholderTextColor={theme.colors.textSecondary}
+        maxLength={MAX_NAME}
+        style={styles.input}
+      />
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <Button label="추가" onPress={handleAdd} disabled={funds === null || !url.trim()} />
+    </Section>
+  );
+
   return (
     <ScrollView
       style={[styles.flex, inTab && { marginTop: insets.top }]} // 탭: 상태 표시줄 여백은 스크롤 밖(홈과 같음)
@@ -316,30 +330,7 @@ export function FundListScreen({ variant }: { variant: 'stack' | 'tab' }) {
         />
       )}
       <PushPermissionBanner />
-      <Card>
-        <Text style={styles.label}>펀드 현황 주소</Text>
-        <TextInput
-          value={url}
-          onChangeText={setUrl}
-          placeholder="https://fund.ivyro.net/dataroom/om_data/…"
-          placeholderTextColor={theme.colors.textSecondary}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          style={styles.input}
-        />
-        <Text style={styles.label}>이름 (선택)</Text>
-        <TextInput
-          value={name}
-          onChangeText={setName}
-          placeholder="비우면 투자자 번호로 정해져요"
-          placeholderTextColor={theme.colors.textSecondary}
-          maxLength={MAX_NAME}
-          style={styles.input}
-        />
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        <Button label="추가" onPress={handleAdd} disabled={funds === null || !url.trim()} />
-      </Card>
+      {funds !== null && funds.length > 0 ? null : addForm}
 
       <BackupRiskBanner
         risk={risk}
@@ -371,22 +362,32 @@ export function FundListScreen({ variant }: { variant: 'stack' | 'tab' }) {
           ) : null}
         </View>
       ) : (
-        <View style={styles.group}>
-          {funds.map((f) => (
-            <ListRow
-              key={f.id}
-              title={displayName(f)}
-              subtitle={lines[f.id] || '탭해서 수익 보기'}
-              left={<Text style={styles.emoji}>📈</Text>}
-              right={
-                <Pressable onPress={() => handleRemove(f)} hitSlop={8} accessibilityRole="button">
-                  <Text style={styles.remove}>삭제</Text>
-                </Pressable>
-              }
-              onPress={() => router.push(`/fund/${f.id}`)}
-            />
-          ))}
-        </View>
+        <>
+          <Section title={`펀드 ${funds.length}개`}>
+            <FundTotal total={total} />
+            {funds.map((f) => (
+              <FundRow
+                key={f.id}
+                fund={f}
+                line={lines[f.id]}
+                fig={figures[f.id]}
+                onPress={() => router.push(`/fund/${f.id}`)}
+                action={
+                  <Pressable
+                    onPress={() => handleRemove(f)}
+                    hitSlop={8}
+                    style={styles.removeHit}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${displayName(f)} 삭제`}
+                  >
+                    <Text style={styles.remove}>삭제</Text>
+                  </Pressable>
+                }
+              />
+            ))}
+          </Section>
+          {addForm}
+        </>
       )}
       {promptOpen ? <PushPromptSheet onClose={() => setPromptOpen(false)} /> : null}
       {noticeUid !== null && noticeUid === ownerId && !promptOpen && legacyPreview === null ? (
@@ -417,7 +418,7 @@ const styles = StyleSheet.create((theme) => ({
   tabActions: { flexDirection: 'row', alignItems: 'center', gap: theme.gap(0.5) },
   tabHeaderPad: { paddingHorizontal: theme.gap(2), paddingTop: theme.gap(2) },
   iconButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  content: { padding: theme.gap(2), gap: theme.gap(2) },
+  content: { padding: theme.gap(2), gap: theme.gap(1.5) },
   label: { fontSize: 13, color: theme.colors.textSecondary, marginBottom: theme.gap(0.5) },
   input: {
     backgroundColor: theme.colors.fill,
@@ -429,8 +430,7 @@ const styles = StyleSheet.create((theme) => ({
     marginBottom: theme.gap(1.5),
   },
   error: { color: theme.colors.up, fontSize: 13, marginBottom: theme.gap(1) },
-  group: { backgroundColor: theme.colors.surface, borderRadius: theme.radius.card, overflow: 'hidden' },
   emptyBox: { gap: theme.gap(1.5) },
-  emoji: { fontSize: 20 },
   remove: { color: theme.colors.textSecondary, fontSize: 13 },
+  removeHit: { minHeight: 44, justifyContent: 'center', paddingLeft: theme.gap(0.5) },
 }));

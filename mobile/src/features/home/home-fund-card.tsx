@@ -1,17 +1,18 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { useAuthStore } from '@/features/auth/store';
-import { fundRefresher } from '@/features/fund/auto-refresh';
-import { displayName, fundStatusLine, readValidCache, useAutoRefreshStatus, type FundEntry, type ViewCell } from '@/features/fund/core';
+import { FundRow, FundTotal } from '@/features/fund/components/fund-row';
+import type { FundEntry } from '@/features/fund/core';
 import { FUNDS_TAB_PATH, openFundLoginSheet } from '@/features/fund/fund-gate';
-import { fileCache, loadFunds } from '@/features/fund/fund-store';
+import { loadFunds } from '@/features/fund/fund-store';
+import { useFundFigures } from '@/features/fund/use-fund-figures';
 import { Button } from '@/ui';
 import { Section } from '@/ui/section';
 
-import { homeFundCardState, homeFundFigures, homeFundTotal } from './home-sections';
+import { homeFundCardState } from './home-sections';
 
 /**
  * 홈 최상단 '내 펀드' 영역 — 비로그인(로그인 안내) / 로그인 + 펀드 없음(등록 안내) / 펀드 있음(펀드명·기준일 한 줄 + 오른쪽 누적수익율·평가금).
@@ -26,11 +27,6 @@ export function HomeFundCard() {
   const [data, setData] = useState<{ uid: number; list: FundEntry[] | null; failed: boolean } | null>(null);
   const mine = data !== null && data.uid === uid ? data : null;
   const state = homeFundCardState({ hydrated, uid, funds: mine?.list ?? null, failed: mine?.failed ?? false });
-  const status = useAutoRefreshStatus(fundRefresher);
-  const [lines, setLines] = useState<Record<string, string>>({});
-  const [figures, setFigures] = useState<Record<string, ReturnType<typeof homeFundFigures>>>({});
-  const [total, setTotal] = useState<ReturnType<typeof homeFundTotal>>(null);
-
   useFocusEffect(
     useCallback(() => {
       if (uid === null) return;
@@ -44,37 +40,16 @@ export function HomeFundCard() {
     }, [uid]),
   );
 
-  // 한 줄(기준일·확인 시각) — 목록이 바뀌거나 자동 갱신이 끝날 때마다 캐시를 다시 읽는다(내 펀드 목록과 같은 방식)
+  // 기준일 줄·오른쪽 값·조건부 합계 — 내 펀드 화면과 같은 훅(등록된 펀드 전부를 넘긴다, 손님·빈 목록은 읽지 않음)
   const list = mine?.list ?? null; // 읽을 때만 바뀌는 참조
-  useEffect(() => {
-    if (!list || list.length === 0) return;
-    // 합계는 등록된 펀드 전부가 필요하다(보이는 3개만이 아니라) — 목록은 최대 10개
-    const all = list;
-    let alive = true;
-    const now = Date.now();
-    // 같은 캐시 항목에서 기준일 줄과 오른쪽 값(수익률·평가금)을 함께 꺼낸다
-    void Promise.all(
-      all.map(async (f) => {
-        const entry = await readValidCache(fileCache, f.id).catch(() => null);
-        return [f.id, fundStatusLine(entry, now), homeFundFigures(entry?.report ?? null)] as const;
-      }),
-    ).then((rows) => {
-      if (!alive) return;
-      setLines(Object.fromEntries(rows.map(([id, line]) => [id, line])));
-      setFigures(Object.fromEntries(rows.map(([id, , fig]) => [id, fig])));
-      setTotal(homeFundTotal(rows.map(([, , fig]) => fig)));
-    });
-    return () => {
-      alive = false;
-    };
-  }, [list, status.version]);
+  const { lines, figures, total, running } = useFundFigures(state.kind === 'funds' ? list : null);
 
   const goFunds = () => router.push(FUNDS_TAB_PATH);
 
   return (
     <Section
       title="내 펀드"
-      caption={status.running && state.kind === 'funds' ? '확인 중…' : null}
+      caption={running && state.kind === 'funds' ? '확인 중…' : null}
       onMore={state.kind === 'funds' ? goFunds : undefined}
       moreLabel={state.kind === 'funds' ? (state.more > 0 ? `전체 ${state.funds.length + state.more}개 보기 ›` : '전체 보기 ›') : undefined}
     >
@@ -113,60 +88,16 @@ export function HomeFundCard() {
         </View>
       ) : null}
 
-      {state.kind === 'funds' && total ? (
-        <View style={styles.total}>
-          <Text style={styles.totalValue}>
-            {total.text}
-            <Text style={styles.totalUnit}>{total.unit}</Text>
-          </Text>
-          <Text style={styles.totalCaption}>펀드 {total.count}개 평가금 합계 · 기준일 {total.evalDate}</Text>
-        </View>
-      ) : null}
-
       {state.kind === 'funds' ? (
         <View>
-          {state.funds.map((f) => {
-            const fig = figures[f.id];
-            const name = displayName(f);
-            return (
-              <Pressable
-                key={f.id}
-                onPress={() => router.push(`/fund/${f.id}`)}
-                accessibilityRole="button"
-                accessibilityLabel={`${name} 리포트 보기`}
-                style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>{Array.from(name.trim())[0] ?? '·'}</Text>
-                </View>
-                <View style={styles.rowMain}>
-                  <Text style={styles.rowTitle} numberOfLines={1}>{name}</Text>
-                  <Text style={styles.rowSub} numberOfLines={1}>
-                    {lines[f.id] || '리포트를 열어 최신 수익률을 확인해 보세요'}
-                  </Text>
-                </View>
-                {fig ? (
-                  <View style={styles.rowRight}>
-                    {fig.returnPct ? (
-                      <Text style={[styles.rowPct, toneStyle(fig.returnPct.tone)]}>{fig.returnPct.text}{fig.returnPct.unit}</Text>
-                    ) : null}
-                    {fig.value ? <Text style={styles.rowValue}>{fig.value.text}{fig.value.unit}</Text> : null}
-                  </View>
-                ) : null}
-              </Pressable>
-            );
-          })}
+          <FundTotal total={total} />
+          {state.funds.map((f) => (
+            <FundRow key={f.id} fund={f} line={lines[f.id]} fig={figures[f.id]} onPress={() => router.push(`/fund/${f.id}`)} />
+          ))}
         </View>
       ) : null}
     </Section>
   );
-}
-
-// 수익률 색 — 내 펀드 상세와 같은 규칙(상승 빨강·하락 파랑·0 회색)
-function toneStyle(tone: ViewCell['tone']) {
-  if (tone === 'up') return styles.up;
-  if (tone === 'down') return styles.down;
-  if (tone === 'zero') return styles.zero;
-  return null;
 }
 
 const styles = StyleSheet.create((theme) => ({
@@ -179,24 +110,4 @@ const styles = StyleSheet.create((theme) => ({
   action: { marginTop: theme.gap(1.5) },
   errorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.gap(1) },
   errorText: { flexShrink: 1, fontSize: 14, color: theme.colors.textSecondary },
-  row: { flexDirection: 'row', alignItems: 'center', gap: theme.gap(1.5), minHeight: 60, paddingVertical: theme.gap(1) },
-  pressed: { opacity: 0.7 },
-  badge: {
-    width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: theme.colors.primarySoft,
-  },
-  badgeText: { fontSize: 14, fontWeight: '800', color: theme.colors.primary },
-  rowMain: { flex: 1, minWidth: 0, gap: 2 },
-  rowTitle: { fontSize: 16, fontWeight: '600', color: theme.colors.text },
-  rowSub: { fontSize: 13, color: theme.colors.textSecondary, fontVariant: ['tabular-nums'] },
-  rowRight: { alignItems: 'flex-end', gap: 2 },
-  rowPct: { fontSize: 16, fontWeight: '700', color: theme.colors.text, fontVariant: ['tabular-nums'] },
-  rowValue: { fontSize: 13, color: theme.colors.textSecondary, fontVariant: ['tabular-nums'] },
-  up: { color: theme.colors.up },
-  down: { color: theme.colors.down },
-  zero: { color: theme.colors.textSecondary },
-  total: { marginBottom: theme.gap(1) },
-  totalValue: { fontSize: 30, fontWeight: '800', letterSpacing: -0.5, color: theme.colors.text, fontVariant: ['tabular-nums'] },
-  totalUnit: { fontSize: 20, fontWeight: '700' },
-  totalCaption: { fontSize: 12, color: theme.colors.textSecondary, marginTop: 2 },
 }));
