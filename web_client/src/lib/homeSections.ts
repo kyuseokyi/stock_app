@@ -1,4 +1,4 @@
-import { toReportView, type FundEntry, type FundReport, type ViewCell } from './fundCore'
+import { parseAmount, toReportView, type FundEntry, type FundReport, type ViewCell } from './fundCore'
 import { marketDataVisible, visibleIndices, type MarketAccessFlags } from './marketAccess'
 import type { MacroValue, MarketIndex } from '../types/market'
 
@@ -9,13 +9,44 @@ import type { MacroValue, MarketIndex } from '../types/market'
  * 상세 화면과 같은 toReportView 를 써서 형식·색이 같다. 캐시가 없거나 대표 값이 없으면 null(지금 안내 문구 유지).
  * 여러 펀드 합계는 만들지 않는다 — 대표 값 종류·기준일이 펀드마다 다를 수 있다.
  */
-export function homeFundFigures(report: FundReport | null): { value: ViewCell | null; returnPct: ViewCell | null } | null {
+export type HomeFundFigures = {
+  value: ViewCell | null
+  returnPct: ViewCell | null
+  /** 대표 값 항목 이름(현재평가금·수익측정가치) — 합계 조건에 쓴다 */
+  heroLabel: string
+  /** 그 계정이 있는 섹션의 기준일(YYYY.MM.DD) */
+  evalDate: string
+}
+
+export function homeFundFigures(report: FundReport | null): HomeFundFigures | null {
   if (!report) return null
-  const accounts = toReportView(report).sections.flatMap((s) => (s.kind === 'accounts' ? s.accounts : []))
-  const a = accounts.find((x) => x.name.replace(/\s/g, '') === '총계' && x.hero) ?? accounts.find((x) => x.hero)
-  if (!a?.hero) return null
+  const accounts = toReportView(report).sections.flatMap((s) => (s.kind === 'accounts' ? s.accounts.map((a) => ({ a, evalDate: s.evalDate })) : []))
+  const hit = accounts.find((x) => x.a.name.replace(/\s/g, '') === '총계' && x.a.hero) ?? accounts.find((x) => x.a.hero)
+  const hero = hit?.a.hero
+  if (!hit || !hero) return null
+  const { a } = hit
   const pct = a.summary.find((r) => r.label === '누적수익율') ?? a.rows.find((r) => r.label === '누적수익율')
-  return { value: a.hero.value, returnPct: pct?.value ?? null }
+  return { value: hero.value, returnPct: pct?.value ?? null, heroLabel: hero.label, evalDate: hit.evalDate }
+}
+
+/**
+ * 여러 펀드 평가금 합계 — 사용자 결정(11-30): 모든 펀드가 '현재평가금'이고, 기준일이 같고, 값이 다 있을 때만.
+ * 하나라도 어긋나면 null(펀드별로만 보인다). 펀드가 하나면 행과 같은 값이라 null. 손익·수익률 합산은 하지 않는다.
+ * figs 는 등록된 펀드 전부(홈에 보이는 3개만이 아니라)의 값이어야 한다.
+ */
+export function homeFundTotal(figs: readonly (HomeFundFigures | null)[]): { text: string; unit: string; evalDate: string; count: number } | null {
+  if (figs.length < 2) return null
+  let sum = 0
+  let evalDate: string | null = null
+  for (const f of figs) {
+    if (!f?.value || f.heroLabel !== '현재평가금' || !f.evalDate) return null
+    if (evalDate !== null && f.evalDate !== evalDate) return null
+    evalDate = f.evalDate
+    const n = parseAmount(f.value.raw)
+    if (n === null) return null
+    sum += n
+  }
+  return { text: sum.toLocaleString('ko-KR'), unit: '원', evalDate: evalDate ?? '', count: figs.length }
 }
 
 /** 홈 내 펀드 카드에 한 번에 보여 줄 펀드 수 — 나머지는 '전체 보기'로 */

@@ -11,7 +11,7 @@ import { fileCache, loadFunds } from '@/features/fund/fund-store';
 import { Button } from '@/ui';
 import { Section } from '@/ui/section';
 
-import { HOME_FUND_LIMIT, homeFundCardState, homeFundFigures } from './home-sections';
+import { homeFundCardState, homeFundFigures, homeFundTotal } from './home-sections';
 
 /**
  * 홈 최상단 '내 펀드' 영역 — 비로그인(로그인 안내) / 로그인 + 펀드 없음(등록 안내) / 펀드 있음(펀드명·기준일 한 줄 + 오른쪽 누적수익율·평가금).
@@ -29,6 +29,7 @@ export function HomeFundCard() {
   const status = useAutoRefreshStatus(fundRefresher);
   const [lines, setLines] = useState<Record<string, string>>({});
   const [figures, setFigures] = useState<Record<string, ReturnType<typeof homeFundFigures>>>({});
+  const [total, setTotal] = useState<ReturnType<typeof homeFundTotal>>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -47,12 +48,13 @@ export function HomeFundCard() {
   const list = mine?.list ?? null; // 읽을 때만 바뀌는 참조
   useEffect(() => {
     if (!list || list.length === 0) return;
-    const shown = list.slice(0, HOME_FUND_LIMIT);
+    // 합계는 등록된 펀드 전부가 필요하다(보이는 3개만이 아니라) — 목록은 최대 10개
+    const all = list;
     let alive = true;
     const now = Date.now();
     // 같은 캐시 항목에서 기준일 줄과 오른쪽 값(수익률·평가금)을 함께 꺼낸다
     void Promise.all(
-      shown.map(async (f) => {
+      all.map(async (f) => {
         const entry = await readValidCache(fileCache, f.id).catch(() => null);
         return [f.id, fundStatusLine(entry, now), homeFundFigures(entry?.report ?? null)] as const;
       }),
@@ -60,6 +62,7 @@ export function HomeFundCard() {
       if (!alive) return;
       setLines(Object.fromEntries(rows.map(([id, line]) => [id, line])));
       setFigures(Object.fromEntries(rows.map(([id, , fig]) => [id, fig])));
+      setTotal(homeFundTotal(rows.map(([, , fig]) => fig)));
     });
     return () => {
       alive = false;
@@ -107,6 +110,16 @@ export function HomeFundCard() {
           <Pressable onPress={goFunds} style={styles.more} accessibilityRole="button">
             <Text style={styles.moreText}>내 펀드 열기 ›</Text>
           </Pressable>
+        </View>
+      ) : null}
+
+      {state.kind === 'funds' && total ? (
+        <View style={styles.total}>
+          <Text style={styles.totalValue}>
+            {total.text}
+            <Text style={styles.totalUnit}>{total.unit}</Text>
+          </Text>
+          <Text style={styles.totalCaption}>펀드 {total.count}개 평가금 합계 · 기준일 {total.evalDate}</Text>
         </View>
       ) : null}
 
@@ -182,4 +195,8 @@ const styles = StyleSheet.create((theme) => ({
   up: { color: theme.colors.up },
   down: { color: theme.colors.down },
   zero: { color: theme.colors.textSecondary },
+  total: { marginBottom: theme.gap(1) },
+  totalValue: { fontSize: 30, fontWeight: '800', letterSpacing: -0.5, color: theme.colors.text, fontVariant: ['tabular-nums'] },
+  totalUnit: { fontSize: 20, fontWeight: '700' },
+  totalCaption: { fontSize: 12, color: theme.colors.textSecondary, marginTop: 2 },
 }));
