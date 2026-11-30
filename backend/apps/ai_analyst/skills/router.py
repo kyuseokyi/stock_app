@@ -105,8 +105,9 @@ async def batch_top(source: Literal["surge", "leaders"] = "surge", limit: int = 
     if await run_in_threadpool(reports.batch_running):
         raise HTTPException(status.HTTP_409_CONFLICT,
                             detail={"code": "ALREADY_RUNNING", "message": "일괄 분석이 이미 진행 중입니다."})
-    res = celery_app.send_task(BATCH_TASK_NAME, kwargs={"source": source, "limit": limit})
+    # 등록 전에 '대기 중' 기록 — 등록 뒤에 쓰면 워커가 먼저 끝낸 완료 기록을 덮을 수 있다
     await run_in_threadpool(reports.mark_queued, source, limit)
+    res = celery_app.send_task(BATCH_TASK_NAME, kwargs={"source": source, "limit": limit})
     return {"task_id": res.id, "source": source, "limit": limit}
 
 

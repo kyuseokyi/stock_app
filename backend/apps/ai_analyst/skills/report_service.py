@@ -177,7 +177,12 @@ def _save_last(r, rec: dict) -> None:
 
 def mark_queued(source: str, limit: int) -> None:
     """작업 등록 직후 '대기 중' 기록 — 워커가 잡으면 batch_top 이 덮어쓴다(워커가 멈춰 있으면 대기 중으로 남는다)."""
-    _save_last(_redis(), {"status": "queued", "source": source, "limit": limit, "queued_at": _now_iso(),
+    try:
+        r = _redis()
+    except Exception as e:  # noqa: BLE001 — 기록만 빠지고 작업 등록은 계속한다
+        log.warning("AI Lab 일괄 기록 저장 실패 (%s)", type(e).__name__)
+        return
+    _save_last(r, {"status": "queued", "source": source, "limit": limit, "queued_at": _now_iso(),
                           "started_at": None, "finished_at": None, "targets": [], "analyzed": [], "skipped": [],
                           "failed": [], "stopped": None, "error": None})
 

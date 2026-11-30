@@ -458,3 +458,8 @@ async def test_batch_last_api(api, env, monkeypatch):
     assert (await client.post(f"{BASE}/batch-top", params={"source": "leaders", "limit": 2})).status_code == 202
     body = (await client.get(f"{BASE}/batch-last")).json()
     assert body["running"] is False and body["last"]["status"] == "queued" and body["last"]["source"] == "leaders"
+
+
+def test_mark_queued_ignores_redis_connect_failure(env, monkeypatch):
+    monkeypatch.setattr(rs, "_redis", lambda: (_ for _ in ()).throw(ConnectionError("down")))
+    rs.mark_queued("surge", 5)  # 예외 없이 끝난다(작업 등록은 계속)
