@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { getMarketOverview } from '../../api/market'
 import { useScreenerFeatures } from '../../hooks/useScreenerFeatures'
 import { marketDataVisible, type MarketAccessFlags } from '../../lib/marketAccess'
@@ -7,7 +6,7 @@ import { formatPct, pnlClass } from '../../lib/format'
 import { homeMacroSourceLine, homeMacroTile, homeReferenceEnabled, homeReferenceView } from '../../lib/homeSections'
 import { MARKET_REQUEST_TIMEOUT_MS } from '../../lib/marketLive'
 import type { MacroValue, MarketIndex } from '../../types/market'
-import Card from '../ui/Card'
+import Section from '../ui/Section'
 import { Skeleton } from '../ui/Skeleton'
 import { ODD_LAST_FULL, smColsFor } from '../../lib/tileGrid'
 
@@ -54,24 +53,18 @@ function MarketReferenceBody({ access }: { access: MarketAccessFlags | null }) {
   const source = homeMacroSourceLine(macro)
 
   return (
-    <section aria-labelledby="home-market-title">
-      <div className="mb-2 flex items-baseline justify-between">
-        <h2 id="home-market-title" className="text-lg font-bold text-ink">오늘 시장 참고</h2>
-        <Link to="/market" className="-my-2 inline-flex min-h-11 items-center text-sm font-medium text-brand-strong">
-          시장 더보기 ›
-        </Link>
-      </div>
+    <Section title="오늘 시장 참고" more={{ to: '/market', label: '시장 더보기 ›' }}>
 
       {load.state === 'loading' && (
         <div aria-busy="true" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <p role="status" className="sr-only">오늘 시장을 불러오고 있어요</p>
           {/* 휴대폰은 한 줄(2개)만 — 실제 카드가 2~4개로 바뀌어 4칸을 그리면 다 불러온 뒤 높이가 줄어든다 */}
-          {[0, 1, 2, 3].map((i) => <Skeleton key={i} className={`h-[76px] rounded-card ${i >= 2 ? 'hidden sm:block' : ''}`} />)}
+          {[0, 1, 2, 3].map((i) => <Skeleton key={i} className={`h-[64px] rounded-field ${i >= 2 ? 'hidden sm:block' : ''}`} />)}
         </div>
       )}
 
       {load.state === 'failed' && (
-        <Card className="flex items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-3">
           <p className="text-sm text-ink-muted">시장 지수를 불러오지 못했어요</p>
           <button
             type="button"
@@ -83,20 +76,18 @@ function MarketReferenceBody({ access }: { access: MarketAccessFlags | null }) {
           >
             다시 시도
           </button>
-        </Card>
+        </div>
       )}
 
       {load.state === 'ready' &&
         (indices.length === 0 && macro.length === 0 ? (
-          <Card>
-            <p className="text-sm text-ink-muted">시장 데이터는 매일 장 마감 후 갱신돼요.</p>
-          </Card>
+          <p className="text-sm text-ink-muted">시장 데이터는 매일 장 마감 후 갱신돼요.</p>
         ) : (
           // 열 수를 카드 개수에 맞춘다(주말·시세 비노출은 2~3개) — 늘 4열이면 오른쪽이 빈다
           <ul className={`grid grid-cols-2 gap-2 ${smColsFor(indices.length + macro.length)} ${ODD_LAST_FULL}`}>
             {indices.map((ix) => (
               <li key={ix.code}>
-                <Card padding="sm" className="h-full">
+                <div className="h-full rounded-field bg-canvas p-3">
                   <p className="truncate text-xs font-medium text-ink-muted">{ix.name}</p>
                   <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 tabular-nums">
                     <span className="font-bold text-ink">{fmtIndex(ix.close)}</span>
@@ -104,20 +95,20 @@ function MarketReferenceBody({ access }: { access: MarketAccessFlags | null }) {
                       {ix.chg1d == null ? '—' : formatPct(ix.chg1d)}
                     </span>
                   </p>
-                </Card>
+                </div>
               </li>
             ))}
             {macro.map((m) => {
               const t = homeMacroTile(m)
               return (
                 <li key={t.seriesId}>
-                  <Card padding="sm" className="h-full">
+                    <div className="h-full rounded-field bg-canvas p-3">
                     <p className="truncate text-xs font-medium text-ink-muted">{t.label}</p>
                     <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 tabular-nums">
                       <span className="font-bold text-ink">{t.value}</span>
                       <span className="text-xs text-ink-muted">{t.basis}</span>
                     </p>
-                  </Card>
+                  </div>
                 </li>
               )
             })}
@@ -126,6 +117,6 @@ function MarketReferenceBody({ access }: { access: MarketAccessFlags | null }) {
 
       {source && <p className="mt-2 text-xs text-ink-muted">{source}</p>}
       <p className="mt-2 text-xs text-ink-muted">ⓘ 실시간 시세가 아니어서 실제 값과 차이가 있을 수 있어요. 투자 판단의 참고 자료예요.</p>
-    </section>
+    </Section>
   )
 }

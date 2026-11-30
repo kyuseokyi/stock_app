@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { listBlogs } from '../../api/blog'
 import { withErrorCode } from '../../lib/errorCode'
 import type { BlogListOut } from '../../types/api'
+import Section from '../ui/Section'
 import { Skeleton } from '../ui/Skeleton'
 
 // 추천 글(관리자가 고른 글, featured_at 최신순) — 홈 아래쪽. 앱 홈 탭과 같은 데이터.
@@ -18,11 +19,14 @@ export default function FeaturedPosts({
   more = true,
   title = '추천 글',
   moreLabel = '커뮤니티 ›',
+  framed = false,
 }: {
   limit: number
   more?: boolean
   title?: ReactNode
   moreLabel?: string
+  /** 홈 전용 — 흰 영역(Section) 안에 글을 구분선 목록으로. 기본(false)은 지금처럼 글마다 카드(커뮤니티 옆 칸) */
+  framed?: boolean
 }) {
   const [items, setItems] = useState<BlogListOut['items']>([])
   const [loading, setLoading] = useState(true)
@@ -35,29 +39,21 @@ export default function FeaturedPosts({
       .finally(() => setLoading(false))
   }, [limit])
 
-  return (
-    <section aria-labelledby="featured-title">
-      <div className="mb-2 flex items-baseline justify-between">
-        <h2 id="featured-title" className="text-lg font-bold text-ink">{title}</h2>
-        {more && (
-          <Link to="/community" className="-my-2 inline-flex min-h-11 items-center text-sm font-medium text-brand-strong">
-            {moreLabel}
-          </Link>
-        )}
-      </div>
+  const list = (
+    <>
       {error && <p className="rounded-field bg-danger-soft px-4 py-2 text-sm text-danger">{error}</p>}
       {loading ? (
         <div aria-busy="true" className="space-y-2">
           <p role="status" className="sr-only">추천 글을 불러오고 있어요</p>
-          {Array.from({ length: limit }, (_, i) => <Skeleton key={i} className="h-[124px] rounded-card" />)}
+          {Array.from({ length: limit }, (_, i) => <Skeleton key={i} className={framed ? 'h-[88px] rounded-field' : 'h-[124px] rounded-card'} />)}
         </div>
       ) : items.length === 0 && !error ? (
         <p className="py-6 text-center text-sm text-ink-muted">아직 추천 글이 없어요.</p>
       ) : (
-        <ul className="space-y-2">
+        <ul className={framed ? 'divide-y divide-line' : 'space-y-2'}>
           {items.map((p) => (
             <li key={p.id}>
-              <Link to={`/posts/${p.id}`} className="block rounded-card bg-surface p-4 transition hover:bg-line">
+              <Link to={`/posts/${p.id}`} className={framed ? '-mx-2 block rounded-field px-2 py-3 transition hover:bg-canvas' : 'block rounded-card bg-surface p-4 transition hover:bg-line'}>
                 <h3 className="text-balance font-semibold text-ink">{p.title}</h3>
                 <p className="mt-1 line-clamp-2 text-sm text-ink-muted">{toPreview(p.content)}</p>
                 <p className="mt-2 text-xs text-ink-muted">
@@ -68,6 +64,26 @@ export default function FeaturedPosts({
           ))}
         </ul>
       )}
+    </>
+  )
+  if (framed) {
+    return (
+      <Section title={title} more={more ? { to: '/community', label: moreLabel } : undefined}>
+        {list}
+      </Section>
+    )
+  }
+  return (
+    <section aria-labelledby="featured-title">
+      <div className="mb-2 flex items-baseline justify-between">
+        <h2 id="featured-title" className="text-lg font-bold text-ink">{title}</h2>
+        {more && (
+          <Link to="/community" className="-my-2 inline-flex min-h-11 items-center text-sm font-medium text-brand-strong">
+            {moreLabel}
+          </Link>
+        )}
+      </div>
+      {list}
     </section>
   )
 }
