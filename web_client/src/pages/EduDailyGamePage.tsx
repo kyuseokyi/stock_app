@@ -174,7 +174,7 @@ export default function EduDailyGamePage() {
           {/* 오늘의 코치 해설 */}
           <Card className="bg-sky-soft">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-bold text-ink">🧑‍🏫 오늘의 차트 해설</h2>
+              <h2 className="text-lg font-extrabold text-ink">🧑‍🏫 오늘의 차트 해설</h2>
               {s.today.pattern_tag && (
                 <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-semibold text-brand-strong">{s.today.pattern_tag}</span>
               )}
@@ -189,7 +189,7 @@ export default function EduDailyGamePage() {
           {/* 참여자 비율 — 비로그인은 바로, 로그인 사용자는 제출 뒤(패널 안)에 공개(쏠림 방지) */}
           {!s.logged_in && (
             <Card>
-              <h2 className="mb-2 text-base font-bold text-ink">👥 오늘 참가자들의 선택</h2>
+              <h2 className="mb-2 text-lg font-extrabold text-ink">👥 오늘 참가자들의 선택</h2>
               <EduCrowdBar crowd={s.crowd} />
             </Card>
           )}

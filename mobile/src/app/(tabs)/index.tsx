@@ -188,11 +188,11 @@ const styles = StyleSheet.create((theme) => ({
     marginTop: theme.gap(1),
     paddingVertical: theme.gap(1),
     paddingHorizontal: theme.gap(2),
-    borderRadius: 8,
+    borderRadius: theme.radius.button,
     backgroundColor: theme.colors.primary,
   },
   retryText: {
-    color: '#ffffff',
+    color: theme.colors.onPrimary, // primary 바탕 — 어두운 화면은 어두운 글자(리뉴얼 1단계 규칙)
     fontWeight: '700',
   },
   list: {

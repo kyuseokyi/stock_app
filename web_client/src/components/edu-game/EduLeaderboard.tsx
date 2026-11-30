@@ -45,7 +45,7 @@ export default function EduLeaderboard({ refreshKey }: { refreshKey: number }) {
   const mineInTop = board?.my_rank ? rows.some((r) => r.rank === board.my_rank!.rank) : false
   return (
     <Card>
-      <h2 className="text-base font-bold text-ink">🏆 시즌 수익률 순위</h2>
+      <h2 className="text-lg font-extrabold text-ink">🏆 시즌 수익률 순위</h2>
       {error ? (
         <p className="mt-2 text-sm text-ink-muted">{error}</p>
       ) : board === null ? (

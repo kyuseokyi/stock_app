@@ -93,7 +93,7 @@ export function TodayPicks({ onOpenStock }: { onOpenStock: (ticker: string, name
 
 const styles = StyleSheet.create((theme) => ({
   loading: { minHeight: 120, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 18, fontWeight: '700', color: theme.colors.text },
+  title: { fontSize: 18, fontWeight: '800', color: theme.colors.text },
   sub: { fontSize: 13, lineHeight: 18, color: theme.colors.textSecondary, marginBottom: theme.gap(0.5) },
   empty: { fontSize: 14, color: theme.colors.textSecondary, textAlign: 'center', paddingVertical: theme.gap(3) },
   row: { flexDirection: 'row', alignItems: 'center', gap: theme.gap(1.5), minHeight: 52, paddingVertical: theme.gap(1) },

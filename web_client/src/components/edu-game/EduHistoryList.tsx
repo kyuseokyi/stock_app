@@ -32,7 +32,7 @@ export default function EduHistoryList({ refreshKey }: { refreshKey: number }) {
   const shown = rows ? (all ? rows : rows.slice(0, FIRST)) : []
   return (
     <Card>
-      <h2 className="text-base font-bold text-ink">📒 내 참가 기록</h2>
+      <h2 className="text-lg font-extrabold text-ink">📒 내 참가 기록</h2>
       {error ? (
         <p className="mt-2 text-sm text-ink-muted">{error}</p>
       ) : rows === null ? (
