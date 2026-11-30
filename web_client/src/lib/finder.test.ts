@@ -4,6 +4,7 @@ import {
   BB_SIGMAS,
   bbPositionLabel,
   DEFAULT_FINDER_FILTERS,
+  detailFilterCount,
   FINDER_PAGE,
   fromDraft,
   gcLabel,
@@ -140,5 +141,15 @@ describe('조건검색 순수 함수', () => {
     expect(bbPositionLabel(null)).toBe('–')
     expect(sigmaLabel(1.5)).toBe('1.5σ')
     expect(sigmaLabel(2)).toBe('2σ')
+  })
+})
+
+describe('조건 ▾ 버튼의 상세 조건 수', () => {
+  it('시장·거래 활발은 필터 바의 다른 버튼이라 세지 않는다', () => {
+    expect(detailFilterCount({ ...DEFAULT_FINDER_FILTERS, market: 'KOSDAQ', liquidOnly: false })).toBe(0)
+    expect(activeFilterCount({ ...DEFAULT_FINDER_FILTERS, market: 'KOSDAQ', liquidOnly: false })).toBe(2)
+  })
+  it('숫자 칸·이동평균 배열·볼린저 위치는 하나씩 센다', () => {
+    expect(detailFilterCount({ ...DEFAULT_FINDER_FILTERS, rsiMax: 30, maOrder: 'PERFECT', bbPosition: 'BELOW' })).toBe(3)
   })
 })

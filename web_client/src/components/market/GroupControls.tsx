@@ -1,4 +1,7 @@
-import { chipClass } from '../ui/Chip'
+import { useState } from 'react'
+import Segmented from '../ui/Segmented'
+import { FilterButton } from '../ui/FilterBar'
+import { SingleSheet } from '../ui/OptionSheet'
 import type { GroupSort, Period } from '../../types/market'
 
 export interface GroupControlValue {
@@ -6,28 +9,25 @@ export interface GroupControlValue {
   sort: GroupSort
 }
 
-function Seg<T extends string>({ label, value, options, onChange }: {
-  label: string; value: T; options: [T, string][]; onChange: (v: T) => void
-}) {
-  return (
-    <div className="flex items-center gap-1.5" role="group" aria-label={label}>
-      <span className="shrink-0 text-xs text-ink-muted">{label}</span>
-      {options.map(([v, text]) => (
-        <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)} className={chipClass(value === v)}>
-          {text}
-        </button>
-      ))}
-    </div>
-  )
-}
+const PERIODS: [Period, string][] = [['1d', '1일'], ['5d', '5일'], ['20d', '20일']]
+const SORTS: { value: GroupSort; label: string }[] = [
+  { value: 'chg', label: '등락률순' },
+  { value: 'value', label: '거래대금순' },
+]
 
-// 기간·정렬 칩.
+// 기간 세그먼트 + 정렬 ▾ 한 줄(예전 칩 2줄). 정렬은 기본(등락률순)에서 바꾸면 파랗게.
 export default function GroupControls({ value, onChange }: { value: GroupControlValue; onChange: (v: GroupControlValue) => void }) {
+  const [sortOpen, setSortOpen] = useState(false)
   const set = <K extends keyof GroupControlValue>(k: K, v: GroupControlValue[K]) => onChange({ ...value, [k]: v })
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <Seg label="기간" value={value.period} options={[['1d', '1일'], ['5d', '5일'], ['20d', '20일']]} onChange={(v) => set('period', v)} />
-      <Seg label="정렬" value={value.sort} options={[['chg', '등락률'], ['value', '거래대금']]} onChange={(v) => set('sort', v)} />
+    <div className="flex items-center gap-2">
+      <Segmented label="기간" value={value.period} options={PERIODS} onChange={(v) => set('period', v)} className="min-w-0 flex-1 sm:max-w-72" />
+      <FilterButton active={value.sort !== 'chg'} onClick={() => setSortOpen(true)}>
+        {SORTS.find((s) => s.value === value.sort)?.label}
+      </FilterButton>
+      {sortOpen && (
+        <SingleSheet title="정렬" options={SORTS} value={value.sort} onPick={(v) => set('sort', v)} onClose={() => setSortOpen(false)} />
+      )}
     </div>
   )
 }

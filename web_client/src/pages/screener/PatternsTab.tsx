@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import Card from '../../components/ui/Card'
 import EmptyState from '../../components/ui/EmptyState'
-import { chipClass } from '../../components/ui/Chip'
 import PatternDetail from '../../components/patterns/PatternDetail'
 import PatternList from '../../components/patterns/PatternList'
 import { getPatternScreen } from '../../api/patterns'
@@ -11,12 +10,21 @@ import { screenerQueries } from '../../queries/screenerQueries'
 import { PATTERN_KINDS, PATTERN_MARKETS, PATTERN_PAGE, PATTERN_REPORTS, PATTERN_SORTS } from '../../lib/patterns'
 import type { PatternItem, PatternQuery, PatternScreen } from '../../types/patterns'
 import PageHeader from '../../components/ui/PageHeader'
-import ScrollRow from '../../components/ui/ScrollRow'
-import FilterPanel from '../../components/ui/FilterPanel'
+import { FilterBar, FilterButton } from '../../components/ui/FilterBar'
+import { SingleSheet } from '../../components/ui/OptionSheet'
+import ResultBar from '../../components/ui/ResultBar'
 import { ListSkeleton } from '../../components/ui/Skeleton'
 import Button from '../../components/ui/Button'
 
 const INITIAL_QUERY: PatternQuery = { report: 'forming', patternType: null, market: 'ALL', sort: 'pivot_dist' }
+
+const REPORT_OPTIONS = PATTERN_REPORTS.map((r) => ({ value: r.key, label: r.label }))
+const KIND_OPTIONS = PATTERN_KINDS.map((k) => ({ value: k.key, label: k.label }))
+const MARKET_OPTIONS = PATTERN_MARKETS.map((m) => ({ value: m.key, label: m.label }))
+const SORT_OPTIONS = PATTERN_SORTS.map((x) => ({ value: x.key, label: x.label }))
+const labelOf = <V,>(list: { value: V; label: string }[], v: V) => list.find((x) => x.value === v)?.label ?? ''
+
+type Open = null | 'report' | 'kind' | 'market' | 'sort'
 
 // '더 보기'로 이어 붙인 쪽과 진행·실패 표시 — 어느 조건(key)의 것인지 함께 든다
 interface MoreState {
@@ -27,11 +35,13 @@ interface MoreState {
 }
 const emptyMore = (key: string): MoreState => ({ key, items: [], loading: false, failed: false })
 
-// 스크리너 '패턴' 탭 — 리포트·패턴·시장·정렬 칩 + 목록(50개씩 더 보기). 넓은 화면은 오른쪽 상세, 좁은 화면은 행 펼침.
+// 스크리너 '패턴' 탭 — 한 줄 필터 바(리포트 ▾ · 패턴 ▾ · 시장 ▾ · 정렬 ▾) + 목록(50개씩 더 보기). 넓은 화면은 오른쪽 상세, 좁은 화면은 행 펼침.
 export default function PatternsTab() {
   const wide = useMediaQuery('(min-width: 1024px)')
   const [query, setQuery] = useState<PatternQuery>(INITIAL_QUERY)
   const [selected, setSelected] = useState<string | null>(null)
+  const [open, setOpen] = useState<Open>(null)
+  const close = () => setOpen(null)
   // 첫 쪽은 Query, '더 보기'로 이어 붙인 쪽·진행·실패 표시는 조건 키에 묶어 화면이 들고 있다(조건이 바뀌면 비운다 —
   // 조건을 바꾼 뒤 늦게 온 '더 보기' 응답은 키가 달라 새 목록에 붙지 않는다)
   const firstPage = useQuery(screenerQueries.patterns(query))
@@ -79,27 +89,31 @@ export default function PatternsTab() {
   const shownItem = items.find((i) => i.ticker === shown) ?? null
   const onSelect = (ticker: string) => setSelected((cur) => (!wide && cur === ticker ? null : ticker))
   const report = PATTERN_REPORTS.find((r) => r.key === query.report)
+  // 리포트는 보기 방식, 정렬은 순서라 세지 않는다(주도주와 같은 기준) — 초기화는 정렬까지 처음으로
+  const filterCount = (query.patternType !== INITIAL_QUERY.patternType ? 1 : 0) + (query.market !== INITIAL_QUERY.market ? 1 : 0)
+  const reset = () => update({ patternType: INITIAL_QUERY.patternType, market: INITIAL_QUERY.market, sort: INITIAL_QUERY.sort })
 
   return (
     <div className="space-y-3 sm:space-y-4">
       <PageHeader title="차트 패턴" description="컵·쌍바닥·플랫 베이스 같은 돌파 전후 패턴을 찾아요." />
 
-      <Card>
-        <ScrollRow role="group" aria-label="리포트">
-          {PATTERN_REPORTS.map((r) => (
-            <button
-              key={r.key}
-              type="button"
-              aria-pressed={query.report === r.key}
-              className={chipClass(query.report === r.key)}
-              onClick={() => update({ report: r.key })}
-            >
-              {r.label}
-            </button>
-          ))}
-        </ScrollRow>
-        <p className="mt-2 text-sm text-ink-muted">{report?.description}</p>
-        <details className="group mt-1 text-sm">
+      <Card padding="sm">
+        <FilterBar label="패턴 필터">
+          <FilterButton active={query.report !== INITIAL_QUERY.report} onClick={() => setOpen('report')}>
+            {report?.label}
+          </FilterButton>
+          <FilterButton active={query.patternType !== INITIAL_QUERY.patternType} onClick={() => setOpen('kind')}>
+            {query.patternType ? labelOf(KIND_OPTIONS, query.patternType) : '패턴 종류'}
+          </FilterButton>
+          <FilterButton active={query.market !== INITIAL_QUERY.market} onClick={() => setOpen('market')}>
+            {labelOf(MARKET_OPTIONS, query.market)}
+          </FilterButton>
+          <FilterButton active={query.sort !== INITIAL_QUERY.sort} onClick={() => setOpen('sort')}>
+            {labelOf(SORT_OPTIONS, query.sort)}
+          </FilterButton>
+        </FilterBar>
+        <p className="mt-2 px-1 text-sm text-ink-muted">{report?.description}</p>
+        <details className="group mt-1 px-1 text-sm">
           <summary className="-my-1 inline-flex min-h-11 cursor-pointer list-none items-center gap-1 font-medium text-brand-strong">
             용어 설명
             <span aria-hidden className="inline-block text-xs transition group-open:rotate-180">▾</span>
@@ -119,47 +133,20 @@ export default function PatternsTab() {
             </dd>
           </dl>
         </details>
-        <FilterPanel activeCount={(query.patternType !== INITIAL_QUERY.patternType ? 1 : 0) + (query.market !== INITIAL_QUERY.market ? 1 : 0) + (query.sort !== INITIAL_QUERY.sort ? 1 : 0)}>
-        <ScrollRow role="group" aria-label="패턴 종류" className="mt-1 sm:mt-3">
-          {PATTERN_KINDS.map((k) => (
-            <button
-              key={k.key ?? 'all'}
-              type="button"
-              aria-pressed={query.patternType === k.key}
-              className={chipClass(query.patternType === k.key)}
-              onClick={() => update({ patternType: k.key })}
-            >
-              {k.label}
-            </button>
-          ))}
-        </ScrollRow>
-        <ScrollRow role="group" aria-label="시장과 정렬" className="mt-3 items-center">
-          {PATTERN_MARKETS.map((m) => (
-            <button
-              key={m.key}
-              type="button"
-              aria-pressed={query.market === m.key}
-              className={chipClass(query.market === m.key)}
-              onClick={() => update({ market: m.key })}
-            >
-              {m.label}
-            </button>
-          ))}
-          <span className="mx-1 w-px shrink-0 self-stretch bg-line" aria-hidden />
-          {PATTERN_SORTS.map((s) => (
-            <button
-              key={s.key}
-              type="button"
-              aria-pressed={query.sort === s.key}
-              className={chipClass(query.sort === s.key)}
-              onClick={() => update({ sort: s.key })}
-            >
-              {s.label}
-            </button>
-          ))}
-        </ScrollRow>
-        </FilterPanel>
       </Card>
+
+      {open === 'report' && (
+        <SingleSheet title="리포트" options={REPORT_OPTIONS} value={query.report} onPick={(report) => update({ report })} onClose={close} />
+      )}
+      {open === 'kind' && (
+        <SingleSheet title="패턴 종류" options={KIND_OPTIONS} value={query.patternType} onPick={(patternType) => update({ patternType })} onClose={close} />
+      )}
+      {open === 'market' && (
+        <SingleSheet title="시장" options={MARKET_OPTIONS} value={query.market} onPick={(market) => update({ market })} onClose={close} />
+      )}
+      {open === 'sort' && (
+        <SingleSheet title="정렬" options={SORT_OPTIONS} value={query.sort} onPick={(sort) => update({ sort })} onClose={close} />
+      )}
 
       {state === 'failed' && (
         <Card>
@@ -178,13 +165,16 @@ export default function PatternsTab() {
         <Card><EmptyState emoji="🛠️" title="패턴 데이터를 준비하고 있어요" description="매일 장 마감 후 계산돼요." /></Card>
       )}
       {state === 'ready' && date !== null && items.length === 0 && (
-        <Card><EmptyState emoji="🔎" title="조건에 맞는 종목이 없어요" description="리포트나 패턴을 바꿔 보세요." /></Card>
+        <Card>
+          {filterCount > 0 && <ResultBar total={0} filterCount={filterCount} onReset={reset} />}
+          <EmptyState emoji="🔎" title="조건에 맞는 종목이 없어요" description="리포트나 패턴을 바꿔 보세요." />
+        </Card>
       )}
 
       {state === 'ready' && items.length > 0 && (
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start lg:gap-4">
           <Card>
-            <p className="mb-1 text-xs text-ink-muted">{total.toLocaleString('ko-KR')}개 종목</p>
+            <ResultBar className="mb-1" total={total} filterCount={filterCount} onReset={reset} />
             <PatternList
               items={items}
               selected={shown}

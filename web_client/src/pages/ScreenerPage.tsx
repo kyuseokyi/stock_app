@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import ResultBar from '../components/ui/ResultBar'
 import Card from '../components/ui/Card'
 import EmptyState from '../components/ui/EmptyState'
 import CanslimDetail from '../components/screener/CanslimDetail'
@@ -92,23 +93,18 @@ export default function ScreenerPage() {
         <Card><EmptyState emoji="🛠️" title="분석 데이터를 준비하고 있어요" description="매일 장 마감 후 계산돼요." /></Card>
       )}
       {state === 'ready' && date !== null && items.length === 0 && (
-        <Card><EmptyState emoji="🔎" title="조건에 맞는 종목이 없어요" description="통과 수나 '꼭 통과' 조건을 줄여 보세요." /></Card>
+        <Card>
+          {activeCanslimFilters(filters) > 0 && (
+            <ResultBar total={0} filterCount={activeCanslimFilters(filters)} onReset={() => setFilters(DEFAULT_FILTERS)} />
+          )}
+          <EmptyState emoji="🔎" title="조건에 맞는 종목이 없어요" description="통과 수나 '꼭 통과' 조건을 줄여 보세요." />
+        </Card>
       )}
 
       {state === 'ready' && items.length > 0 && (
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start lg:gap-4">
           <Card>
-            <div className="mb-1 flex min-h-9 items-center justify-between text-xs text-ink-muted">
-              <span>
-                <b className="font-bold text-ink">{total.toLocaleString('ko-KR')}개</b> 종목
-                {activeCanslimFilters(filters) > 0 && ` · 필터 ${activeCanslimFilters(filters)}개`}
-              </span>
-              {activeCanslimFilters(filters) > 0 && (
-                <button type="button" onClick={() => setFilters(DEFAULT_FILTERS)} className="min-h-9 font-semibold text-ink-muted hover:text-ink">
-                  초기화
-                </button>
-              )}
-            </div>
+            <ResultBar className="mb-1" total={total} filterCount={activeCanslimFilters(filters)} onReset={() => setFilters(DEFAULT_FILTERS)} />
             <CanslimList
               items={items}
               selected={shown}

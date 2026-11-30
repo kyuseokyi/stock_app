@@ -2,21 +2,38 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import Card from '../../components/ui/Card'
 import EmptyState from '../../components/ui/EmptyState'
-import { chipClass } from '../../components/ui/Chip'
 import FinderDetail from '../../components/finder/FinderDetail'
 import FinderFilters from '../../components/finder/FinderFilters'
 import FinderList from '../../components/finder/FinderList'
 import { getFinderScreen } from '../../api/finder'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { screenerQueries } from '../../queries/screenerQueries'
-import { DEFAULT_FINDER_FILTERS, FINDER_PAGE, FINDER_SORTS, PRESETS, activeFilterCount, sameFinderQuery } from '../../lib/finder'
+import { DEFAULT_FINDER_FILTERS, FINDER_PAGE, FINDER_SORTS, PRESETS, activeFilterCount, detailFilterCount, sameFinderQuery } from '../../lib/finder'
 import type { FinderItem, FinderPreset, FinderQuery, FinderScreen } from '../../types/finder'
+import type { MarketFilter } from '../../types/screener'
 import PageHeader from '../../components/ui/PageHeader'
-import ScrollRow from '../../components/ui/ScrollRow'
+import { FilterBar, FilterButton, FilterToggle } from '../../components/ui/FilterBar'
+import { SingleSheet } from '../../components/ui/OptionSheet'
+import Modal from '../../components/ui/Modal'
+import ResultBar from '../../components/ui/ResultBar'
 import { ListSkeleton } from '../../components/ui/Skeleton'
 import Button from '../../components/ui/Button'
 
 const INITIAL_QUERY: FinderQuery = { preset: null, sort: 'value', filters: DEFAULT_FINDER_FILTERS }
+
+const PRESET_OPTIONS: { value: FinderPreset | null; label: string }[] = [
+  { value: null, label: '프리셋 없음' },
+  ...PRESETS.map((p) => ({ value: p.key, label: p.label })),
+]
+const MARKET_OPTIONS: { value: MarketFilter; label: string }[] = [
+  { value: 'ALL', label: '전체 시장' },
+  { value: 'KOSPI', label: 'KOSPI' },
+  { value: 'KOSDAQ', label: 'KOSDAQ' },
+]
+const SORT_OPTIONS = FINDER_SORTS.map((x) => ({ value: x.key, label: x.label }))
+const labelOf = <V,>(list: { value: V; label: string }[], v: V) => list.find((x) => x.value === v)?.label ?? ''
+
+type Open = null | 'preset' | 'market' | 'sort' | 'detail'
 
 // '더 보기'로 이어 붙인 쪽과 진행·실패 표시 — 어느 조건(key)의 것인지 함께 든다
 interface MoreState {
@@ -27,11 +44,11 @@ interface MoreState {
 }
 const emptyMore = (key: string): MoreState => ({ key, items: [], loading: false, failed: false })
 
-// 스크리너 '조건검색' 탭 — 프리셋 칩(하나만)·필터 패널·정렬 칩·목록(50개씩 더 보기). 넓은 화면은 오른쪽 상세, 좁은 화면은 행 펼침.
+// 스크리너 '조건검색' 탭 — 한 줄 필터 바(프리셋 ▾ · 시장 ▾ · 정렬 ▾ · 조건 ▾ · 거래 적은 종목도 보기)·목록(50개씩 더 보기). 넓은 화면은 오른쪽 상세, 좁은 화면은 행 펼침.
 export default function FinderTab() {
   const wide = useMediaQuery('(min-width: 1024px)')
   const [query, setQuery] = useState<FinderQuery>(INITIAL_QUERY)
-  const [panelOpen, setPanelOpen] = useState(false)
+  const [open, setOpen] = useState<Open>(null)
   const [selected, setSelected] = useState<string | null>(null)
   // 첫 쪽은 Query, '더 보기'로 이어 붙인 쪽·진행·실패 표시는 조건 키에 묶어 화면이 들고 있다(조건이 바뀌면 비운다 —
   // 조건을 바꾼 뒤 늦게 온 '더 보기' 응답은 키가 달라 새 목록에 붙지 않는다)
@@ -60,7 +77,9 @@ export default function FinderTab() {
     firstPage.data !== undefined ? 'ready' : firstPage.isError && !firstPage.isFetching ? 'failed' : 'loading'
 
   const update = (next: FinderQuery) => setQuery((cur) => (sameFinderQuery(cur, next) ? cur : next))
-  const togglePreset = (p: FinderPreset) => update({ ...query, preset: query.preset === p ? null : p })
+  const setFilter = (patch: Partial<FinderQuery['filters']>) => update({ ...query, filters: { ...query.filters, ...patch } })
+  const close = () => setOpen(null)
+  const reset = () => update(INITIAL_QUERY)
 
   const loadMore = () => {
     const key = condKey
@@ -83,61 +102,55 @@ export default function FinderTab() {
   const shownItem = items.find((i) => i.ticker === shown) ?? null
   const onSelect = (ticker: string) => setSelected((cur) => (!wide && cur === ticker ? null : ticker))
   const preset = PRESETS.find((p) => p.key === query.preset)
-  const filterCount = activeFilterCount(query.filters)
+  // 정렬은 순서라 세지 않는다(주도주와 같은 기준) — 초기화는 정렬까지 처음으로
+  const filterCount = activeFilterCount(query.filters) + (query.preset ? 1 : 0)
+  const detailCount = detailFilterCount(query.filters)
 
   return (
     <div className="space-y-3 sm:space-y-4">
       <PageHeader title="조건검색" description="자주 쓰는 조건(프리셋)이나 직접 고른 조건으로 종목을 찾아요." />
 
-      <Card>
-        <ScrollRow>
-          {PRESETS.map((p) => (
-            <button
-              key={p.key}
-              type="button"
-              aria-pressed={query.preset === p.key}
-              className={chipClass(query.preset === p.key)}
-              onClick={() => togglePreset(p.key)}
-            >
-              {p.label}
-            </button>
-          ))}
-        </ScrollRow>
-        <p className="mt-2 text-sm text-ink-muted">{preset ? preset.description : '프리셋을 고르거나 필터로 조건을 정해 보세요.'}</p>
-        <ScrollRow className="mt-3 items-center">
-          <button
-            type="button"
-            aria-expanded={panelOpen}
-            className={chipClass(panelOpen || filterCount > 0)}
-            onClick={() => setPanelOpen((o) => !o)}
-          >
-            필터{filterCount > 0 ? ` ${filterCount}` : ''} {panelOpen ? '▲' : '▼'}
-          </button>
-          <span className="mx-1 w-px shrink-0 self-stretch bg-line" aria-hidden />
-          {FINDER_SORTS.map((s) => (
-            <button
-              key={s.key}
-              type="button"
-              aria-pressed={query.sort === s.key}
-              className={chipClass(query.sort === s.key)}
-              onClick={() => update({ ...query, sort: s.key })}
-            >
-              {s.label}
-            </button>
-          ))}
-        </ScrollRow>
-        {panelOpen && (
-          <div className="mt-3 border-t border-line pt-3">
-            <FinderFilters
-              value={query.filters}
-              onApply={(f) => {
-                update({ ...query, filters: f })
-                setPanelOpen(false)
-              }}
-            />
-          </div>
-        )}
+      <Card padding="sm">
+        <FilterBar label="조건검색 필터">
+          <FilterButton active={query.preset !== null} onClick={() => setOpen('preset')}>
+            {preset ? preset.label : '프리셋'}
+          </FilterButton>
+          <FilterButton active={query.filters.market !== 'ALL'} onClick={() => setOpen('market')}>
+            {labelOf(MARKET_OPTIONS, query.filters.market)}
+          </FilterButton>
+          <FilterButton active={query.sort !== INITIAL_QUERY.sort} onClick={() => setOpen('sort')}>
+            {labelOf(SORT_OPTIONS, query.sort)}
+          </FilterButton>
+          <FilterButton active={detailCount > 0} onClick={() => setOpen('detail')}>
+            {detailCount > 0 ? `조건 ${detailCount}개` : '조건'}
+          </FilterButton>
+          <FilterToggle pressed={!query.filters.liquidOnly} onClick={() => setFilter({ liquidOnly: !query.filters.liquidOnly })}>
+            거래 적은 종목도 보기
+          </FilterToggle>
+        </FilterBar>
+        <p className="mt-2 px-1 text-sm text-ink-muted">{preset ? preset.description : '프리셋을 고르거나 조건을 정해 보세요.'}</p>
       </Card>
+
+      {open === 'preset' && (
+        <SingleSheet title="프리셋" description="자주 쓰는 조건 묶음이에요." options={PRESET_OPTIONS} value={query.preset} onPick={(p) => update({ ...query, preset: p })} onClose={close} />
+      )}
+      {open === 'market' && (
+        <SingleSheet title="시장" options={MARKET_OPTIONS} value={query.filters.market} onPick={(market) => setFilter({ market })} onClose={close} />
+      )}
+      {open === 'sort' && (
+        <SingleSheet title="정렬" options={SORT_OPTIONS} value={query.sort} onPick={(sort) => update({ ...query, sort })} onClose={close} />
+      )}
+      {open === 'detail' && (
+        <Modal title="조건" description="빈칸은 조건 없음이에요." onClose={close}>
+          <FinderFilters
+            value={query.filters}
+            onApply={(f) => {
+              update({ ...query, filters: f })
+              close()
+            }}
+          />
+        </Modal>
+      )}
 
       {state === 'failed' && (
         <Card>
@@ -156,13 +169,16 @@ export default function FinderTab() {
         <Card><EmptyState emoji="🛠️" title="조건검색 데이터를 준비하고 있어요" description="매일 장 마감 후 계산돼요." /></Card>
       )}
       {state === 'ready' && date !== null && items.length === 0 && (
-        <Card><EmptyState emoji="🔎" title="조건에 맞는 종목이 없어요" description="조건을 줄여 보세요." /></Card>
+        <Card>
+          {filterCount > 0 && <ResultBar total={0} filterCount={filterCount} onReset={reset} />}
+          <EmptyState emoji="🔎" title="조건에 맞는 종목이 없어요" description="조건을 줄여 보세요." />
+        </Card>
       )}
 
       {state === 'ready' && items.length > 0 && (
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start lg:gap-4">
           <Card>
-            <p className="mb-1 text-xs text-ink-muted">{total.toLocaleString('ko-KR')}개 종목</p>
+            <ResultBar className="mb-1" total={total} filterCount={filterCount} onReset={reset} />
             <FinderList
               items={items}
               selected={shown}
