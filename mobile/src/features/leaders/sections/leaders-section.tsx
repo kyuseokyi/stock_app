@@ -38,7 +38,8 @@ export function LeadersSection({ onOpenStock }: { onOpenStock: (ticker: string, 
               <View style={styles.header}>
                 <MarketStrip markets={r.markets} date={r.date} />
                 <TodayPicks onOpenStock={onOpenStock} />
-                {view === 'list' ? (
+                {/* 0건이어도 보여 준다 — 필터를 많이 걸어 비었을 때 한 번에 되돌리게 */}
+                {view === 'list' || view === 'empty' ? (
                   <View style={styles.totalRow}>
                     <Text style={styles.total}>
                       총 <Text style={styles.totalNum}>{formatIndex(r.total)}개</Text>
