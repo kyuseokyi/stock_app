@@ -1,9 +1,23 @@
 // 홈 3단(내 펀드 → 추천 블로그 글·실전 투자 교육 → 오늘 시장 참고) 판정 — 순수 함수(RN·네트워크 의존 없음, 테스트 대상).
 // docs/app_identity_and_nav_redesign_spec.md 2장. 웹(web_client/src/lib/homeSections.ts)과 같은 규칙에
 // 모바일만의 '불러오는 중'·'읽기 실패' 상태를 더했다(모바일은 기기 저장소를 비동기로 읽는다).
-import type { FundEntry } from '@/features/fund/core';
+import { toReportView, type FundEntry, type FundReport, type ViewCell } from '@/features/fund/core';
 import { marketDataVisible, visibleIndices, type MarketAccessFlags } from '@/features/market-access/access';
 import type { MacroValue, MarketIndex } from '@/features/market/types';
+
+/**
+ * 홈 펀드 행 오른쪽 값 — 리포트의 '총 계' 계정(없으면 대표 값이 있는 첫 계정)에서 대표 값(현재평가금·수익측정가치)과 누적수익율.
+ * 상세 화면과 같은 toReportView 를 써서 형식·색이 같다(웹 homeSections.homeFundFigures 와 같은 규칙).
+ * 여러 펀드 합계는 만들지 않는다 — 대표 값 종류·기준일이 펀드마다 다를 수 있다.
+ */
+export function homeFundFigures(report: FundReport | null): { value: ViewCell | null; returnPct: ViewCell | null } | null {
+  if (!report) return null;
+  const accounts = toReportView(report).sections.flatMap((s) => (s.kind === 'accounts' ? s.accounts : []));
+  const a = accounts.find((x) => x.name.replace(/\s/g, '') === '총계' && x.hero) ?? accounts.find((x) => x.hero);
+  if (!a?.hero) return null;
+  const pct = a.summary.find((r) => r.label === '누적수익율') ?? a.rows.find((r) => r.label === '누적수익율');
+  return { value: a.hero.value, returnPct: pct?.value ?? null };
+}
 
 /** 홈 내 펀드 카드에 한 번에 보여 줄 펀드 수 — 나머지는 '전체 보기'로(웹과 같음) */
 export const HOME_FUND_LIMIT = 3;

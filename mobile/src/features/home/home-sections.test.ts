@@ -1,9 +1,10 @@
-import type { FundEntry } from '@/features/fund/core';
+import type { FundEntry, FundReport } from '@/features/fund/core';
 import type { MacroValue } from '@/features/market/types';
 
 import {
   HOME_FUND_LIMIT,
   homeFundCardState,
+  homeFundFigures,
   homeMacroCards,
   homeMacroSourceLine,
   homeMacroTile,
@@ -143,5 +144,31 @@ describe('homeReferenceView (어떤 카드가 보이는가)', () => {
   });
   it('시세 비열람인데 거시도 지수도 없으면 숨김', () => {
     expect(homeReferenceView({ marketData: false }, [], [MACRO[0]])).toEqual({ mode: 'hidden' });
+  });
+});
+
+describe('homeFundFigures — 홈 펀드 행 오른쪽 값(웹과 같은 규칙)', () => {
+  const report = (accounts: { name: string; values: [string, string][] }[]): FundReport => ({
+    title: '', investorNo: '', investorName: '', notice: null,
+    sections: [{
+      kind: 'accounts', title: '', evalDate: '2026년 11월 27일', group: '', notes: [],
+      accounts: accounts.map((a) => ({ name: a.name, values: a.values, remarks: [], remarkText: null })),
+    }],
+  });
+
+  it('캐시가 없으면 null', () => {
+    expect(homeFundFigures(null)).toBeNull();
+  });
+  it("'총 계' 계정의 대표 값과 누적수익율", () => {
+    const f = homeFundFigures(report([
+      { name: 'A 계좌', values: [['현재평가금', '1,000'], ['누적수익율', '-3.00%']] },
+      { name: '총 계', values: [['현재평가금', '5,210,000'], ['누적수익율', '12.10%']] },
+    ]));
+    expect(f?.value?.text).toBe('5,210,000');
+    expect(f?.returnPct?.tone).toBe('up');
+  });
+  it("'총 계'가 없으면 대표 값이 있는 첫 계정, 하나도 없으면 null", () => {
+    expect(homeFundFigures(report([{ name: 'A', values: [['수익측정가치', '900'], ['누적수익율', '-1.02%']] }]))?.returnPct?.tone).toBe('down');
+    expect(homeFundFigures(report([{ name: 'A', values: [['경과일수', '10']] }]))).toBeNull();
   });
 });

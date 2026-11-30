@@ -34,7 +34,7 @@ export function SectionHead({ title, caption, onMore, moreLabel = '더 보기', 
 const styles = StyleSheet.create((theme) => ({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.gap(1) },
   titles: { flexShrink: 1, gap: 2 },
-  title: { fontSize: 18, fontWeight: '700', color: theme.colors.text },
+  title: { fontSize: 18, fontWeight: '800', color: theme.colors.text },
   caption: { fontSize: 12, color: theme.colors.textSecondary },
-  more: { fontSize: 14, fontWeight: '600', color: theme.colors.primary },
+  more: { fontSize: 14, fontWeight: '600', color: theme.colors.textSecondary }, // 토스식 — 회색 더보기(리뉴얼 4단계)
 }));
