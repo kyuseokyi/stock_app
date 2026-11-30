@@ -1,81 +1,63 @@
 import { useState } from 'react';
-import { Switch, Text, View } from 'react-native';
-import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
-import { BottomSheet, Button, Chip } from '@/ui';
+import { FilterBar, FilterButton, FilterToggle } from '@/ui/filter-bar';
+import { MultiSheet, SingleSheet } from '@/ui/option-sheet';
 
-import { DEFAULT_FILTERS, LETTER_KEYS, LETTER_NAMES, toggleRequired } from '../canslim';
-import type { MarketFilter, ScreenFilters } from '../types';
+import { filterBarState, LETTER_KEYS, LETTER_NAMES, MARKET_OPTIONS, MIN_PASS_OPTIONS, SORT_OPTIONS } from '../canslim';
+import type { LetterKey, ScreenFilters } from '../types';
 
-const MARKETS: [MarketFilter, string][] = [['ALL', '전체'], ['KOSPI', 'KOSPI'], ['KOSDAQ', 'KOSDAQ']];
-const MIN_PASS = [0, 3, 4, 5, 6, 7];
+type Open = null | 'market' | 'sort' | 'minPass' | 'required';
 
-type Props = { value: ScreenFilters; onApply: (f: ScreenFilters) => void; onClose: () => void };
+const LETTER_OPTIONS = LETTER_KEYS.map((k) => ({ value: k, label: `${k.toUpperCase()} ${LETTER_NAMES[k]}` }));
 
 /**
- * 필터 바텀시트 — 시장·최소 통과 수·꼭 통과할 항목·거래 활발 종목만. 시트 안에서는 초안만 바꾸고 [적용]에서 반영.
- * [초기화]는 초안을 기본값으로(정렬은 시트 밖 칩이라 유지). 닫으면 초안은 버린다. 호출부가 열 때 마운트한다.
+ * 주도주 필터 — 한 줄 필터 바(시장 ▾ · 정렬 ▾ · 통과 수 ▾ · 필수 조건 ▾ · 거래 적은 종목도 보기)와 선택 시트.
+ * 예전 '정렬 칩 + [필터] 큰 시트'를 웹 CanslimFilters 와 같은 모양으로. 값(ScreenFilters)·조회 방식은 그대로.
+ * 하나만 고르는 필터는 누르면 바로 반영, '필수 조건'만 [적용].
  */
-export function FilterSheet({ value, onApply, onClose }: Props) {
-  const { theme } = useUnistyles();
-  const [draft, setDraft] = useState<ScreenFilters>(value);
-  const set = (patch: Partial<ScreenFilters>) => setDraft((d) => ({ ...d, ...patch }));
+export function LeadersFilters({ value, onChange }: { value: ScreenFilters; onChange: (f: ScreenFilters) => void }) {
+  const [open, setOpen] = useState<Open>(null);
+  const set = (patch: Partial<ScreenFilters>) => onChange({ ...value, ...patch });
+  const close = () => setOpen(null);
+  const b = filterBarState(value);
 
   return (
-    <BottomSheet title="필터" onClose={onClose}>
-      <Text style={styles.label}>시장</Text>
-      <View style={styles.chips}>
-        {MARKETS.map(([v, t]) => (
-          <Chip key={v} label={t} selected={draft.market === v} onPress={() => set({ market: v })} />
-        ))}
-      </View>
-      <Text style={styles.label}>최소 통과 수</Text>
-      <View style={styles.chips}>
-        {MIN_PASS.map((n) => (
-          <Chip key={n} label={n === 0 ? '전부' : `${n}개 이상`} selected={draft.minPass === n} onPress={() => set({ minPass: n })} />
-        ))}
-      </View>
-      <Text style={styles.label}>꼭 통과할 항목</Text>
-      <View style={styles.chips}>
-        {LETTER_KEYS.map((k) => (
-          <Chip
-            key={k}
-            label={`${k.toUpperCase()} ${LETTER_NAMES[k]}`}
-            selected={draft.required.includes(k)}
-            onPress={() => set({ required: toggleRequired(draft.required, k) })}
-          />
-        ))}
-      </View>
-      <View style={styles.switchRow}>
-        <View style={styles.flex}>
-          <Text style={styles.switchTitle}>거래 활발 종목만</Text>
-          <Text style={styles.hint}>하루 평균 거래대금 10억 원·주가 1,000원 이상</Text>
-        </View>
-        <Switch
-          value={draft.liquidOnly}
-          onValueChange={(v) => set({ liquidOnly: v })}
-          trackColor={{ true: theme.colors.primary, false: theme.colors.border }}
-          accessibilityLabel="거래 활발 종목만"
+    <>
+      <FilterBar label="주도주 필터">
+        <FilterButton label={b.market.label} active={b.market.active} onPress={() => setOpen('market')} />
+        <FilterButton label={b.sort.label} active={b.sort.active} onPress={() => setOpen('sort')} />
+        <FilterButton label={b.minPass.label} active={b.minPass.active} onPress={() => setOpen('minPass')} />
+        <FilterButton label={b.required.label} active={b.required.active} onPress={() => setOpen('required')} />
+        <FilterToggle label="거래 적은 종목도 보기" on={b.showIlliquid} onPress={() => set({ liquidOnly: !value.liquidOnly })} />
+      </FilterBar>
+
+      {open === 'market' ? (
+        <SingleSheet title="시장" options={MARKET_OPTIONS} value={value.market} onPick={(market) => set({ market })} onClose={close} />
+      ) : null}
+      {open === 'sort' ? (
+        <SingleSheet title="정렬" options={SORT_OPTIONS} value={value.sort} onPick={(sort) => set({ sort })} onClose={close} />
+      ) : null}
+      {open === 'minPass' ? (
+        <SingleSheet
+          title="통과한 조건 수"
+          description="7가지 조건 중 몇 개 이상 통과한 종목만 볼까요?"
+          options={MIN_PASS_OPTIONS}
+          value={value.minPass}
+          onPick={(minPass) => set({ minPass })}
+          onClose={close}
         />
-      </View>
-      <View style={styles.buttons}>
-        <View style={styles.flex}>
-          <Button label="초기화" variant="secondary" onPress={() => setDraft({ ...DEFAULT_FILTERS, sort: value.sort })} />
-        </View>
-        <View style={styles.flex}>
-          <Button label="적용" onPress={() => onApply({ ...draft, sort: value.sort })} />
-        </View>
-      </View>
-    </BottomSheet>
+      ) : null}
+      {open === 'required' ? (
+        <MultiSheet<LetterKey>
+          title="꼭 통과할 조건"
+          description="고른 조건을 모두 통과한 종목만 보여 줘요."
+          options={LETTER_OPTIONS}
+          value={value.required}
+          // 고른 순서와 상관없이 C·A·N·S·L·I·M 순서로 둔다(웹과 같게)
+          onApply={(picked) => set({ required: LETTER_KEYS.filter((k) => picked.includes(k)) })}
+          onClose={close}
+        />
+      ) : null}
+    </>
   );
 }
-
-const styles = StyleSheet.create((theme) => ({
-  label: { fontSize: 14, fontWeight: '700', color: theme.colors.text },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.gap(1) },
-  switchRow: { flexDirection: 'row', alignItems: 'center', gap: theme.gap(1.5) },
-  flex: { flex: 1 },
-  switchTitle: { fontSize: 15, fontWeight: '600', color: theme.colors.text },
-  hint: { fontSize: 12, color: theme.colors.textSecondary },
-  buttons: { flexDirection: 'row', gap: theme.gap(1), marginTop: theme.gap(1) },
-}));

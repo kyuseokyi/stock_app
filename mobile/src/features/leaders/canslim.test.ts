@@ -1,6 +1,7 @@
 import {
   activeFilterCount,
   DEFAULT_FILTERS,
+  filterBarState,
   hasMoreLeaders,
   high52w,
   historyPoints,
@@ -172,5 +173,29 @@ describe('resolveTickerParam — 라우트 ticker 검증', () => {
     expect(resolveTickerParam('a b')).toBeNull();
     expect(resolveTickerParam('005930?x=1')).toBeNull();
     expect(resolveTickerParam('삼성')).toBeNull();
+  });
+});
+
+describe('한 줄 필터 바', () => {
+  it('기본값이면 기본 이름이고 아무것도 파랗지 않다', () => {
+    const b = filterBarState(DEFAULT_FILTERS);
+    expect(b.market).toEqual({ label: '전체 시장', active: false });
+    expect(b.sort).toEqual({ label: '점수순', active: false });
+    expect(b.minPass).toEqual({ label: '통과 수', active: false });
+    expect(b.required).toEqual({ label: '필수 조건', active: false });
+    expect(b.showIlliquid).toBe(false);
+  });
+  it('바뀐 필터만 현재 값 이름 + 파란 표시', () => {
+    const b = filterBarState({ ...DEFAULT_FILTERS, market: 'KOSDAQ', sort: 'rs', minPass: 5 });
+    expect(b.market).toEqual({ label: 'KOSDAQ', active: true });
+    expect(b.sort).toEqual({ label: 'RS순', active: true });
+    expect(b.minPass).toEqual({ label: '통과 5개↑', active: true });
+    expect(b.required.active).toBe(false);
+  });
+  it('필수 조건은 고른 순서와 상관없이 C·A·N·S·L·I·M 순서로 이름을 만든다', () => {
+    expect(filterBarState({ ...DEFAULT_FILTERS, required: ['l', 'c'] }).required).toEqual({ label: '필수 C·L', active: true });
+  });
+  it('거래 활발 끄기 = 거래 적은 종목도 보기 켜짐', () => {
+    expect(filterBarState({ ...DEFAULT_FILTERS, liquidOnly: false }).showIlliquid).toBe(true);
   });
 });
