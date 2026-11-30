@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+import json
 import logging
 import uuid
 from datetime import date, datetime, timezone
@@ -29,6 +30,8 @@ LOCK_TTL = 300  # 추론 1회(수십 초) + 정량 계산보다 넉넉히
 BATCH_LOCK_KEY = "ai:skills:batch:lock"
 BATCH_LOCK_TTL = 1300  # 태스크 하드 시간 제한(1260초)보다 조금 길게
 BATCH_MAX = 5
+BATCH_LAST_KEY = "ai:skills:batch:last"  # 마지막 일괄 분석 기록(JSON) — 관리자 화면 표시용, 진행 중에도 종목마다 덮어쓴다
+BATCH_LAST_TTL = 14 * 24 * 3600
 SOURCES = ("surge", "leaders")
 
 _MESSAGES = {
@@ -160,21 +163,69 @@ def _has_today_report(ticker: str, today: date) -> bool:
     return last["as_of_date"] == today.isoformat() or _kst_date(last.get("updated_at")) == today
 
 
+def _now_iso() -> str:
+    return datetime.now(KST).isoformat(timespec="seconds")
+
+
+def _save_last(r, rec: dict) -> None:
+    """마지막 일괄 분석 기록 저장 — 실패해도 분석은 계속한다(화면 표시만 빠진다)."""
+    try:
+        r.set(BATCH_LAST_KEY, json.dumps(rec, ensure_ascii=False), ex=BATCH_LAST_TTL)
+    except Exception as e:  # noqa: BLE001
+        log.warning("AI Lab 일괄 기록 저장 실패 (%s)", type(e).__name__)
+
+
+def mark_queued(source: str, limit: int) -> None:
+    """작업 등록 직후 '대기 중' 기록 — 워커가 잡으면 batch_top 이 덮어쓴다(워커가 멈춰 있으면 대기 중으로 남는다)."""
+    _save_last(_redis(), {"status": "queued", "source": source, "limit": limit, "queued_at": _now_iso(),
+                          "started_at": None, "finished_at": None, "targets": [], "analyzed": [], "skipped": [],
+                          "failed": [], "stopped": None, "error": None})
+
+
+def batch_last() -> dict | None:
+    try:
+        raw = _redis().get(BATCH_LAST_KEY)
+    except Exception as e:  # noqa: BLE001
+        log.warning("AI Lab 일괄 기록 조회 실패 (%s)", type(e).__name__)
+        return None
+    if not raw:
+        return None
+    try:
+        rec = json.loads(raw)
+    except ValueError:
+        return None
+    return rec if isinstance(rec, dict) else None
+
+
 def batch_top(source: str, limit: int = BATCH_MAX) -> dict:
-    """대상 종목을 차례로 분석(force=False). 오늘 리포트가 있으면 건너뛴다. 키가 없으면 바로 끝낸다."""
+    """대상 종목을 차례로 분석(force=False). 오늘 리포트가 있으면 건너뛴다. 키가 없으면 바로 끝낸다.
+    진행 기록은 BATCH_LAST_KEY 에 종목마다 저장한다 — 하드 시간 제한으로 죽어도 거기까지는 남는다."""
     if source not in SOURCES:
         return {"error": f"unknown source {source}"}
     r = _redis()
     got, token = _acquire(r, BATCH_LOCK_KEY, BATCH_LOCK_TTL)
     if not got:
         return {"skipped": "locked"}
+    prev = batch_last() or {}
+    out: dict = {"source": source, "targets": [], "analyzed": [], "skipped": [], "failed": []}
+    rec: dict = {"status": "running", "source": source, "limit": limit,
+                 "queued_at": prev.get("queued_at") if prev.get("status") == "queued" else None,
+                 "started_at": _now_iso(), "finished_at": None, "stopped": None, "error": None}
+
+    def save(status: str = "running") -> None:
+        _save_last(r, {**rec, "status": status, "targets": out["targets"], "analyzed": out["analyzed"],
+                       "skipped": out["skipped"], "failed": out["failed"], "stopped": out.get("stopped")})
+
+    save()
     try:
         tickers = batch_targets(source, limit)
+        out["targets"] = tickers
+        save()
         today = _today()
-        out: dict = {"source": source, "targets": tickers, "analyzed": [], "skipped": [], "failed": []}
         for t in tickers:
             if _has_today_report(t, today):
                 out["skipped"].append({"ticker": t, "reason": "TODAY_EXISTS"})
+                save()
                 continue
             try:
                 rep = analyze(t, force=False)
@@ -184,14 +235,24 @@ def batch_top(source: str, limit: int = BATCH_MAX) -> dict:
                     break
                 bucket = "skipped" if e.code == "ANALYZING" else "failed"
                 out[bucket].append({"ticker": t, "reason": e.reason or e.code})
+                save()
                 continue
             except Exception as e:  # noqa: BLE001 — 한 종목 실패가 나머지를 막지 않게
                 log.exception("AI Lab 일괄 분석 실패 %s", t)
                 out["failed"].append({"ticker": t, "reason": type(e).__name__})
+                save()
                 continue
             (out["skipped"] if rep.get("cached") else out["analyzed"]).append(
                 {"ticker": t, "reason": "SAME_AS_OF"} if rep.get("cached") else t)
+            save()
+        rec["finished_at"] = _now_iso()
+        save("done")
         return out
+    except BaseException as e:  # 대상 조회 실패·시간 제한 — 기록을 남기고 그대로 올린다
+        rec["finished_at"] = _now_iso()
+        rec["error"] = type(e).__name__
+        save("error")
+        raise
     finally:
         _release(r, BATCH_LOCK_KEY, token)
 

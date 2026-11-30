@@ -106,4 +106,12 @@ async def batch_top(source: Literal["surge", "leaders"] = "surge", limit: int = 
         raise HTTPException(status.HTTP_409_CONFLICT,
                             detail={"code": "ALREADY_RUNNING", "message": "일괄 분석이 이미 진행 중입니다."})
     res = celery_app.send_task(BATCH_TASK_NAME, kwargs={"source": source, "limit": limit})
+    await run_in_threadpool(reports.mark_queued, source, limit)
     return {"task_id": res.id, "source": source, "limit": limit}
+
+
+@router.get("/batch-last")
+async def batch_last(_v: User = Depends(_view)):
+    """마지막 일괄 분석 기록 — running 은 잠금 기준(기록이 running 인데 잠금이 없으면 중단된 작업)."""
+    running = await run_in_threadpool(reports.batch_running)
+    return {"running": running, "last": await run_in_threadpool(reports.batch_last)}

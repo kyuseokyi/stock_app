@@ -283,6 +283,32 @@ export interface BatchAccepted {
   limit: number
 }
 
+export interface BatchItem {
+  ticker: string
+  reason: string
+}
+
+/** 마지막 일괄 분석 기록 — 진행 중에도 종목마다 갱신된다. status: queued(등록됨)·running·done·error */
+export interface BatchRecord {
+  status: 'queued' | 'running' | 'done' | 'error'
+  source: 'surge' | 'leaders'
+  limit: number
+  queued_at: string | null
+  started_at: string | null
+  finished_at: string | null
+  targets: string[]
+  analyzed: string[]
+  skipped: BatchItem[]
+  failed: BatchItem[]
+  stopped: string | null
+  error: string | null
+}
+
+export interface BatchLast {
+  running: boolean
+  last: BatchRecord | null
+}
+
 // ---------------------------------------------------------------- 호출
 export const getCatalog = async (): Promise<SkillMeta[]> => (await http.get<SkillMeta[]>(`${BASE}/catalog`)).data
 
@@ -312,3 +338,6 @@ export const getReport = async (ticker: string, asOf?: string): Promise<AiReport
 /** 일괄 분석(급등 Top / 주도주 Top) — 202 + task id, 이미 돌고 있으면 409 ALREADY_RUNNING */
 export const batchTop = async (source: 'surge' | 'leaders', limit = 5): Promise<BatchAccepted> =>
   (await http.post<BatchAccepted>(`${BASE}/batch-top`, null, { params: { source, limit } })).data
+
+/** 마지막 일괄 분석 기록 + 진행 중 여부(잠금 기준) */
+export const getBatchLast = async (): Promise<BatchLast> => (await http.get<BatchLast>(`${BASE}/batch-last`)).data

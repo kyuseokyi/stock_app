@@ -195,3 +195,50 @@ export function batchErrorMessage(e: unknown): string {
 /** 응답 상태 코드(없으면 null) */
 export const httpStatus = (e: unknown): number | null =>
   (e as { response?: { status?: number } })?.response?.status ?? null
+
+// ---------------------------------------------------------------- 일괄 분석 기록
+
+const BATCH_REASON: Record<string, string> = {
+  TODAY_EXISTS: '오늘 리포트가 이미 있음',
+  SAME_AS_OF: '같은 기준일 저장분 재사용',
+  ANALYZING: '다른 분석이 진행 중',
+  NOT_FOUND: '일봉 자료 없음',
+  NO_RESPONSE: 'AI 서버 응답 없음(혼잡·오류)',
+  AI_RESPONSE_INVALID: 'AI 응답 검증 실패',
+  CLOSE_INVALID: 'AI 응답 검증 실패(종가 불일치)',
+  EV_TARGET_INVALID: 'AI 응답 검증 실패(목표가)',
+  EV_PROB_INVALID: 'AI 응답 검증 실패(확률 합)',
+  VERDICT_INVALID: 'AI 응답 검증 실패(판정)',
+  SIGNAL_INVALID: 'AI 응답 검증 실패(신호)',
+  SUMMARY_EMPTY: 'AI 응답 검증 실패(요약 없음)',
+  GEMINI_UNAVAILABLE: 'AI 키가 설정되지 않음',
+}
+
+/** 사유 코드 → 문구(모르는 코드는 그대로 괄호에) */
+export const batchReasonText = (code: string): string => BATCH_REASON[code] ?? `기타 오류 (${code})`
+
+export const QUEUED_STALE_MS = 10 * 60 * 1000 // 등록 뒤 10분이 지나도 시작 안 했으면 워커 문제로 본다
+
+export type BatchPhase = 'none' | 'queued' | 'queued_stale' | 'running' | 'interrupted' | 'done' | 'error'
+
+/** 화면 상태 — 기록이 running 인데 잠금이 없으면 작업이 도중에 끊긴 것(시간 제한·워커 재시작) */
+export function batchPhase(
+  res: { running: boolean; last: { status: string; queued_at: string | null } | null } | null,
+  nowMs: number,
+): BatchPhase {
+  const last = res?.last
+  if (!last) return res?.running ? 'running' : 'none'
+  if (last.status === 'queued') {
+    if (res.running) return 'running'
+    const at = last.queued_at ? Date.parse(last.queued_at) : NaN
+    return Number.isFinite(at) && nowMs - at > QUEUED_STALE_MS ? 'queued_stale' : 'queued'
+  }
+  if (last.status === 'running') return res.running ? 'running' : 'interrupted'
+  return last.status === 'error' ? 'error' : 'done'
+}
+
+/** 다시 물어볼 상태인지(진행·대기) */
+export const batchActive = (p: BatchPhase): boolean => p === 'queued' || p === 'running'
+
+/** ISO 시각 → 'MM-DD HH:mm'(KST 문자열을 그대로 자른다) */
+export const shortTime = (iso: string | null): string => (iso ? iso.slice(5, 16).replace('T', ' ') : '—')
