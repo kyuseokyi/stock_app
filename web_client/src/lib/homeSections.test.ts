@@ -3,6 +3,7 @@ import {
   HOME_FUND_LIMIT,
   homeFundCardState,
   homeFundFigures,
+  homeFundTotal,
   homeMacroCards,
   homeMacroSourceLine,
   homeMacroTile,
@@ -149,5 +150,33 @@ describe('homeFundFigures — 홈 펀드 행 오른쪽 값(평가금·누적수�
 
   it('대표 값이 하나도 없으면 null', () => {
     expect(homeFundFigures(report([{ name: 'A', values: [['경과일수', '10']] }]))).toBeNull()
+  })
+})
+
+describe('homeFundTotal — 조건이 맞을 때만 여러 펀드 합계(사용자 결정 11-30)', () => {
+  const rep = (hero: string, value: string, evalDate = '2026년 11월 27일'): FundReport => ({
+    title: '', investorNo: '', investorName: '', notice: null,
+    sections: [{
+      kind: 'accounts', title: '', evalDate, group: '', notes: [],
+      accounts: [{ name: '총 계', values: [[hero, value], ['누적수익율', '1.00%']], remarks: [], remarkText: null }],
+    }],
+  })
+  const fig = (hero: string, value: string, evalDate?: string) => homeFundFigures(rep(hero, value, evalDate))
+
+  it('모두 현재평가금·같은 기준일·값이 다 있으면 합계와 기준일', () => {
+    expect(homeFundTotal([fig('현재평가금', '5,210,000'), fig('현재평가금', '4,170,000'), fig('현재평가금', '3,100,000')]))
+      .toEqual({ text: '12,480,000', unit: '원', evalDate: '2026.11.27', count: 3 })
+  })
+  it('펀드가 하나뿐이면 합계를 보이지 않는다(행과 같은 값이라)', () => {
+    expect(homeFundTotal([fig('현재평가금', '5,210,000')])).toBeNull()
+  })
+  it('하나라도 값이 없으면(갱신 중·캐시 없음) null — 덜 더한 값을 보이지 않는다', () => {
+    expect(homeFundTotal([fig('현재평가금', '5,210,000'), null])).toBeNull()
+  })
+  it('대표 값이 수익측정가치인 펀드가 섞이면 null', () => {
+    expect(homeFundTotal([fig('현재평가금', '5,210,000'), fig('수익측정가치', '900')])).toBeNull()
+  })
+  it('기준일이 다르면 null', () => {
+    expect(homeFundTotal([fig('현재평가금', '5,210,000'), fig('현재평가금', '900', '2026년 11월 26일')])).toBeNull()
   })
 })

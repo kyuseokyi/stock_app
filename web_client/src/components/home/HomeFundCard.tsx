@@ -4,7 +4,7 @@ import { displayName, fundStatusLine, readValidCache, useAutoRefreshStatus, type
 import { fundRefresher } from '../../lib/fundAutoRefresh'
 import { FUND_LOGIN_DESCRIPTION, FUNDS_PATH } from '../../lib/fundGate'
 import { loadFunds, localCache } from '../../lib/fundStore'
-import { homeFundCardState, homeFundFigures } from '../../lib/homeSections'
+import { homeFundCardState, homeFundFigures, homeFundTotal } from '../../lib/homeSections'
 import { useAuthStore } from '../../store/auth'
 import { openLogin } from '../../store/loginPrompt'
 import Button from '../ui/Button'
@@ -31,17 +31,20 @@ function HomeFundCardBody({ uid }: { uid: number | null }) {
   const status = useAutoRefreshStatus(fundRefresher)
   const [lines, setLines] = useState<Record<string, string>>({})
   const [figures, setFigures] = useState<Record<string, ReturnType<typeof homeFundFigures>>>({})
+  const [total, setTotal] = useState<ReturnType<typeof homeFundTotal>>(null)
 
-  // 한 줄(기준일·확인 시각) — 자동 갱신이 끝날 때마다 캐시를 다시 읽는다(내 펀드 목록과 같은 방식)
+  // 한 줄(기준일·확인 시각)·오른쪽 값·합계 — 자동 갱신이 끝날 때마다 캐시를 다시 읽는다(내 펀드 목록과 같은 방식).
+  // 합계는 조건(모두 현재평가금·같은 기준일·값이 다 있음)이 맞을 때만(homeFundTotal)
   useEffect(() => {
     const s = homeFundCardState(uid, funds)
     if (s.kind !== 'funds') return
-    const shown = s.funds
+    // 합계는 등록된 펀드 전부가 필요하다(보이는 3개만이 아니라) — 목록은 최대 10개
+    const all = funds
     let alive = true
     const now = Date.now()
     // 같은 캐시 항목에서 기준일 줄과 오른쪽 값(수익률·평가금)을 함께 꺼낸다
     void Promise.all(
-      shown.map(async (f) => {
+      all.map(async (f) => {
         const entry = await readValidCache(localCache, f.id)
         return [f.id, fundStatusLine(entry, now), homeFundFigures(entry?.report ?? null)] as const
       }),
@@ -49,6 +52,7 @@ function HomeFundCardBody({ uid }: { uid: number | null }) {
       if (!alive) return
       setLines(Object.fromEntries(rows.map(([id, line]) => [id, line])))
       setFigures(Object.fromEntries(rows.map(([id, , fig]) => [id, fig])))
+      setTotal(homeFundTotal(rows.map(([, , fig]) => fig)))
     })
     return () => {
       alive = false
@@ -89,6 +93,16 @@ function HomeFundCardBody({ uid }: { uid: number | null }) {
           <Link to={FUNDS_PATH} className={`mt-4 ${linkBtn}`}>
             + 내 펀드 등록하기 ›
           </Link>
+        </div>
+      )}
+
+      {state.kind === 'funds' && total && (
+        <div className="mb-2">
+          <p className="text-[30px] font-extrabold leading-tight tracking-tight text-ink tabular-nums">
+            {total.text}
+            <span className="ml-0.5 text-xl font-bold">{total.unit}</span>
+          </p>
+          <p className="mt-0.5 text-xs text-ink-muted">펀드 {total.count}개 평가금 합계 · 기준일 {total.evalDate}</p>
         </div>
       )}
 
