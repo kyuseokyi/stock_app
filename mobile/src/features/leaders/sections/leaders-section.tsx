@@ -1,9 +1,9 @@
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
-import { formatIndex } from '@/features/market/format';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { ListState } from '@/ui';
+import { ResultBar } from '@/ui/result-bar';
 
 import { AI_ANALYSIS_TOP_N } from '../ai-rest';
 import { activeFilterCount, DEFAULT_FILTERS, listView } from '../canslim';
@@ -40,17 +40,7 @@ export function LeadersSection({ onOpenStock }: { onOpenStock: (ticker: string, 
                 <TodayPicks onOpenStock={onOpenStock} />
                 {/* 0건이어도 보여 준다 — 필터를 많이 걸어 비었을 때 한 번에 되돌리게 */}
                 {view === 'list' || view === 'empty' ? (
-                  <View style={styles.totalRow}>
-                    <Text style={styles.total}>
-                      총 <Text style={styles.totalNum}>{formatIndex(r.total)}개</Text>
-                      {filterCount > 0 ? ` · 필터 ${filterCount}개` : ''}
-                    </Text>
-                    {filterCount > 0 ? (
-                      <Pressable onPress={() => r.setFilters(DEFAULT_FILTERS)} hitSlop={8} accessibilityRole="button" accessibilityLabel="필터 초기화">
-                        <Text style={styles.reset}>초기화</Text>
-                      </Pressable>
-                    ) : null}
-                  </View>
+                  <ResultBar total={r.total} filterCount={filterCount} onReset={() => r.setFilters(DEFAULT_FILTERS)} />
                 ) : null}
               </View>
             )
@@ -103,10 +93,6 @@ const styles = StyleSheet.create((theme) => ({
   list: { paddingHorizontal: theme.gap(2), paddingBottom: theme.gap(2) },
   grow: { flexGrow: 1 },
   header: { gap: theme.gap(1), paddingBottom: theme.gap(1) },
-  totalRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: theme.gap(0.5), minHeight: 28 },
-  total: { fontSize: 13, color: theme.colors.textSecondary },
-  totalNum: { fontWeight: '700', color: theme.colors.text },
-  reset: { fontSize: 13, fontWeight: '600', color: theme.colors.textSecondary },
   item: { backgroundColor: theme.colors.surface, paddingHorizontal: theme.gap(2) },
   first: { borderTopLeftRadius: theme.radius.card, borderTopRightRadius: theme.radius.card },
   last: { borderBottomLeftRadius: theme.radius.card, borderBottomRightRadius: theme.radius.card },

@@ -5,7 +5,7 @@ import { errorCode } from '@/features/market/format';
 import { createLatest } from '@/features/market/latest';
 
 import { fetchFinderScreen } from './api';
-import { INITIAL_QUERY, sameFinderQuery, togglePreset } from './finder';
+import { INITIAL_QUERY, sameFinderQuery } from './finder';
 import type { FinderFilters, FinderItem, FinderPreset, FinderQuery, FinderSort } from './types';
 
 type State = {
@@ -122,13 +122,16 @@ export function useFinderScreen() {
       }),
     [],
   );
-  const setPreset = useCallback((p: FinderPreset) => update((q) => ({ ...q, preset: togglePreset(q.preset, p) })), [update]);
+  /** 한 줄 필터 바의 프리셋 시트 — 고른 값으로 바로(null = 프리셋 없음) */
+  const setPreset = useCallback((preset: FinderPreset | null) => update((q) => ({ ...q, preset })), [update]);
   const setSort = useCallback((sort: FinderSort) => update((q) => ({ ...q, sort })), [update]);
   const setFilters = useCallback((filters: FinderFilters) => update((q) => ({ ...q, filters })), [update]);
+  /** 초기화 — 프리셋·정렬·필터 모두 처음으로 */
+  const resetQuery = useCallback(() => update(() => INITIAL_QUERY), [update]);
 
   useEffect(() => {
     void reload();
   }, [reload]);
 
-  return { ...state, query, setPreset, setSort, setFilters, reload, refresh, loadMore };
+  return { ...state, query, setPreset, setSort, setFilters, resetQuery, reload, refresh, loadMore };
 }

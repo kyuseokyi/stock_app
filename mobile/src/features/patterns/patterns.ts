@@ -38,6 +38,17 @@ export function stageText(stage: number, label: string): string {
   return label && label !== String(stage) ? `${stage}단계 (${label})` : `${stage}단계`;
 }
 
+/** 한 줄 필터 바 버튼 이름·파란 표시. 리포트는 보기 방식이라 "필터 N개"에 세지 않는다(웹과 같은 기준) */
+export function patternBarState(q: PatternQuery): {
+  report: { label: string; active: boolean }; pattern: { label: string; active: boolean }; filterCount: number;
+} {
+  return {
+    report: { label: REPORTS.find((r) => r.key === q.report)?.label ?? '', active: q.report !== INITIAL_PATTERN_QUERY.report },
+    pattern: { label: q.patternType ? patternLabel(q.patternType) : '패턴 종류', active: q.patternType !== null },
+    filterCount: q.patternType !== null ? 1 : 0,
+  };
+}
+
 /** 같은 필터면 true — 같은 값 재조회를 막는다 */
 export function samePatternQuery(a: PatternQuery, b: PatternQuery): boolean {
   return a.report === b.report && a.patternType === b.patternType;

@@ -3,15 +3,16 @@ import { StyleSheet } from 'react-native-unistyles';
 
 import { listView } from '@/features/leaders/canslim';
 import { CloseBasisCaption } from '@/features/market/components/close-basis-caption';
-import { formatIndex } from '@/features/market/format';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { ListState } from '@/ui';
+import { ResultBar } from '@/ui/result-bar';
 
-import { PatternChips } from '../components/pattern-chips';
+import { PatternFilterBar } from '../components/pattern-chips';
 import { PatternRow } from '../components/pattern-row';
+import { patternBarState } from '../patterns';
 import { usePatternScreen } from '../use-pattern-screen';
 
-/** 패턴 칩 — 리포트 칩·패턴 칩·목록(끝까지 내리면 50개 더). 행을 누르면 onOpenStock */
+/** 패턴 칩 — 한 줄 필터 바(리포트·패턴 종류)·목록(끝까지 내리면 50개 더). 행을 누르면 onOpenStock */
 export function PatternsSection({ onOpenStock }: { onOpenStock: (ticker: string, name: string) => void }) {
   const r = usePatternScreen();
   const { refreshing, onRefresh } = usePullRefresh(r.refresh);
@@ -23,7 +24,7 @@ export function PatternsSection({ onOpenStock }: { onOpenStock: (ticker: string,
 
   return (
     <View style={styles.screen}>
-      <PatternChips value={r.query} onReport={r.setReport} onPattern={r.togglePattern} />
+      <PatternFilterBar value={r.query} onReport={r.setReport} onPattern={r.setPatternType} />
       <CloseBasisCaption date={r.date} />
       {view === 'loading' ? (
         <ListState mode="loading" />
@@ -33,7 +34,12 @@ export function PatternsSection({ onOpenStock }: { onOpenStock: (ticker: string,
           data={r.items}
           keyExtractor={(it, i) => (keyCount.get(it.ticker) === 1 ? it.ticker : `${it.ticker}-${i}`)}
           ListHeaderComponent={
-            view === 'list' ? <Text style={styles.total}>총 {formatIndex(r.total)}개</Text> : null
+            // 0건이어도 보여 준다 — 패턴 종류를 걸어 비었을 때 한 번에 되돌리게(리포트는 그대로)
+            view === 'list' || view === 'empty' ? (
+              <View style={styles.header}>
+                <ResultBar total={r.total} filterCount={patternBarState(r.query).filterCount} onReset={() => r.setPatternType(null)} />
+              </View>
+            ) : null
           }
           renderItem={({ item, index }) => (
             <View style={[styles.item, index === 0 && styles.first, index === lastIndex && styles.last]}>
@@ -84,7 +90,7 @@ const styles = StyleSheet.create((theme) => ({
   screen: { flex: 1 },
   list: { paddingHorizontal: theme.gap(2), paddingBottom: theme.gap(2) },
   grow: { flexGrow: 1 },
-  total: { fontSize: 12, color: theme.colors.textSecondary, paddingHorizontal: theme.gap(0.5), paddingBottom: theme.gap(1) },
+  header: { paddingBottom: theme.gap(1) },
   item: { backgroundColor: theme.colors.surface, paddingHorizontal: theme.gap(2) },
   first: { borderTopLeftRadius: theme.radius.card, borderTopRightRadius: theme.radius.card },
   last: { borderBottomLeftRadius: theme.radius.card, borderBottomRightRadius: theme.radius.card },

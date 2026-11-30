@@ -1,6 +1,7 @@
 // 조건검색 화면용 순수 함수 — 웹 web_client/src/lib/finder.ts 와 같은 규칙(여기 jest 가 고정 — 바꾸면 둘 다 바꿀 것)
 // + 프리셋 토글·RSI 색 구분(테마 키).
 import { LEADERS_PAGE } from '@/features/leaders/canslim';
+import type { MarketFilter } from '@/features/leaders/types';
 import type { Tone } from '@/features/market/format';
 
 import type {
@@ -115,6 +116,37 @@ export function activeFilterCount(f: FinderFilters): number {
   if (f.bbPosition) n += 1;
   for (const k of NUM_KEYS) if (f[k] !== null) n += 1;
   return n;
+}
+
+export const FINDER_MARKETS: { value: MarketFilter; label: string }[] = [
+  { value: 'ALL', label: '전체 시장' },
+  { value: 'KOSPI', label: 'KOSPI' },
+  { value: 'KOSDAQ', label: 'KOSDAQ' },
+];
+
+/** '조건 ▾' 시트 안 상세 조건 수 — 시장·거래 활발은 필터 바에 따로 있어 뺀다 */
+export function detailFilterCount(f: FinderFilters): number {
+  return activeFilterCount(f) - (f.market !== 'ALL' ? 1 : 0) - (f.liquidOnly ? 0 : 1);
+}
+
+type BarButton = { label: string; active: boolean };
+
+/**
+ * 한 줄 필터 바 버튼 이름·파란 표시(웹 FinderTab 과 같은 문구). filterCount 는 "필터 N개" 줄 —
+ * 프리셋은 1로 세고 정렬은 세지 않는다(주도주와 같은 기준).
+ */
+export function finderBarState(q: FinderQuery): {
+  preset: BarButton; market: BarButton; sort: BarButton; detail: BarButton; showIlliquid: boolean; filterCount: number;
+} {
+  const detail = detailFilterCount(q.filters);
+  return {
+    preset: { label: PRESETS.find((p) => p.key === q.preset)?.label ?? '프리셋', active: q.preset !== null },
+    market: { label: FINDER_MARKETS.find((m) => m.value === q.filters.market)?.label ?? '', active: q.filters.market !== 'ALL' },
+    sort: { label: FINDER_SORTS.find((s) => s.key === q.sort)?.label ?? '', active: q.sort !== INITIAL_QUERY.sort },
+    detail: { label: detail > 0 ? `조건 ${detail}개` : '조건', active: detail > 0 },
+    showIlliquid: !q.filters.liquidOnly,
+    filterCount: activeFilterCount(q.filters) + (q.preset ? 1 : 0),
+  };
 }
 
 /** 프리셋·정렬·필터가 모두 같으면 다시 조회할 필요가 없다 */

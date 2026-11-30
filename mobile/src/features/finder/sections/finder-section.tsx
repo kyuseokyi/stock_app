@@ -1,51 +1,28 @@
-import { useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { listView } from '@/features/leaders/canslim';
 import { CloseBasisCaption } from '@/features/market/components/close-basis-caption';
-import { formatIndex } from '@/features/market/format';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
-import { Chip, ListState } from '@/ui';
+import { ListState } from '@/ui';
+import { ResultBar } from '@/ui/result-bar';
 
-import { FinderFilterSheet } from '../components/finder-filter-sheet';
 import { FinderRow } from '../components/finder-row';
-import { PresetChips } from '../components/preset-chips';
-import { activeFilterCount, FINDER_SORTS } from '../finder';
+import { FinderFilterBar } from '../components/preset-chips';
+import { finderBarState } from '../finder';
 import { useFinderScreen } from '../use-finder-screen';
 
-/** 조건검색 칩 — 프리셋 칩·정렬 칩·[필터]·목록(끝까지 내리면 50개 더). 행을 누르면 onOpenStock */
+/** 조건검색 칩 — 한 줄 필터 바(프리셋·시장·정렬·조건)·목록(끝까지 내리면 50개 더). 행을 누르면 onOpenStock */
 export function FinderSection({ onOpenStock }: { onOpenStock: (ticker: string, name: string) => void }) {
   const r = useFinderScreen();
   const { refreshing, onRefresh } = usePullRefresh(r.refresh);
-  const [sheetOpen, setSheetOpen] = useState(false);
   const view = listView({ loading: r.loading, error: r.error, date: r.date, count: r.items.length });
-  const filterCount = activeFilterCount(r.query.filters);
+  const b = finderBarState(r.query);
   const lastIndex = r.items.length - 1;
 
   return (
     <View style={styles.screen}>
-      <PresetChips value={r.query.preset} onToggle={r.setPreset} />
-      <View style={styles.controls}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.sortBar} contentContainerStyle={styles.sorts}>
-          {FINDER_SORTS.map((s) => (
-            <Chip key={s.key} label={s.label} selected={r.query.sort === s.key} onPress={() => r.setSort(s.key)} />
-          ))}
-        </ScrollView>
-        <Pressable
-          style={styles.filterBtn}
-          onPress={() => setSheetOpen(true)}
-          accessibilityRole="button"
-          accessibilityLabel={filterCount > 0 ? `필터, ${filterCount}개 적용 중` : '필터'}
-        >
-          <Text style={styles.filterText}>필터</Text>
-          {filterCount > 0 ? (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{filterCount}</Text>
-            </View>
-          ) : null}
-        </Pressable>
-      </View>
+      <FinderFilterBar query={r.query} onPreset={r.setPreset} onSort={r.setSort} onFilters={r.setFilters} />
       <CloseBasisCaption date={r.date} />
       {view === 'loading' ? (
         <ListState mode="loading" />
@@ -55,7 +32,12 @@ export function FinderSection({ onOpenStock }: { onOpenStock: (ticker: string, n
           data={r.items}
           keyExtractor={(it) => it.ticker}
           ListHeaderComponent={
-            view === 'list' ? <Text style={styles.total}>총 {formatIndex(r.total)}개</Text> : null
+            // 0건이어도 보여 준다 — 조건을 많이 걸어 비었을 때 한 번에 되돌리게
+            view === 'list' || view === 'empty' ? (
+              <View style={styles.header}>
+                <ResultBar total={r.total} filterCount={b.filterCount} onReset={r.resetQuery} />
+              </View>
+            ) : null
           }
           renderItem={({ item, index }) => (
             <View style={[styles.item, index === 0 && styles.first, index === lastIndex && styles.last]}>
@@ -96,42 +78,15 @@ export function FinderSection({ onOpenStock }: { onOpenStock: (ticker: string, n
           }
         />
       )}
-      {sheetOpen ? (
-        <FinderFilterSheet
-          value={r.query.filters}
-          onApply={(f) => {
-            r.setFilters(f);
-            setSheetOpen(false);
-          }}
-          onClose={() => setSheetOpen(false)}
-        />
-      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create((theme) => ({
   screen: { flex: 1 },
-  controls: {
-    flexDirection: 'row', alignItems: 'center', gap: theme.gap(1),
-    paddingRight: theme.gap(2), paddingBottom: theme.gap(1),
-  },
-  sortBar: { flex: 1 },
-  sorts: { gap: theme.gap(1), paddingLeft: theme.gap(2) },
-  filterBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: theme.gap(0.5),
-    borderRadius: theme.radius.chip, paddingVertical: theme.gap(0.75), paddingHorizontal: theme.gap(1.5),
-    backgroundColor: theme.colors.fill,
-  },
-  filterText: { fontSize: 14, fontWeight: '600', color: theme.colors.text },
-  badge: {
-    minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4,
-    alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.accent,
-  },
-  badgeText: { fontSize: 11, fontWeight: '800', color: theme.colors.onPrimary },
   list: { paddingHorizontal: theme.gap(2), paddingBottom: theme.gap(2) },
   grow: { flexGrow: 1 },
-  total: { fontSize: 12, color: theme.colors.textSecondary, paddingHorizontal: theme.gap(0.5), paddingBottom: theme.gap(1) },
+  header: { paddingBottom: theme.gap(1) },
   item: { backgroundColor: theme.colors.surface, paddingHorizontal: theme.gap(2) },
   first: { borderTopLeftRadius: theme.radius.card, borderTopRightRadius: theme.radius.card },
   last: { borderBottomLeftRadius: theme.radius.card, borderBottomRightRadius: theme.radius.card },

@@ -1,40 +1,53 @@
-import { ScrollView, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
-import { Chip } from '@/ui';
+import { FilterBar, FilterButton } from '@/ui/filter-bar';
+import { SingleSheet } from '@/ui/option-sheet';
 
-import { PATTERN_TYPES, REPORTS, reportDescription } from '../patterns';
+import { PATTERN_TYPES, patternBarState, REPORTS, reportDescription } from '../patterns';
 import type { PatternQuery, PatternReport, PatternType } from '../types';
 
-/** 리포트 칩(하나 선택) + 패턴 칩(하나만, 다시 누르면 전체) 가로 스크롤 + 고른 리포트 설명 한 줄 */
-export function PatternChips({
-  value,
-  onReport,
-  onPattern,
-}: {
+type Open = null | 'report' | 'pattern';
+
+const REPORT_OPTIONS = REPORTS.map((r) => ({ value: r.key, label: r.label }));
+const PATTERN_OPTIONS: { value: PatternType | null; label: string }[] = [
+  { value: null, label: '전체' },
+  ...PATTERN_TYPES.map((p) => ({ value: p.key, label: p.label })),
+];
+
+/**
+ * 패턴 한 줄 필터 바 — 리포트 ▾ · 패턴 종류 ▾ + 고른 리포트 설명 한 줄.
+ * (파일 이름은 예전 '패턴 칩' 그대로 — 지우지 않고 내용만 바꿨다.)
+ */
+export function PatternFilterBar({ value, onReport, onPattern }: {
   value: PatternQuery;
   onReport: (r: PatternReport) => void;
-  onPattern: (t: PatternType) => void;
+  onPattern: (t: PatternType | null) => void;
 }) {
+  const [open, setOpen] = useState<Open>(null);
+  const close = () => setOpen(null);
+  const b = patternBarState(value);
+
   return (
     <View style={styles.wrap}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-        {REPORTS.map((r) => (
-          <Chip key={r.key} label={r.label} selected={value.report === r.key} onPress={() => onReport(r.key)} />
-        ))}
-      </ScrollView>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-        {PATTERN_TYPES.map((p) => (
-          <Chip key={p.key} label={p.label} selected={value.patternType === p.key} onPress={() => onPattern(p.key)} />
-        ))}
-      </ScrollView>
+      <FilterBar label="패턴 필터">
+        <FilterButton label={b.report.label} active={b.report.active} onPress={() => setOpen('report')} />
+        <FilterButton label={b.pattern.label} active={b.pattern.active} onPress={() => setOpen('pattern')} />
+      </FilterBar>
       <Text style={styles.desc} numberOfLines={2}>{reportDescription(value.report)}</Text>
+
+      {open === 'report' ? (
+        <SingleSheet title="리포트" options={REPORT_OPTIONS} value={value.report} onPick={onReport} onClose={close} />
+      ) : null}
+      {open === 'pattern' ? (
+        <SingleSheet title="패턴 종류" options={PATTERN_OPTIONS} value={value.patternType} onPick={onPattern} onClose={close} />
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create((theme) => ({
   wrap: { gap: theme.gap(0.75), paddingBottom: theme.gap(1) },
-  chips: { gap: theme.gap(1), paddingHorizontal: theme.gap(2) },
   desc: { fontSize: 12, color: theme.colors.textSecondary, paddingHorizontal: theme.gap(2) },
 }));
