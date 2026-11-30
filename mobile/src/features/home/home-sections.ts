@@ -1,7 +1,7 @@
 // 홈 3단(내 펀드 → 추천 블로그 글·실전 투자 교육 → 오늘 시장 참고) 판정 — 순수 함수(RN·네트워크 의존 없음, 테스트 대상).
 // docs/app_identity_and_nav_redesign_spec.md 2장. 웹(web_client/src/lib/homeSections.ts)과 같은 규칙에
 // 모바일만의 '불러오는 중'·'읽기 실패' 상태를 더했다(모바일은 기기 저장소를 비동기로 읽는다).
-import { toReportView, type FundEntry, type FundReport, type ViewCell } from '@/features/fund/core';
+import { parseAmount, toReportView, type FundEntry, type FundReport, type ViewCell } from '@/features/fund/core';
 import { marketDataVisible, visibleIndices, type MarketAccessFlags } from '@/features/market-access/access';
 import type { MacroValue, MarketIndex } from '@/features/market/types';
 
@@ -10,13 +10,44 @@ import type { MacroValue, MarketIndex } from '@/features/market/types';
  * 상세 화면과 같은 toReportView 를 써서 형식·색이 같다(웹 homeSections.homeFundFigures 와 같은 규칙).
  * 여러 펀드 합계는 만들지 않는다 — 대표 값 종류·기준일이 펀드마다 다를 수 있다.
  */
-export function homeFundFigures(report: FundReport | null): { value: ViewCell | null; returnPct: ViewCell | null } | null {
+export type HomeFundFigures = {
+  value: ViewCell | null;
+  returnPct: ViewCell | null;
+  /** 대표 값 항목 이름(현재평가금·수익측정가치) — 합계 조건에 쓴다 */
+  heroLabel: string;
+  /** 그 계정이 있는 섹션의 기준일(YYYY.MM.DD) */
+  evalDate: string;
+};
+
+export function homeFundFigures(report: FundReport | null): HomeFundFigures | null {
   if (!report) return null;
-  const accounts = toReportView(report).sections.flatMap((s) => (s.kind === 'accounts' ? s.accounts : []));
-  const a = accounts.find((x) => x.name.replace(/\s/g, '') === '총계' && x.hero) ?? accounts.find((x) => x.hero);
-  if (!a?.hero) return null;
+  const accounts = toReportView(report).sections.flatMap((s) => (s.kind === 'accounts' ? s.accounts.map((a) => ({ a, evalDate: s.evalDate })) : []));
+  const hit = accounts.find((x) => x.a.name.replace(/\s/g, '') === '총계' && x.a.hero) ?? accounts.find((x) => x.a.hero);
+  const hero = hit?.a.hero;
+  if (!hit || !hero) return null;
+  const { a } = hit;
   const pct = a.summary.find((r) => r.label === '누적수익율') ?? a.rows.find((r) => r.label === '누적수익율');
-  return { value: a.hero.value, returnPct: pct?.value ?? null };
+  return { value: hero.value, returnPct: pct?.value ?? null, heroLabel: hero.label, evalDate: hit.evalDate };
+}
+
+/**
+ * 여러 펀드 평가금 합계 — 사용자 결정(11-30): 모든 펀드가 '현재평가금'이고, 기준일이 같고, 값이 다 있을 때만(웹과 같은 규칙).
+ * 하나라도 어긋나면 null(펀드별로만 보인다). 펀드가 하나면 행과 같은 값이라 null. 손익·수익률 합산은 하지 않는다.
+ * figs 는 등록된 펀드 전부(홈에 보이는 3개만이 아니라)의 값이어야 한다.
+ */
+export function homeFundTotal(figs: readonly (HomeFundFigures | null)[]): { text: string; unit: string; evalDate: string; count: number } | null {
+  if (figs.length < 2) return null;
+  let sum = 0;
+  let evalDate: string | null = null;
+  for (const f of figs) {
+    if (!f?.value || f.heroLabel !== '현재평가금' || !f.evalDate) return null;
+    if (evalDate !== null && f.evalDate !== evalDate) return null;
+    evalDate = f.evalDate;
+    const n = parseAmount(f.value.raw);
+    if (n === null) return null;
+    sum += n;
+  }
+  return { text: sum.toLocaleString('ko-KR'), unit: '원', evalDate: evalDate ?? '', count: figs.length };
 }
 
 /** 홈 내 펀드 카드에 한 번에 보여 줄 펀드 수 — 나머지는 '전체 보기'로(웹과 같음) */
