@@ -16,6 +16,8 @@ from .terms import terms_required as _terms_required
 class LoginRequest(BaseModel):
     email: str = Field(..., description="관리자 아이디(기존 시드 관리자는 이메일 형식)")
     password: str = Field(..., description="비밀번호")
+    # admin = admin_web, market = market_web. 미지정이면 admin — 지금 배포된 admin_web 은 이 필드를 보내지 않는다
+    platform: Literal["admin", "market"] = Field("admin", description="로그인 플랫폼(미지정 시 admin)")
 
 
 class GuestLoginRequest(BaseModel):
