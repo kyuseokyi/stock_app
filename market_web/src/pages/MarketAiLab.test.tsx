@@ -39,7 +39,7 @@ beforeEach(() => {
 afterEach(cleanup)
 
 const renderPage = () =>
-  render(<MemoryRouter initialEntries={['/market/ai-lab?ticker=053800']}><MarketAiLab /></MemoryRouter>)
+  render(<MemoryRouter initialEntries={['/ai-lab?ticker=053800']}><MarketAiLab /></MemoryRouter>)
 
 describe('MarketAiLab (간소화)', () => {
   it('자본·리스크·스킬 선택 없이 AI 리포트 → 뉴스 → 기본적 분석 순서로 보인다', async () => {

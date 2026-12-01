@@ -273,7 +273,7 @@ function Earnings({ et }: { et: EarningsTrend }) {
   )
 }
 
-/** 'fundamental'(기본, /market/ai-lab): 업종 비교·분기 실적·DART 공시만, 헤더 RS 숨김.
+/** 'fundamental'(기본, /ai-lab): 업종 비교·분기 실적·DART 공시만, 헤더 RS 숨김.
  *  'full': SEPA·시장 폭·포지션·셋업 백테스트까지 — 추후 기술적 전략(SEPA·CANSLIM·VCP) 화면용으로 보존
  *  (docs/ai_lab_fundamental_simplification_spec.md). 부품은 개별 export 로도 쓸 수 있다. */
 export type QuantMode = 'fundamental' | 'full'

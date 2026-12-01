@@ -24,9 +24,14 @@ function HomeRedirect() {
 }
 
 // admin_web 시절 주소(/market/…)·북마크 → 같은 화면으로(쿼리·해시 보존)
+// 앞쪽 '/' 는 하나로 — '/market//evil.com' 이 '//evil.com'(프로토콜 상대 주소 = 바깥 사이트)이 되지 않게
+export function legacyMarketTarget(pathname: string, search: string, hash: string): string {
+  return `/${pathname.replace(/^\/market\/?/, '').replace(/^\/+/, '')}${search}${hash}`
+}
+
 function LegacyMarketRedirect() {
   const { pathname, search, hash } = useLocation()
-  return <Navigate to={`/${pathname.replace(/^\/market\/?/, '')}${search}${hash}`} replace />
+  return <Navigate to={legacyMarketTarget(pathname, search, hash)} replace />
 }
 
 const guard = (path: string, page: ReactElement) => (

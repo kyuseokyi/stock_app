@@ -49,21 +49,21 @@ export default function LoginPage() {
         </h1>
         <p className="mb-6 text-center text-sm text-slate-400">시장 데이터 관리자 로그인</p>
 
-        {error && <p className="mb-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-600">{error}</p>}
+        {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-600">{error}</p>}
 
         <form onSubmit={onSubmit} className="space-y-4">
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-600">아이디</label>
+            <label htmlFor="login-id" className="mb-1 block text-sm font-medium text-slate-600">아이디</label>
             <input
-              type="text" autoComplete="username" autoCapitalize="none" spellCheck={false}
+              id="login-id" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false}
               value={loginId} onChange={(e) => setLoginId(e.target.value)} placeholder="아이디"
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-hidden"
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-600">비밀번호</label>
+            <label htmlFor="login-password" className="mb-1 block text-sm font-medium text-slate-600">비밀번호</label>
             <input
-              type="password" autoComplete="current-password"
+              id="login-password" type="password" autoComplete="current-password"
               value={password} onChange={(e) => setPassword(e.target.value)} placeholder="비밀번호"
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-hidden"
             />

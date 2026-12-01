@@ -1,4 +1,4 @@
-// web_client/src/components/finder/FinderDetail.tsx 복사본 — 원본과 같이 고칠 것 (변경: import 경로, 종목 링크 → 관리자 데이터 검증 /market/verify?ticker=)
+// web_client/src/components/finder/FinderDetail.tsx 복사본 — 원본과 같이 고칠 것 (변경: import 경로, 종목 링크 → 관리자 데이터 검증 /verify?ticker=)
 import { Link } from 'react-router-dom'
 import StockDailyChart from '../../leaders/components/screener/StockDailyChart'
 import { bbPositionLabel, gcLabel, maOrderLabel, sigmaLabel } from '../../lib/finder'

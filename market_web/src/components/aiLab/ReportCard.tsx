@@ -17,7 +17,7 @@ const CHAIN = [
 
 const SCENARIOS = ['bull', 'base', 'bear'] as const
 
-/** 'brief'(기본, /market/ai-lab): 3줄 요약 → 투자 가설·Kill Switch → DART 촉매 → 가치·공시 해석, 인과 사슬·EV 표는 접힘.
+/** 'brief'(기본, /ai-lab): 3줄 요약 → 투자 가설·Kill Switch → DART 촉매 → 가치·공시 해석, 인과 사슬·EV 표는 접힘.
  *  'full': 예전 배치 그대로(SEPA·포지션 해석 포함) — 추후 기술적 전략 화면용으로 보존. */
 export type ReportMode = 'brief' | 'full'
 

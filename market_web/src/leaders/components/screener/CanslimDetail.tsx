@@ -1,4 +1,4 @@
-// web_client/src/components/screener/CanslimDetail.tsx 복사본 — 원본과 같이 고칠 것 (변경: 종목 링크 → /market/verify, 차트에 차트 패턴 — 웹 StockDetailPage 의 피벗·매수/손절 선·꼭짓점 + 관리자 추가 패턴 모양 선)
+// web_client/src/components/screener/CanslimDetail.tsx 복사본 — 원본과 같이 고칠 것 (변경: 종목 링크 → /verify, 차트에 차트 패턴 — 웹 StockDetailPage 의 피벗·매수/손절 선·꼭짓점 + 관리자 추가 패턴 모양 선)
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import StockDailyChart from './StockDailyChart'

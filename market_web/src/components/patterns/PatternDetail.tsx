@@ -1,6 +1,6 @@
 // web_client/src/components/patterns/PatternDetail.tsx 이식 — 원본과 같이 고칠 것
 // (변경: 차트에 패턴 도형(컵 = U자·베이스 = 사각형) 오버레이 + 지난 베이스까지 보이게 엔진 조회 범위로 일봉 조회 — CanslimDetail 과 같은 방식,
-//  종목 링크 → 관리자 데이터 검증 /market/verify?ticker=)
+//  종목 링크 → 관리자 데이터 검증 /verify?ticker=)
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import StockDailyChart from '../../leaders/components/screener/StockDailyChart'

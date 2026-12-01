@@ -20,7 +20,7 @@ function SidebarContent() {
     .map((g) => ({ ...g, items: g.items.filter((i) => hasPermission(user, ...i.perms)) }))
     .filter((g) => g.items.length > 0)
   return (
-    <nav className="flex flex-col gap-6 p-4">
+    <nav aria-label="주 메뉴" className="flex flex-col gap-6 p-4">
       {groups.map((group) => (
         <div key={group.title}>
           <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wide text-slate-400">{group.title}</p>

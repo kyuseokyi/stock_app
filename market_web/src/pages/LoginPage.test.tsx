@@ -34,11 +34,17 @@ describe('LoginPage', () => {
     useMeStore.setState({ user: null })
   })
 
+  it('입력란이 라벨로 연결돼 있다', () => {
+    renderLogin()
+    expect(screen.getByLabelText('아이디')).toHaveAttribute('autocomplete', 'username')
+    expect(screen.getByLabelText('비밀번호')).toHaveAttribute('type', 'password')
+  })
+
   it('관리자가 아니면 로그인을 취소하고 안내한다', async () => {
     login.mockResolvedValue({ access_token: 't', token_type: 'bearer', user: { id: 2, role: 'FREE' } })
     renderLogin()
     await submit()
-    expect(await screen.findByText('관리자 권한이 필요합니다.')).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('관리자 권한이 필요합니다.')
     expect(logout).toHaveBeenCalled()
     expect(useMeStore.getState().user).toBeNull()
   })

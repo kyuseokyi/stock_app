@@ -16,7 +16,7 @@ export default function NoAccessPage() {
     <div className="flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-8 text-center">
         <p className="text-3xl">🔒</p>
-        <p className="mt-2 font-bold text-slate-800">시장 데이터를 볼 권한이 없어요</p>
+        <h1 className="mt-2 font-bold text-slate-800">시장 데이터를 볼 권한이 없어요</h1>
         <p className="mt-1 text-sm text-slate-500">필요하면 슈퍼 관리자에게 '스크리너 보기' 또는 '데이터 파이프라인' 권한을 요청하세요.</p>
         <div className="mt-6 flex justify-center gap-2">
           {ADMIN_WEB_URL && (

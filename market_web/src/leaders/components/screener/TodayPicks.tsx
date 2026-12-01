@@ -1,4 +1,4 @@
-// web_client/src/components/screener/TodayPicks.tsx 복사본 — 원본과 같이 고칠 것 (변경: 종목 링크 → /market/verify)
+// web_client/src/components/screener/TodayPicks.tsx 복사본 — 원본과 같이 고칠 것 (변경: 종목 링크 → /verify)
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Card from '../ui/Card'

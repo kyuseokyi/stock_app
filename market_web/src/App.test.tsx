@@ -21,7 +21,7 @@ vi.mock('./pages/MarketThemes', () => ({ default: () => <Probe name="테마" /> 
 vi.mock('./pages/MarketStatus', () => ({ default: () => <Probe name="현황" /> }))
 vi.mock('./pages/MarketVerify', () => ({ default: () => <Probe name="검증" /> }))
 
-import App from './App'
+import App, { legacyMarketTarget } from './App'
 import { useMeStore } from './store/me'
 
 function signIn(permissions: AdminPermissionKey[]) {
@@ -37,6 +37,13 @@ describe('App 라우트', () => {
     signIn(['SCREENER_VIEW'])
     at('/market/ai-lab?ticker=005930')
     expect(await screen.findByText('AI|/ai-lab?ticker=005930')).toBeInTheDocument()
+  })
+
+  it('옛 주소 /market//evil.com 은 프로토콜 상대 주소(//evil.com)가 되지 않는다', () => {
+    expect(legacyMarketTarget('/market//evil.com', '', '')).toBe('/evil.com')
+    expect(legacyMarketTarget('/market///evil.com', '?a=1', '#h')).toBe('/evil.com?a=1#h')
+    expect(legacyMarketTarget('/market/ai-lab', '?ticker=005930', '')).toBe('/ai-lab?ticker=005930')
+    expect(legacyMarketTarget('/market', '', '')).toBe('/')
   })
 
   it('첫 화면 — SCREENER_VIEW 면 급등락', async () => {
