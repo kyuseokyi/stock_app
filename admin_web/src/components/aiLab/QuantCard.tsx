@@ -28,7 +28,7 @@ function conditionValues(values: Record<string, number | null>): string {
     .join(' · ')
 }
 
-function SepaTable({ sepa }: { sepa: Sepa }) {
+export function SepaTable({ sepa }: { sepa: Sepa }) {
   return (
     <Section title="SEPA 추세 템플릿 8조건" label="SEPA 8조건"
       aside={sepa.evaluable ? `${sepa.pass_count} / 8 통과 · 단계 ${sepa.stage ?? '-'}` : undefined}>
@@ -56,7 +56,7 @@ function SepaTable({ sepa }: { sepa: Sepa }) {
   )
 }
 
-function BacktestTable({ bt }: { bt: Backtest }) {
+export function BacktestTable({ bt }: { bt: Backtest }) {
   const keys = Object.keys(bt.setups)
   const horizons = ['d3', 'd5', 'd10', 'd20']
   return (
@@ -115,7 +115,7 @@ function BacktestTable({ bt }: { bt: Backtest }) {
   )
 }
 
-function Exposure({ breadth, stop, position, positionError }: {
+export function Exposure({ breadth, stop, position, positionError }: {
   breadth: MarketBreadth; stop: StopSuggestion | null; position: Position | null; positionError: string | null
 }) {
   return (
@@ -273,28 +273,38 @@ function Earnings({ et }: { et: EarningsTrend }) {
   )
 }
 
-export default function QuantCard({ q }: { q: QuantPreview }) {
+/** 'fundamental'(기본, /market/ai-lab): 업종 비교·분기 실적·DART 공시만, 헤더 RS 숨김.
+ *  'full': SEPA·시장 폭·포지션·셋업 백테스트까지 — 추후 기술적 전략(SEPA·CANSLIM·VCP) 화면용으로 보존
+ *  (docs/ai_lab_fundamental_simplification_spec.md). 부품은 개별 export 로도 쓸 수 있다. */
+export type QuantMode = 'fundamental' | 'full'
+
+export default function QuantCard({ q, mode = 'fundamental' }: { q: QuantPreview; mode?: QuantMode }) {
+  const full = mode === 'full'
   return (
-    <section className="flex flex-col gap-5 rounded-card bg-surface p-4" aria-label="정량 분석">
+    <section className="flex flex-col gap-5 rounded-card bg-surface p-4" aria-label={full ? '정량 분석' : '기본적 분석'}>
       <header className="flex flex-col gap-1">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-lg font-bold text-ink">
             {q.name ?? q.ticker} <span className="text-sm font-normal text-ink-muted">{q.ticker}{q.market ? ` · ${q.market}` : ''}</span>
           </h2>
-          <span className="rounded-full bg-fill px-2 py-0.5 text-xs text-ink-muted">정량 · 파이썬 계산</span>
+          <span className="rounded-full bg-fill px-2 py-0.5 text-xs text-ink-muted">{full ? '정량' : '기본적 분석'} · 파이썬 계산</span>
         </div>
         <p className="text-sm text-ink-muted">
-          기준일 {q.as_of} · 종가 {won(q.close)} · 업종 {q.sector_m ?? '-'} · RS {q.liquidity.rs ?? '-'} · 20일 평균 거래대금 {eok(q.liquidity.avg_value_20d)}
+          기준일 {q.as_of} · 종가 {won(q.close)} · 업종 {q.sector_m ?? '-'}{full ? ` · RS ${q.liquidity.rs ?? '-'}` : ''} · 20일 평균 거래대금 {eok(q.liquidity.avg_value_20d)}
         </p>
       </header>
-      {q.split_cut && (
+      {full && q.split_cut && (
         <p role="note" className="rounded-field bg-danger-soft px-3 py-2 text-sm text-danger">⚠️ {splitCutMessage(q.split_cut)}</p>
       )}
-      <div className="grid gap-5 xl:grid-cols-2">
-        <SepaTable sepa={q.sepa} />
-        <Exposure breadth={q.market_breadth} stop={q.stop} position={q.position} positionError={q.position_error} />
-      </div>
-      <BacktestTable bt={q.backtest} />
+      {full && (
+        <>
+          <div className="grid gap-5 xl:grid-cols-2">
+            <SepaTable sepa={q.sepa} />
+            <Exposure breadth={q.market_breadth} stop={q.stop} position={q.position} positionError={q.position_error} />
+          </div>
+          <BacktestTable bt={q.backtest} />
+        </>
+      )}
       <div className="grid gap-5 xl:grid-cols-2">
         <Peers pv={q.peer_valuation} />
         <Earnings et={q.earnings_trend} />

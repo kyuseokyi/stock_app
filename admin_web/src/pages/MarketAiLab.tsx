@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   analyze, batchTop, getCatalog, getQuantPreview, getReport,
-  type AiReport, type QuantPreview, type ReportSummary, type SkillMeta,
+  type AiReport, type QuantPreview, type ReportSummary,
 } from '../api/aiLab'
 import BatchStatus from '../components/aiLab/BatchStatus'
 import ConfirmDialog from '../components/aiLab/ConfirmDialog'
@@ -15,17 +15,22 @@ import VerifyStockPicker from '../components/market/VerifyStockPicker'
 import PageHeader from '../leaders/components/ui/PageHeader'
 import { useMediaQuery } from '../leaders/hooks/useMediaQuery'
 import {
-  analyzeErrorMessage, batchErrorMessage, httpStatus, parseCapital, parseRisk, skillsParam, won,
+  analyzeErrorMessage, batchErrorMessage, fundamentalSkills, httpStatus, won,
 } from '../lib/aiLab'
 import { hasPermission } from '../lib/permissions'
 import { showToast } from '../lib/toast'
 import { useMeStore } from '../store/me'
 
-// 관리자 'AI 종목 심층 분석(AI Lab)' — 정량 미리 보기(비용 0원) → AI 분석(같은 기준일 저장분 재사용) → 리포트·히스토리.
+// 관리자 'AI 종목 분석(AI Lab)' — 기본 분석 미리 보기(비용 0원) → AI 분석(같은 기준일 저장분 재사용) → 리포트·히스토리.
+// 2026-12-01 간소화(docs/ai_lab_fundamental_simplification_spec.md): 기본적 분석 스킬셋만 보내고,
+// AI 간략 리포트 → 네이버 뉴스 → 기본적 분석(업종 비교·분기 실적·DART) 순. 자본·리스크·스킬 선택은 화면에서 빼고 기본값을 쓴다
+// (SEPA·셋업 백테스트·포지션은 QuantCard mode="full"·ReportCard mode="full" 로 보존 — 추후 기술적 전략 화면).
 // 네이버 뉴스는 AI 와 분리된 별도 카드. 설계 docs/superpowers/specs/2026-11-27-admin-ai-lab-design.md 4절
 type Pending = { kind: 'force' } | { kind: 'batch'; source: 'surge' | 'leaders' } | null
 
 const BATCH_LABEL = { surge: '급등 Top 5', leaders: '주도주 Top 5' } as const
+const DEFAULT_CAPITAL = 10_000_000 // 서버 기본값과 같음(포지션 계산은 기술적 전략 화면용으로 계속 돈다)
+const DEFAULT_RISK = 1.0
 
 export default function MarketAiLab() {
   const canBatch = hasPermission(useMeStore((s) => s.user), 'DATA_PIPELINE')
@@ -34,10 +39,7 @@ export default function MarketAiLab() {
   const [params, setParams] = useSearchParams()
   const ticker = (params.get('ticker') ?? '').trim().toUpperCase()
 
-  const [capitalInput, setCapitalInput] = useState('10,000,000')
-  const [riskInput, setRiskInput] = useState('1.0')
-  const [catalog, setCatalog] = useState<SkillMeta[]>([])
-  const [skills, setSkills] = useState<string[]>([])
+  const [catalogIds, setCatalogIds] = useState<string[] | null>(null)
 
   const [preview, setPreview] = useState<QuantPreview | null>(null)
   const [previewState, setPreviewState] = useState<'idle' | 'loading' | 'ok' | 'failed'>('idle')
@@ -55,28 +57,19 @@ export default function MarketAiLab() {
   const [historyLoading, setHistoryLoading] = useState(false)
 
   const seq = useRef(0) // 늦게 온 옛 응답이 새 종목 화면을 덮지 않게
-  const inputs = useRef({ capitalInput, riskInput })
-  inputs.current = { capitalInput, riskInput }
 
   useEffect(() => {
     getCatalog()
-      .then((c) => { setCatalog(c); setSkills(c.map((s) => s.id)) })
-      .catch(() => setCatalog([]))
+      .then((c) => setCatalogIds(c.map((s) => s.id)))
+      .catch(() => setCatalogIds(null))
   }, [])
 
   const runPreview = useCallback(async (t: string) => {
-    const capital = parseCapital(inputs.current.capitalInput)
-    const risk = parseRisk(inputs.current.riskInput)
-    if (capital == null || risk == null) {
-      setPreviewState('failed')
-      setPreviewError('자본(10만~1,000억 원)과 리스크(0.1~5%)를 숫자로 넣으세요.')
-      return
-    }
     const my = ++seq.current
     setPreviewState('loading')
     setPreviewError(null)
     try {
-      const q = await getQuantPreview(t, capital, risk)
+      const q = await getQuantPreview(t, DEFAULT_CAPITAL, DEFAULT_RISK)
       if (my !== seq.current) return
       setPreview(q)
       setPreviewState('ok')
@@ -110,11 +103,11 @@ export default function MarketAiLab() {
     else setParams({ ticker: t })
   }
 
-  const skillsArg = catalog.length ? skillsParam(skills, catalog.map((s) => s.id)) : undefined
-  const canAnalyze = !!ticker && previewState === 'ok' && skillsArg !== null && !analyzing
+  const skillsArg = fundamentalSkills(catalogIds)
+  const canAnalyze = !!ticker && previewState === 'ok' && !analyzing
 
   const doAnalyze = async (force: boolean) => {
-    if (!ticker || skillsArg === null) return
+    if (!ticker) return
     setAnalyzing(true)
     setAnalyzeError(null)
     try {
@@ -161,15 +154,12 @@ export default function MarketAiLab() {
     }
   }
 
-  const toggleSkill = (id: string) =>
-    setSkills((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]))
-
   // 히스토리에서 연 리포트 — 정량 카드는 그 리포트 기준일의 quant_facts(현재 미리 보기와 숫자가 섞이지 않게)
   const historyDetail = historyReport && (
     <div className="flex flex-col gap-4">
       <ReportCard report={historyReport} saved />
-      {historyReport.quant_facts && <QuantCard q={historyReport.quant_facts} />}
       <NewsCard ticker={historyReport.ticker} date={historyReport.as_of_date} />
+      {historyReport.quant_facts && <QuantCard q={historyReport.quant_facts} />}
     </div>
   )
 
@@ -177,25 +167,25 @@ export default function MarketAiLab() {
     <div className="flex flex-col gap-4">
       {previewState === 'idle' && (
         <p className="rounded-card bg-surface p-6 text-center text-sm text-ink-muted">
-          종목을 검색하거나 6자리 코드를 넣고 Enter 를 누르면 정량 미리 보기(비용 0원)를 보여 줍니다.
+          종목을 검색하거나 6자리 코드를 넣고 Enter 를 누르면 기본 분석(업종 비교·분기 실적·DART 공시, 비용 0원)과 뉴스를 보여 줍니다.
         </p>
       )}
-      {previewState === 'loading' && <p className="rounded-card bg-surface p-4 text-sm text-ink-muted">정량 자료를 계산하는 중…</p>}
+      {previewState === 'loading' && <p className="rounded-card bg-surface p-4 text-sm text-ink-muted">기본 분석 자료를 계산하는 중…</p>}
       {previewState === 'failed' && previewError && (
         <p className="rounded-card bg-danger-soft p-4 text-sm text-danger">{previewError}</p>
       )}
       {analyzeError && <p role="alert" className="rounded-card bg-danger-soft p-4 text-sm text-danger">{analyzeError}</p>}
       {analyzing && <p className="rounded-card bg-surface p-4 text-sm text-ink-muted">AI 분석 중… (수십 초 걸릴 수 있습니다)</p>}
       {report && report.ticker === ticker && <ReportCard report={report} saved={reportSaved} />}
-      {previewState === 'ok' && preview && <QuantCard q={preview} />}
       {previewState === 'ok' && preview && <NewsCard ticker={preview.ticker} date={preview.as_of} />}
+      {previewState === 'ok' && preview && <QuantCard q={preview} />}
     </div>
   )
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="AI 종목 심층 분석"
-        description="정량 자료(SEPA·셋업 백테스트·시장 폭·포지션 크기·업종 비교·실적)는 파이썬이 계산하고, AI 는 정량 자료와 DART 공시만 받아 해석합니다. 관리자 전용." />
+      <PageHeader title="AI 종목 분석"
+        description="종목의 실적·업종 가치·DART 공시를 AI가 간략 요약하고, 관련 뉴스를 함께 확인합니다. (SEPA·CANSLIM·VCP 등 기술적 전략은 추후 별도 화면으로 제공) 관리자 전용." />
 
       <section className="flex flex-col gap-3 rounded-card bg-surface p-4" aria-label="분석 조건">
         <div className="flex flex-wrap items-end gap-3">
@@ -203,23 +193,12 @@ export default function MarketAiLab() {
             <span className="text-xs text-ink-muted">종목{ticker ? ` — 현재 ${preview?.name ?? ''} ${ticker}` : ''}</span>
             <VerifyStockPicker onPick={pick} />
           </div>
-          <label className="flex flex-[1_1_150px] flex-col gap-1">
-            <span className="text-xs text-ink-muted">기준 자본(원)</span>
-            <input value={capitalInput} onChange={(e) => setCapitalInput(e.target.value)} inputMode="numeric"
-              onBlur={() => { const c = parseCapital(capitalInput); if (c != null) setCapitalInput(c.toLocaleString('ko-KR')) }}
-              className="h-10 rounded-field bg-fill px-3 text-sm tabular-nums text-ink" />
-          </label>
-          <label className="flex w-28 flex-col gap-1">
-            <span className="text-xs text-ink-muted">리스크(%)</span>
-            <input value={riskInput} onChange={(e) => setRiskInput(e.target.value)} inputMode="decimal"
-              className="h-10 rounded-field bg-fill px-3 text-sm tabular-nums text-ink" />
-          </label>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" disabled={!ticker || previewState === 'loading'} onClick={() => ticker && void runPreview(ticker)}
             className="h-11 rounded-btn bg-fill px-4 text-sm font-medium text-ink disabled:opacity-50">
-            정량 미리 보기 <span className="ml-1 text-xs text-ink-muted">비용 0원</span>
+            기본 분석 미리 보기 <span className="ml-1 text-xs text-ink-muted">비용 0원</span>
           </button>
           <button type="button" disabled={!canAnalyze} onClick={() => void doAnalyze(false)}
             className="h-11 rounded-btn bg-brand px-4 text-sm font-semibold text-ink disabled:opacity-50">
@@ -230,29 +209,9 @@ export default function MarketAiLab() {
             다시 분석
           </button>
           <span className="text-xs text-ink-muted">
-            같은 기준일 저장분이 있으면 'AI 분석'은 저장분을 보여 줍니다. 스킬 선택을 바꿨다면 '다시 분석'에만 반영됩니다.
+            같은 기준일 저장분이 있으면 'AI 분석'은 저장분을 보여 줍니다. 예전 방식(SEPA 등 포함) 리포트를 새 방식으로 바꾸려면 '다시 분석'을 누르세요.
           </span>
         </div>
-
-        {catalog.length > 0 && (
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-xs text-ink-muted">
-              사용할 스킬 ({skills.length} / {catalog.length})
-              <button type="button" className="ml-2 text-brand-strong hover:underline" onClick={() => setSkills(catalog.map((s) => s.id))}>전체 선택</button>
-            </legend>
-            <div className="flex flex-wrap gap-2">
-              {catalog.map((s) => (
-                <label key={s.id} title={`${s.description} (참고: ${s.source_repo}, ${s.license})`}
-                  className={`inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full px-3 text-sm ${
-                    skills.includes(s.id) ? 'bg-brand-soft text-brand-strong' : 'bg-fill text-ink-muted'}`}>
-                  <input type="checkbox" checked={skills.includes(s.id)} onChange={() => toggleSkill(s.id)} className="accent-brand" />
-                  {s.name}
-                </label>
-              ))}
-            </div>
-            {skills.length === 0 && <p className="text-xs text-danger">스킬을 하나 이상 고르세요.</p>}
-          </fieldset>
-        )}
 
         {canBatch && (
           <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">

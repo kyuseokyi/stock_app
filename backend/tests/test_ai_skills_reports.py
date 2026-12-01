@@ -402,7 +402,7 @@ def test_batch_record_survives_crash_and_early_returns_keep_it(env, monkeypatch)
     _surge(env["factory"], date(2026, 11, 26), [("A", 1), ("B", 2)])
     calls = {"n": 0}
 
-    def boom(t, force=False):
+    def boom(t, force=False, **_k):
         calls["n"] += 1
         if calls["n"] == 2:
             raise KeyboardInterrupt  # 시간 제한처럼 Exception 밖의 예외
@@ -463,3 +463,11 @@ async def test_batch_last_api(api, env, monkeypatch):
 def test_mark_queued_ignores_redis_connect_failure(env, monkeypatch):
     monkeypatch.setattr(rs, "_redis", lambda: (_ for _ in ()).throw(ConnectionError("down")))
     rs.mark_queued("surge", 5)  # 예외 없이 끝난다(작업 등록은 계속)
+
+
+def test_batch_uses_fundamental_skillset(env, monkeypatch):
+    _surge(env["factory"], date(2026, 11, 26), [("A", 1)])
+    seen: list = []
+    monkeypatch.setattr(rs, "analyze", lambda t, force=False, skills=None: seen.append(skills) or {"cached": False})
+    rs.batch_top("surge", 5)
+    assert seen == [["financial_checks", "k_dart", "ev_and_catalysts", "logic_chain"]]
