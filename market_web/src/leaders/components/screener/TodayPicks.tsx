@@ -59,7 +59,7 @@ export default function TodayPicks() {
             const today = p.pattern.daysSinceBreakout === 1 // 서버 '오늘 돌파' 리포트와 같은 기준
             return (
               <li key={p.ticker}>
-                <Link to={`/market/verify?ticker=${encodeURIComponent(p.ticker)}`} title="데이터 검증에서 보기" className="flex min-h-11 items-center gap-3 py-2.5 transition hover:bg-fill/60">
+                <Link to={`/verify?ticker=${encodeURIComponent(p.ticker)}`} title="데이터 검증에서 보기" className="flex min-h-11 items-center gap-3 py-2.5 transition hover:bg-fill/60">
                   <span className="w-5 shrink-0 text-center text-sm font-bold text-ink-muted">{i + 1}</span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">

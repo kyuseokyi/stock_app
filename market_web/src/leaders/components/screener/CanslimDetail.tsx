@@ -103,11 +103,11 @@ export default function CanslimDetail({ ticker }: { ticker: string }) {
 
       <ScoreHistory history={data.history} />
       <p className="text-xs text-ink-muted">실적(C·A)은 최신 공시 기준이라 지난 날짜의 점수에도 같은 실적이 쓰여요.</p>
-      <Link to={`/market/verify?ticker=${encodeURIComponent(data.ticker)}`} className="-my-2 inline-flex min-h-11 items-center text-sm font-medium text-brand-strong">
+      <Link to={`/verify?ticker=${encodeURIComponent(data.ticker)}`} className="-my-2 inline-flex min-h-11 items-center text-sm font-medium text-brand-strong">
         데이터 검증에서 보기 →
       </Link>
       {/* 관리자 전용(웹 원본에는 없음) — AI Lab 으로 바로 열기 */}
-      <Link to={`/market/ai-lab?ticker=${encodeURIComponent(data.ticker)}`} className="-my-2 inline-flex min-h-11 items-center text-sm font-medium text-brand-strong">
+      <Link to={`/ai-lab?ticker=${encodeURIComponent(data.ticker)}`} className="-my-2 inline-flex min-h-11 items-center text-sm font-medium text-brand-strong">
         🧠 AI 심층 분석 열기 →
       </Link>
     </div>
