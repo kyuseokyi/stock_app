@@ -64,7 +64,7 @@ async def login(
     if not user.is_active:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "비활성화된 계정입니다.")
 
-    tokens = await issue_login_token(db, redis, user, "admin")  # /login 은 admin_web 전용
+    tokens = await issue_login_token(db, redis, user, payload.platform)  # admin_web=admin, market_web=market
     return schemas.token_response(tokens, user, await admin_permissions.permissions_for(db, user))
 
 

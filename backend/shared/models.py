@@ -157,15 +157,18 @@ class AdminTierPolicy(Base):
     )
 
 
-SESSION_PLATFORMS = ("web", "app", "admin")
+SESSION_PLATFORMS = ("web", "app", "admin", "market")
 
 
 class UserSession(Base, TimestampMixin):
-    """플랫폼(web/app/admin)별 현재 유효 로그인 1개. 새 로그인이 sid 를 덮어써 같은 플랫폼의 이전 토큰을 무효화한다."""
+    """플랫폼(web/app/admin/market)별 현재 유효 로그인 1개. 새 로그인이 sid 를 덮어써 같은 플랫폼의 이전 토큰을 무효화한다.
+
+    market = 시장 데이터 독립 웹(market_web). admin_web 과 따로 세어 두 웹에 동시에 로그인할 수 있다.
+    """
 
     __tablename__ = "user_sessions"
     __table_args__ = (
-        CheckConstraint("platform IN ('web', 'app', 'admin')", name="ck_user_sessions_platform"),
+        CheckConstraint("platform IN ('web', 'app', 'admin', 'market')", name="ck_user_sessions_platform"),
     )
 
     user_id: Mapped[int] = mapped_column(

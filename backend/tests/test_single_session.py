@@ -430,3 +430,67 @@ def test_ws_rechecks_session_after_register(monkeypatch):
                 ws.receive_text()
     assert ei.value.code == 4401
     assert ei.value.reason == "SESSION_REPLACED"
+
+
+# ---------------------------------------------------------------- market_web 로그인 플랫폼
+# 설계: docs/superpowers/specs/2026-12-01-market-web-separation-design.md 3절
+async def _seed_admin(maker) -> None:
+    from shared.security import hash_password
+
+    async with maker() as db:
+        db.add(User(email="admin@stock.app", nickname="관리자", role=UserRole.ADMIN, is_active=True,
+                    password_hash=hash_password("pw1234")))
+        await db.commit()
+
+
+async def _login(c, **extra) -> dict:
+    r = await c.post("/api/v1/auth/login", json={"email": "admin@stock.app", "password": "pw1234", **extra})
+    assert r.status_code == 200, r.text
+    return decode_token(r.json()["access_token"])
+
+
+async def _state(maker, payload: dict) -> str:
+    async with maker() as db:
+        return await sessions.check_session(db, int(payload["sub"]), payload)
+
+
+async def test_login_market_platform_issues_market_token(maker, auth_ctx):
+    await _seed_admin(maker)
+    c, _ = auth_ctx
+    assert (await _login(c, platform="market"))["plt"] == "market"
+
+
+async def test_login_without_platform_stays_admin(maker, auth_ctx):
+    await _seed_admin(maker)
+    c, _ = auth_ctx
+    assert (await _login(c))["plt"] == "admin"
+
+
+async def test_admin_and_market_sessions_coexist(maker, auth_ctx):
+    """같은 계정으로 admin_web·market_web 에 동시에 로그인해도 서로 끊지 않는다."""
+    await _seed_admin(maker)
+    c, _ = auth_ctx
+    admin = await _login(c)
+    market = await _login(c, platform="market")
+    assert await _state(maker, admin) == sessions.SESSION_OK
+    assert await _state(maker, market) == sessions.SESSION_OK
+
+
+async def test_market_relogin_replaces_only_market(maker, auth_ctx):
+    await _seed_admin(maker)
+    c, _ = auth_ctx
+    admin = await _login(c)
+    market1 = await _login(c, platform="market")
+    market2 = await _login(c, platform="market")
+    assert await _state(maker, market1) == sessions.SESSION_STATE_REPLACED
+    assert await _state(maker, market2) == sessions.SESSION_OK
+    assert await _state(maker, admin) == sessions.SESSION_OK
+
+
+async def test_login_rejects_other_platforms(maker, auth_ctx):
+    await _seed_admin(maker)
+    c, _ = auth_ctx
+    for bad in ("web", "app", "x"):
+        r = await c.post("/api/v1/auth/login",
+                         json={"email": "admin@stock.app", "password": "pw1234", "platform": bad})
+        assert r.status_code == 422, bad
