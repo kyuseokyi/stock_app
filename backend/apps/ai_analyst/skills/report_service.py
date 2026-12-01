@@ -203,7 +203,7 @@ def batch_last() -> dict | None:
 
 
 def batch_top(source: str, limit: int = BATCH_MAX) -> dict:
-    """대상 종목을 차례로 분석(force=False). 오늘 리포트가 있으면 건너뛴다. 키가 없으면 바로 끝낸다.
+    """대상 종목을 차례로 분석(force=False, 기본적 분석 스킬셋). 오늘 리포트가 있으면 건너뛴다. 키가 없으면 바로 끝낸다.
     진행 기록은 BATCH_LAST_KEY 에 종목마다 저장한다 — 하드 시간 제한으로 죽어도 거기까지는 남는다."""
     if source not in SOURCES:
         return {"error": f"unknown source {source}"}
@@ -233,7 +233,7 @@ def batch_top(source: str, limit: int = BATCH_MAX) -> dict:
                 save()
                 continue
             try:
-                rep = analyze(t, force=False)
+                rep = analyze(t, force=False, skills=list(skill_runner.DEFAULT_FUNDAMENTAL_SKILLS))
             except AnalyzeError as e:
                 if e.code == "GEMINI_UNAVAILABLE":
                     out["stopped"] = e.code

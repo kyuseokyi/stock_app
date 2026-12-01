@@ -91,7 +91,21 @@
 ---
 
 ## 4. 검증 체크리스트
-- [ ] 백엔드(`pytest`): 기본적 분석 스킬셋(`financial_checks,k_dart,ev_and_catalysts,logic_chain`)으로 `build_prompt()` 호출 시 프롬프트 JSON에서 `sepa`, `backtest`, `position`이 빠지고 토큰이 절감되는지 테스트.
-- [ ] 백엔드(`pytest`): 기존 전체 AI Lab 테스트(SEPA·백테스트·포지션 사이징 단위 테스트 포함) 100% 통과 확인 (Zero Deletion 회귀 검증).
-- [ ] 관리자 웹(`admin_web`): `/market/ai-lab` 화면에서 SEPA·CANSLIM(RS)·VCP·셋업 백테스트·포지션 입력란이 보이지 않고, **AI 간략 요약 → 네이버 뉴스 → 기본적 분석(업종 비교·분기 실적·DART 공시)** 순으로 깔끔하게 표시되는지 확인.
-- [ ] 관리자 웹: `tsc --noEmit`, `vitest`, `vite build` 모두 통과 확인.
+- [x] 백엔드(`pytest`): 기본적 분석 스킬셋(`financial_checks,k_dart,ev_and_catalysts,logic_chain`)으로 `build_prompt()` 호출 시 프롬프트 JSON에서 `sepa`, `backtest`, `position`이 빠지고 토큰이 절감되는지 테스트.
+- [x] 백엔드(`pytest`): 기존 전체 AI Lab 테스트(SEPA·백테스트·포지션 사이징 단위 테스트 포함) 100% 통과 확인 (Zero Deletion 회귀 검증).
+- [x] 관리자 웹(`admin_web`): `/market/ai-lab` 화면에서 SEPA·CANSLIM(RS)·VCP·셋업 백테스트·포지션 입력란이 보이지 않고, **AI 간략 요약 → 네이버 뉴스 → 기본적 분석(업종 비교·분기 실적·DART 공시)** 순으로 깔끔하게 표시되는지 확인.
+- [x] 관리자 웹: `tsc --noEmit`, `vitest`, `vite build` 모두 통과 확인.
+
+## 5. 구현 메모 (2026-12-01)
+- **모드 판단**: `skills` 를 골랐고 그중 `sepa_strategy`·`setup_backtest`·`exposure_sizing` 이 하나도 없으면 기본적 분석 모드(`skill_runner.is_fundamental`).
+  `skills` 를 빼고 부르면(=전부) 프롬프트·저장값 모두 예전과 같다(API 계약 유지, 테스트로 확인).
+- **프롬프트에서 빼는 정량 블록**: `sepa`·`backtest`·`market_breadth`·`stop`·`position`·`position_error`·`split_cut`·`liquidity.rs`.
+  손절(`stop`)도 기술적 값이라 뺐고, 그에 맞춰 시스템 지시 3번(목표가 근거)을 "종가·업종 비교·실적 추세"로 바꿨다.
+  `logic_chain`·`ev_and_catalysts` 루브릭(SKILL.md)은 sepa·stop 을 언급하지만 파일은 그대로 두고 "입력에 없는 팩트는 건너뜀" 규칙을 붙였다.
+  테스트 예시 기준 프롬프트 길이가 전체의 80% 미만.
+- **저장**: 기본적 분석 모드면 `sepa_comment`·`exposure_comment` 는 AI 가 무엇을 써도 빈 문자열로 저장. `quant_facts`(정량 전체)는 그대로 저장(나중 기술적 화면 재사용).
+- **일괄 분석**(급등·주도주 Top)도 기본적 분석 스킬셋을 쓴다 — 명세 밖이지만 화면 기본값과 맞추고 토큰을 줄이기 위해.
+- **화면**: 자본·리스크는 기본값(1,000만 원·1%)으로 고정해 미리 보기를 부른다(서버 포지션 계산은 계속 돈다). 스킬 카탈로그는 설치 확인용으로만 받고,
+  받지 못하면 기본 4종 상수를 그대로 보낸다(전체 스킬로 새지 않게). `QuantCard mode="full"`·`ReportCard mode="full"`·`SepaTable`·`BacktestTable`·`Exposure` export 로 보존.
+- **이미 저장된 리포트**: 같은 기준일 저장분은 그대로 재사용되므로 예전 리포트의 3줄 요약에는 SEPA 표현이 남아 있을 수 있다 — '다시 분석'을 누르면 새 방식으로 바뀐다.
+

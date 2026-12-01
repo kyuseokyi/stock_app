@@ -157,6 +157,18 @@ export function parseRisk(raw: string): number | null {
 export const TICKER_RE = /^[0-9A-Za-z]{6}$/
 
 /** 스킬 선택 → 서버 파라미터. 전부 골랐으면 undefined(=전체), 하나도 안 골랐으면 null(분석 불가) */
+/** 기본적 분석 기본 스킬셋 — 백엔드 skill_runner.DEFAULT_FUNDAMENTAL_SKILLS 와 같아야 한다.
+ *  SEPA·셋업 백테스트·포지션(sepa_strategy·setup_backtest·exposure_sizing)은 추후 기술적 전략 화면으로 분리. */
+export const FUNDAMENTAL_SKILLS = ['financial_checks', 'k_dart', 'ev_and_catalysts', 'logic_chain'] as const
+
+/** 서버에 넘길 기본적 분석 스킬 — 카탈로그를 받았으면 설치된 것만, 못 받았으면 상수 그대로(전체 스킬로 새지 않게) */
+export function fundamentalSkills(catalogIds: string[] | null): string[] {
+  const base: string[] = [...FUNDAMENTAL_SKILLS]
+  if (!catalogIds || catalogIds.length === 0) return base
+  const have = base.filter((id) => catalogIds.includes(id))
+  return have.length ? have : base
+}
+
 export function skillsParam(selected: string[], all: string[]): string[] | undefined | null {
   if (selected.length === 0) return null
   if (all.length > 0 && all.every((id) => selected.includes(id))) return undefined

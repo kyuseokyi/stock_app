@@ -225,3 +225,56 @@ def test_run_failure_reasons(resp, reason):
                                    for k in ("bull", "base", "bear")})
     out = R.run(PREVIEW, None, FakeClient(resp))
     assert not out.ok and out.values is None and out.reason == reason
+
+
+# ---------------- 기본적 분석 모드(2026-12-01 간소화 명세) ----------------
+
+FUND = list(R.DEFAULT_FUNDAMENTAL_SKILLS)
+
+
+def _facts_block(prompt: str) -> dict:
+    return json.loads(prompt.split("```json\n", 1)[1].split("\n```", 1)[0])
+
+
+def test_fundamental_mode_only_when_no_technical_skill_selected():
+    assert R.is_fundamental(FUND) and R.is_fundamental(["k_dart"])
+    assert not R.is_fundamental(None)  # 전부(API 기본) = 예전 그대로
+    assert not R.is_fundamental(FUND + ["sepa_strategy"])
+    assert set(R.DEFAULT_FUNDAMENTAL_SKILLS) == {"financial_checks", "k_dart", "ev_and_catalysts", "logic_chain"}
+
+
+def test_fundamental_prompt_drops_technical_facts_and_is_shorter():
+    sys_full, full = R.build_prompt(PREVIEW, None)
+    sys_fund, fund = R.build_prompt(PREVIEW, FUND)
+    facts = _facts_block(fund)
+    for k in ("sepa", "backtest", "market_breadth", "stop", "position", "position_error", "split_cut"):
+        assert k not in facts, k
+    assert "rs" not in facts["liquidity"]
+    assert facts["peer_valuation"] and facts["earnings_trend"] and facts["dart"]["positive_count"] == 1
+    assert "20261120000111" in fund  # DART 공시 목록은 그대로
+    assert "(sepa_strategy)" not in fund and "(setup_backtest)" not in fund and "(exposure_sizing)" not in fund
+    assert len(sys_fund + fund) < 0.8 * len(sys_full + full)  # 입력 토큰 절감
+    assert "SEPA·CANSLIM·VCP" in sys_fund and "손절(stop)" not in sys_fund and "실적 추세(earnings_trend)" in sys_fund
+    assert PREVIEW["sepa"] == {"pass_count": 7, "stage": 2} and PREVIEW["liquidity"] == {"rs": 85}  # 원본 불변
+
+
+def test_full_prompt_unchanged_when_all_or_technical_selected():
+    sys_all, all_prompt = R.build_prompt(PREVIEW, None)
+    assert sys_all == R.SYSTEM_PROMPT
+    expected = {k: v for k, v in PREVIEW.items()}
+    expected["dart"] = {k: v for k, v in PREVIEW["dart"].items() if k != "items"}
+    assert _facts_block(all_prompt) == expected
+    sys_mix, mix = R.build_prompt(PREVIEW, FUND + ["sepa_strategy"])
+    assert sys_mix == R.SYSTEM_PROMPT and _facts_block(mix) == expected
+
+
+def test_fundamental_run_blanks_technical_comments_but_keeps_facts():
+    client = FakeClient(_resp())  # AI 가 sepa·exposure 해석을 써도
+    out = R.run(PREVIEW, FUND, client)
+    assert out.ok
+    assert out.values["sepa_analysis"]["comment"] == "" and out.values["exposure_and_sizing"]["comment"] == ""
+    assert out.values["k_dart_and_valuation"]["comment"] == "v"
+    assert out.values["quant_facts"] == PREVIEW  # 저장하는 정량 팩트는 그대로(나중 기술적 화면 재사용)
+    assert client.calls[0][2] == R.SYSTEM_PROMPT_FUNDAMENTAL
+    full = R.run(PREVIEW, None, FakeClient(_resp()))
+    assert full.values["sepa_analysis"]["comment"] == "s" and full.values["exposure_and_sizing"]["comment"] == "x"
