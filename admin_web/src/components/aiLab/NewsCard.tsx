@@ -1,3 +1,4 @@
+// 동결(2026-12-01): 이 화면은 market_web 으로 옮겨졌다. 수정은 market_web 에서 한다. 상용 안정화 후 삭제 예정.
 import NaverNewsList from '../dailySurge/NaverNewsList'
 
 // 네이버 뉴스 — AI 리포트와 완전히 분리된 칸. 급등락 화면의 뉴스 바로 보기 API 를 그대로 쓴다(서버 5분 캐시, 저장 안 함).

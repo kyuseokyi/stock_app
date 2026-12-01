@@ -1,3 +1,4 @@
+// 동결(2026-12-01): 이 화면은 market_web 으로 옮겨졌다. 수정은 market_web 에서 한다. 상용 안정화 후 삭제 예정.
 // web_client/src/lib/format.ts 복사본 — 원본과 같이 고칠 것 (주도주 화면이 쓰는 formatPct·formatPrice·kstDateString + 조건검색 formatWon·formatAmount·pnlClass)
 // 표시용 순수 포맷 함수(퍼센트·가격·KST 날짜).
 

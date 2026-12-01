@@ -1,3 +1,4 @@
+// 동결(2026-12-01): 이 화면은 market_web 으로 옮겨졌다. 수정은 market_web 에서 한다. 상용 안정화 후 삭제 예정.
 import { queryOptions, skipToken } from '@tanstack/react-query'
 import {
   getNews, getStockDetail, getThemeDetail, listDates, listGroups, listStocks, type ListParams,

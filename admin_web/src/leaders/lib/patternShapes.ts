@@ -1,3 +1,4 @@
+// 동결(2026-12-01): 이 화면은 market_web 으로 옮겨졌다. 수정은 market_web 에서 한다. 상용 안정화 후 삭제 예정.
 // 관리자 전용(웹 원본 없음) — 차트 패턴을 패턴 모양 그대로 캔들 위에 그린다(캔버스 프리미티브).
 // 꼭짓점은 패턴 엔진(backend/apps/collector/patterns/kinds/*.py) points 의 role 을 따른다:
 //   컵             rim → base → end                    → U자(가파른 옆면·둥근 바닥)

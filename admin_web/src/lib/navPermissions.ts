@@ -28,8 +28,23 @@ export const NAV_PERMS: Record<string, AdminPermissionKey[]> = {
   '/app/ads': ['AD_MANAGE'],
 }
 
-/** 로그인 직후·없는 주소 → 이 관리자가 열 수 있는 첫 메뉴(표 순서). 하나도 없으면 비밀번호 변경 */
+// market_web 으로 옮긴 화면(2026-12-01) — 사이드바·첫 화면에서만 뺀다. 라우트·NAV_PERMS 는 롤백용으로 남긴다
+export const MOVED_TO_MARKET_WEB = new Set<string>([
+  '/market/daily-surge',
+  '/market/ai-lab',
+  '/market/themes',
+  '/market/status',
+  '/market/verify',
+  '/market/leaders',
+  '/market/ma-screener',
+  '/market/finder',
+  '/market/patterns',
+])
+
+/** 로그인 직후·없는 주소 → 이 관리자가 열 수 있는 첫 메뉴(표 순서, 옮긴 화면 제외). 하나도 없으면 비밀번호 변경 */
 export function firstAllowedPath(user: UserOut | null): string {
-  const hit = Object.entries(NAV_PERMS).find(([, perms]) => hasPermission(user, ...perms))
+  const hit = Object.entries(NAV_PERMS).find(
+    ([path, perms]) => !MOVED_TO_MARKET_WEB.has(path) && hasPermission(user, ...perms),
+  )
   return hit ? hit[0] : '/account/password'
 }

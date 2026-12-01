@@ -2,6 +2,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { useEffect } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useShallow } from 'zustand/react/shallow'
+import { MARKET_WEB_URL } from '../config'
 import { hasPermission } from '../lib/permissions'
 import { NAV_PERMS } from '../lib/navPermissions'
 import { useMeStore } from '../store/me'
@@ -43,19 +44,9 @@ const NAV_GROUPS: NavGroup[] = [
   },
   {
     title: '시장 데이터',
-    items: [
-      { to: '/market/daily-surge', label: '급등락·테마 분석', icon: '🔥' },
-      { to: '/market/ai-lab', label: 'AI 종목 심층 분석', icon: '🧠' },
-      { to: '/market/themes', label: '테마 보정', icon: '🏷️' },
-      { to: '/market/status', label: '데이터 현황', icon: '🩺' },
-      { to: '/market/verify', label: '데이터 검증', icon: '🔍' },
-      { to: '/market/leaders', label: '주도주', icon: '🏆' },
-      { to: '/market/ma-screener', label: '5·20 정배열 스크리너', icon: '📈' },
-      // 조건검색·차트 패턴 — 사용자 화면 노출 스위치(스크리너 탭)와 무관하게 관리자에게는 항상 보인다
-      { to: '/market/finder', label: '조건검색', icon: '🔎' },
-      { to: '/market/patterns', label: '차트 패턴', icon: '📐' },
-      { to: '/market/screener', label: '스크리너 탭 설정', icon: '🗂️' },
-    ],
+    // 급등락·AI 분석·스크리너 등 9개는 market_web 으로 옮겼다(2026-12-01) — 아래 '시장 분석 웹 ↗' 링크로 연다.
+    // admin_web 의 해당 라우트·화면 코드는 롤백용으로 남아 있다(주소 직접 입력 시 열림)
+    items: [{ to: '/market/screener', label: '스크리너 탭 설정', icon: '🗂️' }],
   },
   {
     title: '알림',
@@ -127,6 +118,21 @@ function SidebarContent({ isSuper }: { isSuper: boolean }) {
           </div>
         </div>
       ))}
+      {MARKET_WEB_URL && hasPermission(user, 'SCREENER_VIEW', 'DATA_PIPELINE') && (
+        <div>
+          <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wide text-slate-400">시장 분석</p>
+          <a
+            href={MARKET_WEB_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={linkClass({ isActive: false })}
+            onClick={closeSidebar}
+          >
+            <span>📊</span>
+            시장 분석 웹 ↗
+          </a>
+        </div>
+      )}
     </nav>
   )
 }

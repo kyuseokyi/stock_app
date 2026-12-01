@@ -1,3 +1,4 @@
+// 동결(2026-12-01): 이 화면은 market_web 으로 옮겨졌다. 수정은 market_web 에서 한다. 상용 안정화 후 삭제 예정.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createTheme, getThemeMetrics, getThemeSource, listThemes } from '../api/marketAdmin'
 import ThemeDetail, { THEME_SAVED_MESSAGE } from '../components/market/ThemeDetail'
