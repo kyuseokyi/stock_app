@@ -241,6 +241,12 @@
 - [x] Phase 3 (관리자 웹 `admin_web` 전체 스크리너 상시 노출) — `feature/app-identity-nav` 구현 완료(2026-11-18, 배포·머지 전): 사용자 화면 스위치와 무관하게 관리자 웹 `시장 데이터` 사이드바에 `조건검색(/market/finder)` 및 `차트 패턴(/market/patterns)` 화면을 추가해 4대 스크리너(`주도주 · 5·20 정배열 · 조건검색 · 차트 패턴`) 전부 상시 노출
 
 
+### 관리자 시장 데이터 독립 웹(`market_web`) 분리 (Cloudflare 별도 서브도메인 + `market` 동시 세션)
+> 상세 설계 및 플랜: [`docs/market_web_separation_spec_and_plan.md`](market_web_separation_spec_and_plan.md)
+- [ ] Step 1 (백엔드 — 동시 세션 & CORS): `user_sessions` 체크 제약에 `'market'` 플랫폼 추가(Alembic 마이그레이션), `POST /api/v1/auth/login` 선택 `platform: Literal["admin", "market"]`(기본 `"admin"` 하위 호환), `backend/shared/cors.py`에 `market.haezean.com`·로컬 5174/3002 추가
+- [ ] Step 2 (신규 독립 앱 `market_web/`): 모노레포 루트에 `market_web/` 신설(Vite + Tailwind v4 + shadcn/ui + Zustand + TanStack Query + Vitest), `시장 데이터` 10개 중 분석·데이터 9개 이관(2그룹: 종목 분석 6개 · 데이터 운영 3개), `platform="market"` 로그인 및 `/market/*` → `/*` 리다이렉트
+- [ ] Step 3 (`admin_web` 정리 & 인프라 배포): `admin_web` 사이드바에서 분리된 9개 숨김(Zero Deletion — `스크리너 탭 설정` `/market/screener` 유지 + `시장 분석 웹 ↗` 링크), `docker-compose.prod.yml`·`deploy/swarm/*`·`deploy-web.yml`·`deploy-prod.yml`(호스트 포트 `3002`) 연동 및 Cloudflare `market.*` 터널 연결
+
 ### 프론트엔드 전체 아키텍처 & 디자인 시스템 현대화 (Tailwind CSS v4 + shadcn/ui + Zustand + TanStack Query + TanStack Virtual / FlashList)
 > 상세 설계 및 로드맵: [`docs/frontend_modernization_tailwind4_shadcn_tanstack_spec.md`](frontend_modernization_tailwind4_shadcn_tanstack_spec.md)
 - [ ] Phase 1 (스타일링 & 컴포넌트 — `web_client` & `admin_web`): Tailwind CSS v4(`@theme` CSS 변수 기반 파스텔 C안 + `shadcn/ui` 시맨틱 토큰 통합) 및 Radix 기반 `shadcn/ui` 컴포넌트(`Dialog`, `Sheet`, `Tabs`, `Select`, `Table`, `Switch`, `Command`) 구축 (기존 클래스명·컴포넌트 Props 100% 하위 호환)
@@ -302,6 +308,7 @@
 ---
 
 ## 참고 문서
+- **관리자 시장 데이터 독립 웹(`market_web`) 분리 설계 및 구현 플랜: `docs/market_web_separation_spec_and_plan.md`**
 - **AI 종목 분석 화면 간소화(기본적 분석·뉴스 중심 & SEPA/CANSLIM/VCP 분리) 명세: `docs/ai_lab_fundamental_simplification_spec.md`**
 - **프론트엔드 전체 아키텍처 & 디자인 시스템 현대화(Tailwind v4 + shadcn/ui + TanStack) 명세: `docs/frontend_modernization_tailwind4_shadcn_tanstack_spec.md`**
 - **관리자 전용 AI 종목 심층 분석기(오픈소스 금융 스킬 + Gemini) 명세: `docs/admin_gemini_finance_skills_spec_and_plan.md`**
