@@ -1,3 +1,4 @@
+// 동결(2026-12-01): 이 화면은 market_web 으로 옮겨졌다. 수정은 market_web 에서 한다. 상용 안정화 후 삭제 예정.
 // web_client/src/components/screener/StockDailyChart.tsx 복사본 — 원본과 같이 고칠 것 (관리자 추가: shapes = 패턴 모양 — lib/patternShapes 프리미티브, focusFrom = 첫 화면 시작일, showMa5Ma20 = 5·20일선)
 import { useEffect, useRef, useState } from 'react'
 import { CrosshairMode, LineStyle, createChart, type IPriceLine, type ISeriesApi } from 'lightweight-charts'

@@ -1,3 +1,4 @@
+// 동결(2026-12-01): 이 화면은 market_web 으로 옮겨졌다. 수정은 market_web 에서 한다. 상용 안정화 후 삭제 예정.
 import { stockAdminClient as http } from './client'
 
 // 급등락·테마 분석 관리자 REST(관리자 JWT) — backend/apps/stock_api/routers/daily_surge_admin.py

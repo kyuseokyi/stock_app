@@ -1,3 +1,4 @@
+// 동결(2026-12-01): 이 화면은 market_web 으로 옮겨졌다. 수정은 market_web 에서 한다. 상용 안정화 후 삭제 예정.
 // web_client/src/components/patterns/PatternDetail.tsx 이식 — 원본과 같이 고칠 것
 // (변경: 차트에 패턴 도형(컵 = U자·베이스 = 사각형) 오버레이 + 지난 베이스까지 보이게 엔진 조회 범위로 일봉 조회 — CanslimDetail 과 같은 방식,
 //  종목 링크 → 관리자 데이터 검증 /market/verify?ticker=)

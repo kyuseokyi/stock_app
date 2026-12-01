@@ -1,3 +1,4 @@
+// 동결(2026-12-01): 이 화면은 market_web 으로 옮겨졌다. 수정은 market_web 에서 한다. 상용 안정화 후 삭제 예정.
 import { gql } from '../leaders/api/screener'
 
 // 관리자 '5·20 정배열 스크리너' — 공용 GraphQL screenerScreen(공개, 로그인 불필요)을 부른다.

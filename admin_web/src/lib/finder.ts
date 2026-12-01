@@ -1,3 +1,4 @@
+// 동결(2026-12-01): 이 화면은 market_web 으로 옮겨졌다. 수정은 market_web 에서 한다. 상용 안정화 후 삭제 예정.
 // web_client/src/lib/finder.ts 복사본 — 원본과 같이 고칠 것 (변경 없음, 관리자 조건검색 /market/finder 용)
 // 조건검색 화면용 순수 함수 — 프리셋·정렬 상수, 기본 필터, 입력 변환, 적용 수, 같은 조건 비교, 배지 글자.
 // 모바일 mobile/src/features/finder/finder.ts 와 같은 규칙이다(모바일 jest 가 고정 — 바꾸면 둘 다 바꿀 것).

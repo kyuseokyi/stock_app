@@ -39,3 +39,8 @@ export const STOCK_API_URL = readEnv('VITE_STOCK_API_URL')
 //   운영에 trading_game 이 배포되기 전까지 vite.config.js REQUIRED 에 넣지 않는다.
 export const GAME_API_URL: string | undefined =
   import.meta.env.VITE_GAME_API_URL || (import.meta.env.DEV ? 'http://localhost:8003' : undefined)
+
+// 시장 데이터 웹(market_web) 주소 — 선택. 사이드바 '시장 분석 웹 ↗' 링크용.
+//   dev(vite serve): 미설정 시 localhost:5174 / 배포 빌드: 미설정이면 링크를 숨긴다(빌드는 깨지 않음)
+export const MARKET_WEB_URL: string | undefined =
+  import.meta.env.VITE_MARKET_WEB_URL || (import.meta.env.DEV ? 'http://localhost:5174' : undefined)

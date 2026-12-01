@@ -1,3 +1,4 @@
+// 동결(2026-12-01): 이 화면은 market_web 으로 옮겨졌다. 수정은 market_web 에서 한다. 상용 안정화 후 삭제 예정.
 // web_client/src/api/patterns.ts 복사본 — 원본과 같이 고칠 것 (주도주 '오늘 볼 10개' getPatternsNearPivot + 상세 차트 패턴 getPatternBases + 관리자 차트 패턴 화면 getPatternScreen·getPatternDataset)
 import { gql } from './screener'
 import { PATTERN_PAGE } from '../lib/patterns'

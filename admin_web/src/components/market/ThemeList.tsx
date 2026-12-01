@@ -1,3 +1,4 @@
+// 동결(2026-12-01): 이 화면은 market_web 으로 옮겨졌다. 수정은 market_web 에서 한다. 상용 안정화 후 삭제 예정.
 import { formatAmount, formatPct, pctClass } from '../../lib/marketFormat'
 import type { AdminTheme, ThemeMetric } from '../../types/marketAdmin'
 import VirtualList from '../ui/virtual-list'

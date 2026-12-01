@@ -1,3 +1,4 @@
+// 동결(2026-12-01): 이 화면은 market_web 으로 옮겨졌다. 수정은 market_web 에서 한다. 상용 안정화 후 삭제 예정.
 // web_client/src/components/screener/CanslimDetail.tsx 복사본 — 원본과 같이 고칠 것 (변경: 종목 링크 → /market/verify, 차트에 차트 패턴 — 웹 StockDetailPage 의 피벗·매수/손절 선·꼭짓점 + 관리자 추가 패턴 모양 선)
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
