@@ -170,6 +170,11 @@ export function MarketSection({ onMore, onOpenGroup, onHeader, access }: Props) 
           {otherIndices.map((ix) => <IndexCard key={ix.code} index={ix} />)}
         </Group>
       ) : null}
+      {g.krMacro.length > 0 ? (
+        <Group title="국내 경제지표">
+          {g.krMacro.map((m) => <MacroCard key={m.seriesId} macro={m} />)}
+        </Group>
+      ) : null}
       {g.otherMacro.length > 0 ? (
         <Group title="미국 경제지표">
           {g.otherMacro.map((m) => <MacroCard key={m.seriesId} macro={m} />)}

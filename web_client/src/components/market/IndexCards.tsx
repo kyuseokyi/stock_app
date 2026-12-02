@@ -64,11 +64,11 @@ export function IndexCards({ indices, gridClass = 'grid-cols-2 sm:grid-cols-3 lg
 const fmtMacro = (m: MacroValue, v: number) =>
   m.unit === '천 명' ? `${Math.round(v).toLocaleString('ko-KR')}천 명` : `${v.toFixed(2)}${m.unit}`
 
-export function MacroCards({ macro }: { macro: MacroValue[] }) {
-  if (!macro.length) return null // FRED 키가 없으면 데이터가 없다 — 카드를 숨긴다
+export function MacroCards({ macro, title = '미국 경제지표' }: { macro: MacroValue[]; title?: string }) {
+  if (!macro.length) return null // FRED·ECOS 키가 없으면 데이터가 없다 — 카드를 숨긴다
   return (
     <div>
-      <h2 className="mb-2 text-sm font-bold text-ink">미국 경제지표</h2>
+      <h2 className="mb-2 text-sm font-bold text-ink">{title}</h2>
       <div className={`grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5 ${ODD_LAST_FULL}`}>
         {macro.map((m) => {
           const diff = m.prev == null ? null : m.value - m.prev

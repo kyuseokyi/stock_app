@@ -117,6 +117,8 @@ export const hasFlowData = (f: InvestorFlow): boolean =>
 const HEADLINE_CODES = ['KR:0001', 'KR:1001', 'US:COMP', 'US:SPX', 'US:SOX']
 const FLOW_CODES = ['FX:USDKRW', 'US:VIX']
 const RATE_SERIES = ['DGS10', 'DGS2']
+/** 국내 경제지표(한국은행 ECOS) 순서 — 원/달러(ECOS:USDKRW)는 홈 전용이라 넣지 않는다(모바일 overview-groups 와 같은 목록) */
+export const KR_MACRO_SERIES = ['ECOS:BASE_RATE', 'ECOS:KTB3Y', 'ECOS:KTB10Y', 'ECOS:CPI', 'ECOS:UNEMP', 'ECOS:CURRENT_ACCOUNT']
 
 /** 개요 데이터 나누기 — 처음 보는 코드도 버리지 않고 '그 밖의 지수'나 '돈의 흐름' 끝에 붙인다 */
 export function splitOverview(indices: MarketIndex[], macro: MacroValue[]) {
@@ -129,6 +131,7 @@ export function splitOverview(indices: MarketIndex[], macro: MacroValue[]) {
     rates: RATE_SERIES.flatMap((s) => macro.filter((m) => m.seriesId === s)),
     // 한국은행 ECOS 원/달러(ECOS:USDKRW)는 홈 '오늘 시장 참고' 전용 — '미국 경제지표' 칸에 섞지 않는다(시장 탭은 그대로)
     otherMacro: macro.filter((m) => !RATE_SERIES.includes(m.seriesId) && !m.seriesId.startsWith('ECOS:')),
+    krMacro: KR_MACRO_SERIES.flatMap((s) => macro.filter((m) => m.seriesId === s)),
   }
 }
 

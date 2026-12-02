@@ -279,6 +279,7 @@ export default function OverviewTab() {
               ) : null}
             />
           )}
+          <MacroCards macro={split.krMacro} title="국내 경제지표" />
           <MacroCards macro={split.otherMacro} />
         </>
       )}
