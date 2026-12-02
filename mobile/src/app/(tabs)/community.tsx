@@ -34,13 +34,11 @@ export default function CommunityScreen() {
   }, [loadBoards]);
 
   const filter = resolveBoardFilter(selected, boards, boardsLoaded);
-  // 고른 게시판이 숨겨져 '전체'로 돌아가면 쪽 번호도 처음으로
-  useEffect(() => {
-    if (filter !== selected) {
-      setSelected(filter);
-      setPage(1);
-    }
-  }, [filter, selected]);
+  // 고른 게시판이 숨겨져 '전체'로 돌아가면 쪽 번호도 처음으로 — 렌더 중 조정(resolveBoardFilter 는 멱등이라 한 번에 멈춘다)
+  if (filter !== selected) {
+    setSelected(filter);
+    setPage(1);
+  }
 
   const { data, total, loading, error, reload, refresh } = useBlogList({
     boardId: filter,

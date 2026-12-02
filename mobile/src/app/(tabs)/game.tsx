@@ -219,10 +219,12 @@ function GameScreen() {
     else resetPrivate();
   }, [ready, loggedIn, loadPrivate, resetPrivate]);
 
-  // 로그아웃 시 로그인 전용 시트 닫기(랭킹·규칙은 공개라 유지)
-  useEffect(() => {
+  // 로그아웃 시 로그인 전용 시트 닫기(랭킹·규칙은 공개라 유지) — 로그인 상태가 바뀐 렌더에서 바로 조정
+  const [prevLoggedIn, setPrevLoggedIn] = useState(loggedIn);
+  if (prevLoggedIn !== loggedIn) {
+    setPrevLoggedIn(loggedIn);
     if (!loggedIn) setActiveModal((m) => (m === 'ranking' || m === 'rules' ? m : null));
-  }, [loggedIn]);
+  }
 
   // 보유 중 실시간 ROI 로 순위가 움직이므로 주기적으로 갱신(탭이 포커스일 때만 — WS 는 유지)
   useEffect(() => {

@@ -114,10 +114,13 @@ export default function BlogDetailScreen() {
     loadBoards();
   }, [loadBoards]);
 
-  // 게시글이 바뀌면(다른 글로 재진입) 자동 높이를 초기값으로 되돌린다.
-  useEffect(() => {
+  // 게시글이 바뀌면(다른 글로 재진입) 자동 높이를 초기값으로 되돌린다 — 렌더 중 이전 글 번호와 비교해 조정
+  const postId = post?.id;
+  const [prevPostId, setPrevPostId] = useState(postId);
+  if (prevPostId !== postId) {
+    setPrevPostId(postId);
     setWebviewHeight(MIN_WEBVIEW_HEIGHT);
-  }, [post?.id]);
+  }
 
   if (loading) {
     return (
