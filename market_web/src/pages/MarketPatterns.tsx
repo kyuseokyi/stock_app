@@ -31,7 +31,7 @@ const emptyMore = (key: string): MoreState => ({ key, items: [], loading: false,
 // 관리자 '차트 패턴' — web_client pages/screener/PatternsTab.tsx 이식(원본과 같이 고칠 것).
 // 리포트·패턴·시장·정렬 칩 + 목록(50개씩 더 보기). 넓은 화면은 오른쪽 상세, 좁은 화면은 행 펼침.
 // 다른 점: 사용자 화면 노출 스위치(STOCK_FINDER·PATTERNS)와 무관하게 항상 보이고, 상단에 패턴 데이터 갱신 현황 카드,
-// 상세 차트에 패턴 도형(현재·지난 베이스) 오버레이, 종목 링크는 /market/verify?ticker=, 오른쪽 상세는 lg:top-20.
+// 상세 차트에 패턴 도형(현재·지난 베이스) 오버레이, 종목 링크는 /verify?ticker=, 오른쪽 상세는 lg:top-20.
 export default function MarketPatterns() {
   const wide = useMediaQuery('(min-width: 1024px)')
   const [query, setQuery] = useState<PatternQuery>(INITIAL_QUERY)

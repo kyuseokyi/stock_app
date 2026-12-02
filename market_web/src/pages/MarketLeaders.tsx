@@ -22,7 +22,7 @@ import TodayPicks from '../leaders/components/screener/TodayPicks'
 import Button from '../leaders/components/ui/Button'
 
 // 관리자 '주도주' — 웹(web_client/src/pages/ScreenerPage.tsx)과 같은 화면 + 맨 위 CANSLIM 계산 상태 카드.
-// 화면 조각은 src/leaders/ 복사본(웹 원본과 같이 고칠 것). 종목 링크는 관리자 '데이터 검증'(/market/verify?ticker=)으로 간다.
+// 화면 조각은 src/leaders/ 복사본(웹 원본과 같이 고칠 것). 종목 링크는 관리자 '데이터 검증'(/verify?ticker=)으로 간다.
 export default function MarketLeaders() {
   const wide = useMediaQuery('(min-width: 1024px)')
   const [params, setParams] = useSearchParams()
