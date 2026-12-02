@@ -54,7 +54,7 @@ export default function DetailPanel({ date, selection, onChanged }: {
     onChanged()
   }
 
-  if (state === 'idle') return <p className="text-sm text-ink-muted">왼쪽에서 테마나 종목을 고르세요.</p>
+  if (state === 'idle') return <p className="text-sm text-ink-muted">왼쪽에서 종목을 고르세요.</p>
   if (state === 'loading') return <p className="text-sm text-ink-muted">불러오는 중…</p>
   if (state === 'failed') return <p className="text-sm text-danger">상세를 불러오지 못했습니다.</p>
 

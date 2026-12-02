@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// 관리자 급등락·테마 분석 — 날짜·목록 로딩·성공·빈·오류, 보기 전환, 쪽 넘김, 새로 고침, 상세(메모 저장·지우기 뒤 재조회), 수동 집계.
+// 관리자 급등락·거래대금 분석 — 날짜·목록 로딩·성공·빈·오류, 보기 전환, 쪽 넘김, 새로 고침, 상세(메모 저장·지우기 뒤 재조회), 수동 집계.
 // 데이터 조회 방식을 바꿔도 이 테스트는 그대로 통과해야 한다(쪽 넘김 중 '불러오는 중…' 여부는 단언하지 않는다 — 설계상 의도한 변화).
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
@@ -51,10 +51,17 @@ const stock = (ticker: string, name: string): Api.SurgeStock => ({
   value_rank: null, primary_theme_id: null, primary_theme_name: null, is_theme_leader: false, dart_items: [], dart_keywords: [],
   themes: [], sector_name: null,
 })
-const stocksPage = (rows: Api.SurgeStock[]): Api.ListResult => ({
-  date: D1.date, theme_source: 'kiwoom', items: rows, total: rows.length, page: 1, page_size: 30, pages: 1,
+const stocksPage = (rows: Api.SurgeStock[], page = 1, pages = 1): Api.ListResult => ({
+  date: D1.date, theme_source: 'kiwoom', items: rows, total: rows.length, page, page_size: 30, pages,
 })
 const themeDetail = (note: string | null): Api.ThemeDetail => ({ group: group(1, '반도체'), note, board: [] })
+const stockDetail = (note: string | null): Api.StockDetail => ({
+  stock: stock('005930', '삼성전자'), notes: { stock: note, theme: null }, group: null, board: [],
+})
+// 종목 이름은 좁은 화면 카드 목록과 표에 함께 그려지므로 표 안에서 찾는다
+const inTable = async (text: string | RegExp) => within(await screen.findByRole('table')).findByText(text)
+const openStock = async (name: RegExp) =>
+  fireEvent.click(within(await screen.findByRole('table')).getByRole('button', { name }))
 
 beforeEach(() => {
   Object.values(api).forEach((f) => f.mockReset())
@@ -64,20 +71,32 @@ beforeEach(() => {
 })
 
 describe('MarketDailySurge', () => {
-  it('날짜를 받고 첫 날짜의 테마 묶음을 보여 준다', async () => {
+  it('날짜를 받고 첫 날짜의 거래대금 상위를 보여 준다', async () => {
     api.listDates.mockResolvedValue([D1, D0])
-    api.listGroups.mockResolvedValue(groupsPage(['반도체', '2차전지']))
+    api.listStocks.mockResolvedValue(stocksPage([stock('005930', '삼성전자')]))
     renderWithClient(<MarketDailySurge />)
-    expect(await screen.findByText('반도체')).toBeTruthy()
-    expect(screen.getByText('2차전지')).toBeTruthy()
-    expect(api.listGroups).toHaveBeenLastCalledWith('2026-11-26', 1, 20)
+    expect(await inTable(/삼성전자/)).toBeTruthy()
+    expect(api.listStocks).toHaveBeenLastCalledWith({
+      date: '2026-11-26', mode: 'value', band: 'all', dart_only: false, sort: 'trading_value', order: 'desc', page: 1, page_size: 30,
+    })
+    expect(api.listGroups).not.toHaveBeenCalled()
     expect((screen.getByLabelText('거래일') as HTMLSelectElement).value).toBe('2026-11-26')
     expect(screen.getByText(/테마 출처:/).textContent).not.toContain('-')
   })
 
+  it('탭은 3개뿐이고 기본은 거래대금 상위', async () => {
+    api.listDates.mockResolvedValue([D1])
+    api.listStocks.mockResolvedValue(stocksPage([stock('005930', '삼성전자')]))
+    renderWithClient(<MarketDailySurge />)
+    await screen.findByRole('table')
+    expect(screen.getAllByRole('tab').map((t) => t.textContent?.replace(/\d+$/, '').trim()))
+      .toEqual(['거래대금 상위', '급등주 +10~+30%', '급락주 -10~-30%'])
+    expect(screen.getByRole('tab', { name: /거래대금 상위/ }).getAttribute('aria-selected')).toBe('true')
+  })
+
   it('목록을 불러오는 동안 안내', async () => {
     api.listDates.mockResolvedValue([D1])
-    api.listGroups.mockReturnValue(deferred<Api.GroupPage>().promise)
+    api.listStocks.mockReturnValue(deferred<Api.ListResult>().promise)
     renderWithClient(<MarketDailySurge />)
     expect(await screen.findByText('불러오는 중…')).toBeTruthy()
   })
@@ -86,7 +105,7 @@ describe('MarketDailySurge', () => {
     api.listDates.mockResolvedValue([])
     renderWithClient(<MarketDailySurge />)
     expect(await screen.findByText(/아직 집계된 날짜가 없습니다/)).toBeTruthy()
-    expect(api.listGroups).not.toHaveBeenCalled()
+    expect(api.listStocks).not.toHaveBeenCalled()
   })
 
   it('날짜를 못 받으면 오류 안내', async () => {
@@ -97,79 +116,112 @@ describe('MarketDailySurge', () => {
 
   it('목록을 못 받으면 오류 안내', async () => {
     api.listDates.mockResolvedValue([D1])
-    api.listGroups.mockRejectedValue(new Error('x'))
+    api.listStocks.mockRejectedValue(new Error('x'))
     renderWithClient(<MarketDailySurge />)
     expect(await screen.findByText('자료를 불러오지 못했습니다.')).toBeTruthy()
   })
 
   it('보기를 급등주로 바꾸면 종목 표', async () => {
     api.listDates.mockResolvedValue([D1])
-    api.listGroups.mockResolvedValue(groupsPage(['반도체']))
     api.listStocks.mockResolvedValue(stocksPage([stock('005930', '삼성전자')]))
     renderWithClient(<MarketDailySurge />)
-    await screen.findByText('반도체')
+    await screen.findByRole('table')
     fireEvent.click(screen.getByRole('tab', { name: /급등주/ }))
-    expect(within(await screen.findByRole('table')).getByText(/삼성전자/)).toBeTruthy()
-    expect(api.listStocks).toHaveBeenLastCalledWith({
-      date: '2026-11-26', mode: 'surge', band: 'all', dart_only: false, sort: undefined, page: 1, page_size: 30,
-    })
+    expect(await inTable(/삼성전자/)).toBeTruthy()
+    await waitFor(() => expect(api.listStocks).toHaveBeenLastCalledWith({
+      date: '2026-11-26', mode: 'surge', band: 'all', dart_only: false, sort: 'change_rate', order: 'desc', page: 1, page_size: 30,
+    }))
   })
 
   it('다음 쪽을 누르면 2쪽을 불러온다', async () => {
     api.listDates.mockResolvedValue([D1])
-    api.listGroups.mockImplementation(async (_d, p) => (p === 2 ? groupsPage(['2쪽 테마'], 2, 2) : groupsPage(['1쪽 테마'], 1, 2)))
+    api.listStocks.mockImplementation(async (p) => (p.page === 2
+      ? stocksPage([stock('000660', '2쪽 종목')], 2, 2) : stocksPage([stock('005930', '1쪽 종목')], 1, 2)))
     renderWithClient(<MarketDailySurge />)
-    await screen.findByText('1쪽 테마')
+    await inTable(/1쪽 종목/)
     window.scrollTo = vi.fn() as unknown as typeof window.scrollTo
     fireEvent.click(screen.getByRole('button', { name: '다음 쪽' }))
-    expect(await screen.findByText('2쪽 테마')).toBeTruthy()
-    expect(api.listGroups).toHaveBeenLastCalledWith('2026-11-26', 2, 20)
+    expect(await inTable(/2쪽 종목/)).toBeTruthy()
+    expect(api.listStocks).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2, page_size: 30 }))
     expect(screen.getByText('2 / 2')).toBeTruthy()
+  })
+
+  it('머리글 정렬 — 다른 열은 기본 방향, 같은 열은 반전, 1쪽으로, 탭 전환 시 기본 정렬', async () => {
+    api.listDates.mockResolvedValue([D1])
+    api.listStocks.mockImplementation(async (p) => ({ ...stocksPage([stock('005930', '삼성전자')]), page: p.page ?? 1, pages: 3 }))
+    renderWithClient(<MarketDailySurge />)
+    const table = await screen.findByRole('table')
+    window.scrollTo = vi.fn() as unknown as typeof window.scrollTo
+    fireEvent.click(screen.getByRole('button', { name: '다음 쪽' }))
+    await waitFor(() => expect(api.listStocks).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 })))
+    fireEvent.click(within(table).getByRole('button', { name: '종목명 정렬' }))
+    await waitFor(() => expect(api.listStocks).toHaveBeenLastCalledWith(
+      expect.objectContaining({ mode: 'value', sort: 'name', order: 'asc', page: 1 })))
+    fireEvent.click(within(await screen.findByRole('table')).getByRole('button', { name: '종목명 정렬' }))
+    await waitFor(() => expect(api.listStocks).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sort: 'name', order: 'desc', page: 1 })))
+    fireEvent.click(screen.getByRole('tab', { name: /급락주/ }))
+    await waitFor(() => expect(api.listStocks).toHaveBeenLastCalledWith(
+      expect.objectContaining({ mode: 'plunge', sort: 'change_rate', order: 'asc', page: 1 })))
+  })
+
+  it('모바일 정렬 — 기준 선택과 방향 버튼이 같은 정렬 상태를 바꾼다', async () => {
+    api.listDates.mockResolvedValue([D1])
+    api.listStocks.mockResolvedValue(stocksPage([stock('005930', '삼성전자')]))
+    renderWithClient(<MarketDailySurge />)
+    await screen.findByRole('table')
+    fireEvent.change(screen.getByLabelText('정렬 기준'), { target: { value: 'volume' } })
+    await waitFor(() => expect(api.listStocks).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sort: 'volume', order: 'desc' })))
+    fireEvent.click(screen.getByRole('button', { name: '오름차순으로' }))
+    await waitFor(() => expect(api.listStocks).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sort: 'volume', order: 'asc' })))
   })
 
   it('새로 고침은 날짜와 목록을 다시 받는다', async () => {
     api.listDates.mockResolvedValue([D1])
-    api.listGroups.mockResolvedValueOnce(groupsPage(['반도체'])).mockResolvedValueOnce(groupsPage(['조선']))
+    api.listStocks.mockResolvedValueOnce(stocksPage([stock('005930', '삼성전자')]))
+      .mockResolvedValueOnce(stocksPage([stock('009540', '조선')]))
     renderWithClient(<MarketDailySurge />)
-    await screen.findByText('반도체')
+    await inTable(/삼성전자/)
     fireEvent.click(screen.getByRole('button', { name: '새로 고침' }))
-    expect(await screen.findByText('조선')).toBeTruthy()
+    expect(await inTable(/조선/)).toBeTruthy()
     expect(api.listDates).toHaveBeenCalledTimes(2)
   })
 
   it('상세에서 메모를 저장하면 상세와 목록을 다시 받는다', async () => {
     api.listDates.mockResolvedValue([D1])
-    api.listGroups.mockResolvedValue(groupsPage(['반도체']))
-    api.getThemeDetail.mockResolvedValueOnce(themeDetail(null)).mockResolvedValue(themeDetail('수출 호조'))
+    api.listStocks.mockResolvedValue(stocksPage([stock('005930', '삼성전자')]))
+    api.getStockDetail.mockResolvedValueOnce(stockDetail(null)).mockResolvedValue(stockDetail('수출 호조'))
     api.putNote.mockResolvedValue(undefined)
     renderWithClient(<MarketDailySurge />)
-    fireEvent.click(await screen.findByRole('button', { name: /반도체/ }))
+    await openStock(/삼성전자/)
     const sheet = await screen.findByRole('dialog', { name: '상세' })
-    fireEvent.click(await within(sheet).findByRole('button', { name: '작성' }))
+    fireEvent.click(await within(sheet).findByRole('button', { name: '종목 메모 작성' }))
     fireEvent.change(within(sheet).getByRole('textbox', { name: '이유 메모' }), { target: { value: '수출 호조' } })
-    const groupsBefore = api.listGroups.mock.calls.length
+    const stocksBefore = api.listStocks.mock.calls.length
     fireEvent.click(within(sheet).getByRole('button', { name: '저장' }))
-    await waitFor(() => expect(api.putNote).toHaveBeenCalledWith('2026-11-26', 'theme', '1', '수출 호조'))
+    await waitFor(() => expect(api.putNote).toHaveBeenCalledWith('2026-11-26', 'stock', '005930', '수출 호조'))
     expect(await within(sheet).findByText('수출 호조')).toBeTruthy()
-    await waitFor(() => expect(api.listGroups.mock.calls.length).toBe(groupsBefore + 1))
-    expect(api.getThemeDetail).toHaveBeenCalledTimes(2)
+    await waitFor(() => expect(api.listStocks.mock.calls.length).toBe(stocksBefore + 1))
+    expect(api.getStockDetail).toHaveBeenCalledTimes(2)
   })
 
   it('메모 지우기 뒤에도 다시 받고, 저장 실패면 안내 토스트', async () => {
     api.listDates.mockResolvedValue([D1])
-    api.listGroups.mockResolvedValue(groupsPage(['반도체']))
-    api.getThemeDetail.mockResolvedValueOnce(themeDetail('옛 메모')).mockResolvedValue(themeDetail(null))
+    api.listStocks.mockResolvedValue(stocksPage([stock('005930', '삼성전자')]))
+    api.getStockDetail.mockResolvedValueOnce(stockDetail('옛 메모')).mockResolvedValue(stockDetail(null))
     api.deleteNote.mockResolvedValue(undefined)
     api.putNote.mockRejectedValue(new Error('x'))
     renderWithClient(<MarketDailySurge />)
-    fireEvent.click(await screen.findByRole('button', { name: /반도체/ }))
+    await openStock(/삼성전자/)
     const sheet = await screen.findByRole('dialog', { name: '상세' })
     fireEvent.click(await within(sheet).findByRole('button', { name: '수정' }))
-    const groupsBefore = api.listGroups.mock.calls.length
+    const stocksBefore = api.listStocks.mock.calls.length
     fireEvent.click(within(sheet).getByRole('button', { name: '지우기' }))
-    await waitFor(() => expect(api.deleteNote).toHaveBeenCalledWith('2026-11-26', 'theme', '1'))
-    await waitFor(() => expect(api.listGroups.mock.calls.length).toBe(groupsBefore + 1))
-    fireEvent.click(await within(sheet).findByRole('button', { name: '작성' }))
+    await waitFor(() => expect(api.deleteNote).toHaveBeenCalledWith('2026-11-26', 'stock', '005930'))
+    await waitFor(() => expect(api.listStocks.mock.calls.length).toBe(stocksBefore + 1))
+    fireEvent.click(await within(sheet).findByRole('button', { name: '종목 메모 작성' }))
     fireEvent.change(within(sheet).getByRole('textbox', { name: '이유 메모' }), { target: { value: '새 메모' } })
     fireEvent.click(within(sheet).getByRole('button', { name: '저장' }))
     await waitFor(() => expect(showToast).toHaveBeenCalledWith(expect.any(String), { icon: '⚠️' }))
@@ -178,14 +230,14 @@ describe('MarketDailySurge', () => {
 
   it('수동 집계 — 성공·이미 집계 중 안내', async () => {
     api.listDates.mockResolvedValue([D1])
-    api.listGroups.mockResolvedValue(groupsPage(['반도체']))
+    api.listStocks.mockResolvedValue(stocksPage([stock('005930', '삼성전자')]))
     api.rebuild.mockResolvedValueOnce({ task_id: 't', date: D1.date })
     api.rebuild.mockRejectedValueOnce(Object.assign(new Error('409'), {
       isAxiosError: true, response: { status: 409, data: { detail: { code: 'ALREADY_RUNNING' } } },
     }))
     renderWithClient(<MarketDailySurge />)
-    await screen.findByText('반도체')
-    const groupsBefore = api.listGroups.mock.calls.length
+    await inTable(/삼성전자/)
+    const stocksBefore = api.listStocks.mock.calls.length
     fireEvent.click(screen.getByRole('button', { name: '집계 실행' }))
     await waitFor(() => expect(showToast).toHaveBeenCalledWith(
       "2026-11-26 집계를 시작했습니다. 1~2분 뒤 '새로 고침'을 누르세요.", { icon: '🔄' }))
@@ -193,26 +245,26 @@ describe('MarketDailySurge', () => {
     await waitFor(() => expect((screen.getByRole('button', { name: '집계 실행' }) as HTMLButtonElement).disabled).toBe(false))
     fireEvent.click(screen.getByRole('button', { name: '집계 실행' }))
     await waitFor(() => expect(showToast).toHaveBeenCalledTimes(2))
-    expect(api.listGroups.mock.calls.length).toBe(groupsBefore)
+    expect(api.listStocks.mock.calls.length).toBe(stocksBefore)
   })
 
   it('캐시된 데이터가 있을 때 재조회가 실패해도 목록이 그대로', async () => {
     api.listDates.mockResolvedValue([D1])
-    api.listGroups.mockResolvedValue(groupsPage(['반도체']))
-    api.getThemeDetail.mockResolvedValue(themeDetail('수출 호조'))
+    api.listStocks.mockResolvedValue(stocksPage([stock('005930', '삼성전자')]))
+    api.getStockDetail.mockResolvedValue(stockDetail('수출 호조'))
     const { client } = renderWithClient(<MarketDailySurge />)
-    fireEvent.click(await screen.findByRole('button', { name: /반도체/ }))
+    await openStock(/삼성전자/)
     const sheet = await screen.findByRole('dialog', { name: '상세' })
     await within(sheet).findByText('수출 호조')
     await refetchActiveFailing(client, () => {
       api.listDates.mockRejectedValue(new Error('x'))
-      api.listGroups.mockRejectedValue(new Error('x'))
-      api.getThemeDetail.mockRejectedValue(new Error('x'))
+      api.listStocks.mockRejectedValue(new Error('x'))
+      api.getStockDetail.mockRejectedValue(new Error('x'))
       api.getNews.mockRejectedValue(new Error('x'))
     })
-    expect(api.listGroups).toHaveBeenCalledTimes(2)
-    expect(api.getThemeDetail).toHaveBeenCalledTimes(2)
-    expect(screen.getAllByText('반도체').length).toBeGreaterThan(0)
+    expect(api.listStocks).toHaveBeenCalledTimes(2)
+    expect(api.getStockDetail).toHaveBeenCalledTimes(2)
+    expect(screen.getAllByText('삼성전자').length).toBeGreaterThan(0)
     expect(within(sheet).getByText('수출 호조')).toBeTruthy()
     expect(screen.queryByText('자료를 불러오지 못했습니다.')).toBeNull()
     expect(within(sheet).queryByText('상세를 불러오지 못했습니다.')).toBeNull()
