@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
@@ -46,6 +46,12 @@ export function LeaderboardSheet({ seasonId, seasonPeriod, myUserId, onClose }: 
   const [hof, setHof] = useState<Load<HallOfFameRow[]>>({ kind: 'loading' });
   const [reloadKey, setReloadKey] = useState(0);
   const epoch = useRef(0); // 탭·시즌이 바뀌면 늦게 온 조용한 갱신 응답을 버린다
+  // 지금 조건 키 — 커밋 직후(동기) 갱신해, epoch 를 올리는 effect 전에 도착한 옛 조건 응답도 콜백에서 바로 걸러 낸다
+  const condKey = `${tab}|${seasonId}`;
+  const latestKey = useRef(condKey);
+  useLayoutEffect(() => {
+    latestKey.current = condKey;
+  }, [condKey]);
 
   // 활성 탭 목록을 "불러오는 중"으로 — 탭·시즌이 바뀔 때(렌더 중 조정)와 다시 시도 버튼에서. 요청은 아래 effect 가 보낸다
   const markLoading = (t: Tab) => {
@@ -93,9 +99,10 @@ export function LeaderboardSheet({ seasonId, seasonPeriod, myUserId, onClose }: 
     () => {
       if (board.kind !== 'ok') return;
       const my = epoch.current;
+      const key = condKey; // 요청을 보낼 때의 조건
       getLeaderboard(seasonId)
         .then((data) => {
-          if (epoch.current === my) setBoard({ kind: 'ok', data });
+          if (epoch.current === my && latestKey.current === key) setBoard({ kind: 'ok', data });
         })
         .catch(() => {});
     },
