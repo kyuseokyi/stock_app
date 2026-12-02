@@ -261,12 +261,13 @@
 - [ ] **기본적 분석 & 뉴스 중심 간소화 개편 (2026-12-01)**: `/market/ai-lab` 화면에서 SEPA·CANSLIM(RS)·VCP·셋업 백테스트·포지션 사이징은 **코드/API 삭제 없이(Zero Deletion) 추후 별도 기술적 전략 화면용으로 분리·숨김**하고, AI 간략 요약(3줄 요약·가설·DART 촉매) → 네이버 뉴스(AI 미입력·원문 바로보기) → 기본적 분석(업종 PER/PBR/ROE·분기 실적·DART 공시) 순으로 재구성
 
 ### 날짜별 종가 기준 급등주(+10~+30%) · 급락주(-10~-30%) · 거래대금 상위 & 테마·대장주 분석기
-> 원 기획: [`docs/daily_surge_and_trading_value_analysis_spec.md`](daily_surge_and_trading_value_analysis_spec.md) · **구현 설계(우선)**: [`superpowers/specs/2026-11-26-daily-surge-theme-analyzer-design.md`](superpowers/specs/2026-11-26-daily-surge-theme-analyzer-design.md)
+> 원 기획: [`docs/daily_surge_and_trading_value_analysis_spec.md`](daily_surge_and_trading_value_analysis_spec.md) · **구현 설계(우선)**: [`superpowers/specs/2026-11-26-daily-surge-theme-analyzer-design.md`](superpowers/specs/2026-11-26-daily-surge-theme-analyzer-design.md) · **화면 간소화·컬럼 정렬 명세**: [`docs/daily_surge_ui_simplification_and_column_sort_spec.md`](daily_surge_ui_simplification_and_column_sort_spec.md)
 > 네이버 뉴스 약관 때문에 원 기획의 뉴스 저장·장전/장중 재배열·제목 요약은 하지 않는다 → 뉴스는 화면에서 바로 보기, 이유는 DART 공시·관리자 메모.
 - [x] Step 1: PG 3표(`daily_surge_stocks`·`daily_surge_theme_groups`·`daily_surge_notes`) + 마이그레이션 `e5a7c9b1d3f6` (2026-11-26, dev 머지 — 배포 전)
 - [x] Step 2: 집계 `collector.analyze_daily_surge`(평일 22:10, 일봉 1,000종목 미만이면 건너뜀) — 급등·급락·거래대금 상위 50, 같은 테마 같은 방향 2종목 이상 묶음·대장주·대표 테마(테마 출처 키움 우선), DART 전일·당일 공시·키워드
 - [x] Step 3: 관리자 API `/api/v1/admin/market/daily-surge*` — 목록(모드·구간·시장·공시만·정렬)·묶음·종목/테마 상세(성적표)·메모·재집계·네이버 뉴스 바로 보기(5분 캐시, 저장 안 함)
 - [x] Step 4: 관리자 웹 `/market/daily-surge` — 테마 묶음 기본 화면, 급등·급락·거래대금·교집합 탭, 상세(메모·공시·성적표·뉴스·일봉 차트)
+- [ ] **Step 5 (`market_web` 탭 간소화 & 컬럼별 정렬, 2026-12-02)**: 테마 묶음·교집합 탭을 숨기고 **3개 탭(`거래대금 상위` 기본 · `급등주` · `급락주`)**으로 단순화(개별 종목 테마·업종·상세 성적표는 100% 유지, 백엔드 Zero Deletion), 백엔드 정렬 키 확장(`name`·`close`·`dart_count` 추가 + `None` 항상 맨 뒤) 및 테이블 컬럼 헤더 클릭 오름/내림차순 정렬 구현
 - [ ] 배포 후: 개발 서버 '데이터 현황 › 급등락·테마 분석' 실행으로 첫 집계 확인, 실데이터로 묶음·대장주 확인
 - [ ] 나중: 키움 업종(`ka20002`) 묶음, 개발 서버 키움 키(테마·업종 수집만), AI 관찰 요약(기본 꺼짐, 뉴스 미입력), 사용자 앱·웹 노출
 
@@ -308,6 +309,7 @@
 ---
 
 ## 참고 문서
+- **급등락·거래대금 분석 화면 간소화(3탭) 및 컬럼별 정렬 명세: `docs/daily_surge_ui_simplification_and_column_sort_spec.md`**
 - **관리자 시장 데이터 독립 웹(`market_web`) 분리 설계 및 구현 플랜: `docs/market_web_separation_spec_and_plan.md`**
 - **AI 종목 분석 화면 간소화(기본적 분석·뉴스 중심 & SEPA/CANSLIM/VCP 분리) 명세: `docs/ai_lab_fundamental_simplification_spec.md`**
 - **프론트엔드 전체 아키텍처 & 디자인 시스템 현대화(Tailwind v4 + shadcn/ui + TanStack) 명세: `docs/frontend_modernization_tailwind4_shadcn_tanstack_spec.md`**
