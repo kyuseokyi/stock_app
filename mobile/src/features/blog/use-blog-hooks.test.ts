@@ -100,6 +100,34 @@ describe('useBlogDetail', () => {
     expect(mockFetchBlog).toHaveBeenCalledTimes(2);
   });
 
+  it('id 가 바뀐 뒤 늦게 온 이전 글 응답은 버린다(B 먼저, A 나중)', async () => {
+    const a = deferred<BlogPost>();
+    const b = deferred<BlogPost>();
+    mockFetchBlog.mockReturnValueOnce(a.promise).mockReturnValueOnce(b.promise);
+    const { result, rerender } = await renderHook((p: { id: number }) => useBlogDetail(p.id), { initialProps: { id: 1 } });
+    await rerender({ id: 2 });
+    await act(async () => b.resolve(post(2)));
+    await act(async () => a.resolve(post(1)));
+    expect(result.current.data?.id).toBe(2);
+    expect(result.current.loading).toBe(false);
+  });
+
+  it('[다시 시도] 뒤 id 가 바뀌면 늦게 온 다시 시도 응답도 버린다', async () => {
+    mockFetchBlog.mockResolvedValueOnce(post(1));
+    const { result, rerender } = await renderHook((p: { id: number }) => useBlogDetail(p.id), { initialProps: { id: 1 } });
+    await waitFor(() => expect(result.current.data?.id).toBe(1));
+    const retry = deferred<BlogPost>();
+    const b = deferred<BlogPost>();
+    mockFetchBlog.mockReturnValueOnce(retry.promise).mockReturnValueOnce(b.promise);
+    await act(async () => {
+      void result.current.reload();
+    });
+    await rerender({ id: 2 });
+    await act(async () => b.resolve(post(2)));
+    await act(async () => retry.resolve(post(1)));
+    expect(result.current.data?.id).toBe(2);
+  });
+
   it('reload 는 loading 으로 바꾸고 다시 받는다', async () => {
     mockFetchBlog.mockResolvedValueOnce(post(1));
     const { result } = await renderHook(() => useBlogDetail(1));
@@ -175,6 +203,33 @@ describe('useComments', () => {
     mockAuth.token = 't2'; // 토큰 갱신만
     await rerender({ n: 2 });
     expect(mockFetchComments).toHaveBeenCalledTimes(2);
+  });
+
+  it('글 번호가 바뀐 뒤 늦게 온 이전 글 댓글은 버린다(B 먼저, A 나중)', async () => {
+    const a = deferred<Comment[]>();
+    const b = deferred<Comment[]>();
+    mockFetchComments.mockReturnValueOnce(a.promise).mockReturnValueOnce(b.promise);
+    const { result, rerender } = await renderHook((p: { id: number }) => useComments(p.id), { initialProps: { id: 1 } });
+    await rerender({ id: 2 });
+    await act(async () => b.resolve([comment(20)]));
+    await act(async () => a.resolve([comment(10)]));
+    expect(result.current.data.map((c) => c.id)).toEqual([20]);
+    expect(result.current.loading).toBe(false);
+  });
+
+  it('로그인 사용자가 바뀐 뒤 늦게 온 이전 사용자 댓글은 버린다', async () => {
+    const before = deferred<Comment[]>();
+    const after = deferred<Comment[]>();
+    mockFetchComments.mockReturnValueOnce(before.promise).mockReturnValueOnce(after.promise);
+    const { result, rerender } = await renderHook((p: { n: number }) => (void p.n, useComments(5)), {
+      initialProps: { n: 0 },
+    });
+    mockAuth.token = 't1';
+    mockAuth.user = { id: 9 };
+    await rerender({ n: 1 });
+    await act(async () => after.resolve([comment(2)]));
+    await act(async () => before.resolve([comment(1)]));
+    expect(result.current.data.map((c) => c.id)).toEqual([2]);
   });
 
   it('글 번호가 바뀌면 다시 받는다', async () => {
