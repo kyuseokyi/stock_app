@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { kstDateString } from '@/features/game/lib/format';
 
@@ -35,9 +35,9 @@ export function useMarketOverview() {
   const [state, setState] = useState<State>({ data: null, loading: true, error: null });
   // 요청 번호 — 늦게 도착한 옛 응답(당겨서 새로고침·자동 새로고침)이 새 결과를 덮지 않게
   const [gate] = useState(createLatest);
-  // 자동 새로고침·복귀 재조회가 렌더 없이 보는 최신 데이터(데이터 유무 판정도 이것으로) — 커밋 뒤 effect 에서 넣는다
+  // 자동 새로고침·복귀 재조회가 렌더 없이 보는 최신 데이터(데이터 유무 판정도 이것으로) — 커밋 직후(동기) 넣는다
   const latestData = useRef<Data | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     latestData.current = state.data;
   }, [state.data]);
   // 전체(개요·테마·일정)를 마지막으로 받은 시각 — 30초 자동 갱신은 개요만 받으므로 여기에 남기지 않는다

@@ -1,6 +1,6 @@
 // 리포트 화면 훅(웹·앱 공용) — 캐시를 먼저 보여주고, 열 때마다 원본을 다시 가져온다.
 // cache 는 모듈 상수로 넘길 것(참조가 바뀌면 다시 가져온다). web_client/src/lib/fundCore 와 동일.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import type { FundEntry } from './funds';
 import { fetchReportHtml, readValidCache, refreshReport, type CacheEntry, type CachePort } from './refresh';
@@ -16,7 +16,11 @@ export function useFundReport(
   const url = fund?.url ?? null;
   const [state, setState] = useState<ReportState>({ entry: null, refreshing: id !== null, error: null });
   const alive = useRef(true);
-  const currentId = useRef(id); // 펀드가 바뀐 뒤 도착한 이전 펀드의 응답은 버린다(아래 effect 가 갱신)
+  const currentId = useRef(id); // 펀드가 바뀐 뒤 도착한 이전 펀드의 응답은 버린다
+  // 커밋 직후(동기) 갱신 — 렌더 중 초기화와 이 갱신 사이에 이전 펀드 응답이 끼어들 틈이 없게
+  useLayoutEffect(() => {
+    currentId.current = id;
+  }, [id]);
 
   // 펀드·주소·캐시가 바뀌면 렌더 중에 상태를 맞춘다 — 요청은 아래 effect 가 보낸다.
   // 펀드가 바뀌면 비우고, 원본을 다시 가져올 수 있으면 refreshing 으로(예전 effect 의 초기화 + refresh() 첫 줄과 같은 결과)
@@ -69,8 +73,7 @@ export function useFundReport(
   }, [id, cache]);
 
   useEffect(() => {
-    currentId.current = id; // 상태 초기화는 위 렌더 중 조정이 이미 했다
-    if (id === null) return;
+    if (id === null) return; // 상태 초기화는 위 렌더 중 조정, currentId 는 layout effect 가 이미 했다
     void readValidCache(cache, id)
       .then((c) => {
         if (alive.current && currentId.current === id && c) setState((s) => (s.entry ? s : { ...s, entry: c }));
