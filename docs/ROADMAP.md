@@ -15,10 +15,10 @@
 3. **상용 데이터** — KIS 상용 키 → 관리자 '초기 데이터 준비' → `PROD_DEPLOY_ENABLED=true` + 첫 `release/v1.0.0`
 4. **Android 비공개 테스트** — EAS production 정식 빌드(서명 키 백업) → Play 앱 서명 키 SHA-1을 Google OAuth(Drive 백업)에 등록 → 콘텐츠 선언·스토어 자산 → 비공개 트랙 업로드
 5. **코드 2차** — 댓글 신고·차단·어드민 신고 처리·댓글 기본값 끄기(댓글은 이 기능 배포 후에만 켬), 닉네임 금칙어, AI 요약 원 기사 출처
-6. **iOS** — Apple Developer 가입 → **애플 로그인**(4.8, 확정 반려 사유) → Privacy Manifest·암호화 선언·iPad 여부·Google iOS 스킴 → TestFlight
+6. **iOS** — Apple Developer 가입 → **애플 로그인**(4.8, 확정 반려 사유) → Privacy Manifest·암호화 선언·`supportsTablet: false`(iPhone 전용)·Google iOS 스킴 → TestFlight
 7. **출시 직전** — 네이버 로그인 검수(회원이름 체크 해제), 광고 Phase 2·3(AdSense·AdMob)
 
-**결정 대기**: iPad 지원(끄기 추천), 약관 동의 시점(첫 로그인 추천), 회원 전용 게시판 계획 여부(`min_role_required` 는 지금 알림 대상 선정에만 쓰임)
+**결정 완료(2026-12-02)**: iPad 지원 안 함(iPhone 전용 — `supportsTablet: false` 는 Android OTA 지문까지 바꾸므로 iOS 첫 빌드 때 함께 적용), 약관 동의는 첫 로그인 때(D3 로 이미 구현), 회원 전용 게시판 계획 없음(`min_role_required` 는 알림 대상 선정에만 쓰는 지금 방식 유지)
 
 **사용자 작업 전체 목록**: [`deploy/owner-todo.md`](deploy/owner-todo.md) (계정·콘솔·키·서버 명령·실기기 확인)
 
