@@ -20,7 +20,8 @@ describe('SurgeStockTable', () => {
   it('좁은 화면용 카드 목록은 표 없이 종목을 보여 주고 누르면 선택된다', () => {
     const onSelect = vi.fn()
     const items = [stock(), stock({ ticker: '000660', name: 'SK하이닉스', rank: 2 })]
-    const { container } = render(<SurgeStockTable items={items} selected="000660" onSelect={onSelect} />)
+    const { container } = render(<SurgeStockTable items={items} selected="000660" onSelect={onSelect}
+      sort="trading_value" order="desc" onSort={() => {}} />)
 
     const list = container.querySelector('ul')!
     expect(list.className).toContain('md:hidden')
@@ -34,9 +35,43 @@ describe('SurgeStockTable', () => {
   })
 
   it('표는 넓은 화면(md 이상)에서만 보인다', () => {
-    render(<SurgeStockTable items={[stock()]} selected={null} onSelect={() => {}} />)
+    render(<SurgeStockTable items={[stock()]} selected={null} onSelect={() => {}}
+      sort="trading_value" order="desc" onSort={() => {}} />)
     const wrap = screen.getByRole('table').parentElement!
     expect(wrap.className).toContain('hidden')
     expect(wrap.className).toContain('md:block')
+  })
+
+  it('머리글 버튼을 누르면 그 키로 onSort, 활성 열은 aria-sort 와 화살표', () => {
+    const onSort = vi.fn()
+    render(<SurgeStockTable items={[stock()]} selected={null} onSelect={() => {}}
+      sort="change_rate" order="desc" onSort={onSort} />)
+    const table = screen.getByRole('table')
+    fireEvent.click(within(table).getByRole('button', { name: '종목명 정렬' }))
+    fireEvent.click(within(table).getByRole('button', { name: '종가 정렬' }))
+    fireEvent.click(within(table).getByRole('button', { name: '전일대비 정렬' }))
+    fireEvent.click(within(table).getByRole('button', { name: '거래량 전일대비(배수) 정렬' }))
+    fireEvent.click(within(table).getByRole('button', { name: '공시 건수 정렬' }))
+    expect(onSort.mock.calls.map((c) => c[0])).toEqual(['name', 'close', 'change_price', 'volume_ratio', 'dart_count'])
+    const rateTh = within(table).getByRole('columnheader', { name: /등락률/ })
+    expect(rateTh.getAttribute('aria-sort')).toBe('descending')
+    expect(rateTh.textContent).toContain('▼')
+    expect(within(table).getByRole('columnheader', { name: /거래대금/ }).getAttribute('aria-sort')).toBe('none')
+    expect(within(table).getByRole('columnheader', { name: /순위/ }).querySelector('button')).toBeNull()
+  })
+
+  it('복합 머리글은 안쪽 키 중 활성 키의 방향을 표시', () => {
+    render(<SurgeStockTable items={[stock()]} selected={null} onSelect={() => {}}
+      sort="volume_ratio" order="asc" onSort={() => {}} />)
+    const th = within(screen.getByRole('table')).getByRole('columnheader', { name: /거래량/ })
+    expect(th.getAttribute('aria-sort')).toBe('ascending')
+  })
+
+  it('종목별 대표 테마·업종 줄은 그대로', () => {
+    render(<SurgeStockTable items={[stock()]} selected={null} onSelect={() => {}}
+      sort="trading_value" order="desc" onSort={() => {}} />)
+    const table = screen.getByRole('table')
+    expect(within(table).getByText('대장 · 반도체 (동반 묶음)')).toBeTruthy()
+    expect(within(table).getByText('업종 전기전자')).toBeTruthy()
   })
 })

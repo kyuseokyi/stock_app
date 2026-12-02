@@ -1,4 +1,4 @@
-import type { TimeSlot } from '../api/dailySurge'
+import type { SortOrder, SurgeSort, TimeSlot } from '../api/dailySurge'
 
 // 급등락·테마 분석 화면 표시 함수(순수) — 숫자·색·배지 문구.
 
@@ -63,3 +63,31 @@ export function weekday(date: string): string {
   const d = new Date(`${date}T12:00:00Z`)
   return Number.isNaN(d.getTime()) ? '' : ['일', '월', '화', '수', '목', '금', '토'][d.getUTCDay()]
 }
+
+export type SortState = { sort: SurgeSort; order: SortOrder }
+export type SurgeTab = 'value' | 'surge' | 'plunge'
+
+// 탭 기본 정렬 — 탭을 바꾸면 이 값으로 되돌린다
+export const DEFAULT_SORT: Record<SurgeTab, SortState> = {
+  value: { sort: 'trading_value', order: 'desc' },
+  surge: { sort: 'change_rate', order: 'desc' },
+  plunge: { sort: 'change_rate', order: 'asc' },
+}
+
+// 정렬 기준의 기본 방향 — 종목명만 가나다 오름차순, 나머지는 큰 값부터
+export function defaultOrder(key: SurgeSort): SortOrder {
+  return key === 'name' ? 'asc' : 'desc'
+}
+
+// 같은 키 → 방향 반전, 다른 키 → 그 키 기본 방향
+export function nextSort(cur: SortState, key: SurgeSort): SortState {
+  if (cur.sort === key) return { sort: key, order: cur.order === 'desc' ? 'asc' : 'desc' }
+  return { sort: key, order: defaultOrder(key) }
+}
+
+export const SORT_OPTIONS: { id: SurgeSort; label: string }[] = [
+  { id: 'trading_value', label: '거래대금' }, { id: 'change_rate', label: '등락률' },
+  { id: 'name', label: '종목명' }, { id: 'close', label: '종가' },
+  { id: 'change_price', label: '전일대비' }, { id: 'volume', label: '거래량' },
+  { id: 'volume_ratio', label: '거래량 배수' }, { id: 'dart_count', label: '공시 건수' },
+]
