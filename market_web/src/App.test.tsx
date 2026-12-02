@@ -9,7 +9,9 @@ function Probe({ name }: { name: string }) {
 }
 vi.mock('./components/Layout', async () => {
   const { Outlet } = await import('react-router-dom')
-  return { default: () => <Outlet /> }
+  const { Suspense } = await import('react')
+  // 실제 Layout 처럼 화면 조각(lazy)을 Suspense 로 감싼다
+  return { default: () => <Suspense fallback={null}><Outlet /></Suspense> }
 })
 vi.mock('./pages/MarketDailySurge', () => ({ default: () => <Probe name="급등락" /> }))
 vi.mock('./pages/MarketAiLab', () => ({ default: () => <Probe name="AI" /> }))

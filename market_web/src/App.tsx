@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import { lazy, type ReactElement } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Layout from './components/Layout'
 import RequireAuth from './components/RequireAuth'
@@ -7,15 +7,18 @@ import { firstAllowedPath, NAV_PERMS } from './lib/navPermissions'
 import { useMeStore } from './store/me'
 import LoginPage from './pages/LoginPage'
 import NoAccessPage from './pages/NoAccessPage'
-import MarketDailySurge from './pages/MarketDailySurge'
-import MarketAiLab from './pages/MarketAiLab'
-import MarketLeaders from './pages/MarketLeaders'
-import MarketMaScreener from './pages/MarketMaScreener'
-import MarketFinder from './pages/MarketFinder'
-import MarketPatterns from './pages/MarketPatterns'
-import MarketThemes from './pages/MarketThemes'
-import MarketStatus from './pages/MarketStatus'
-import MarketVerify from './pages/MarketVerify'
+
+// 화면은 들어갈 때 받는다(한 덩어리 781KB → 화면별 조각). 로그인·안내 화면은 첫 화면이라 그대로 묶는다.
+// 배포 뒤 옛 조각 404 는 main.tsx 의 installChunkReload 가 한 번 새로고침으로 푼다. 로딩 표시는 Layout 의 Suspense.
+const MarketDailySurge = lazy(() => import('./pages/MarketDailySurge'))
+const MarketAiLab = lazy(() => import('./pages/MarketAiLab'))
+const MarketLeaders = lazy(() => import('./pages/MarketLeaders'))
+const MarketMaScreener = lazy(() => import('./pages/MarketMaScreener'))
+const MarketFinder = lazy(() => import('./pages/MarketFinder'))
+const MarketPatterns = lazy(() => import('./pages/MarketPatterns'))
+const MarketThemes = lazy(() => import('./pages/MarketThemes'))
+const MarketStatus = lazy(() => import('./pages/MarketStatus'))
+const MarketVerify = lazy(() => import('./pages/MarketVerify'))
 
 // 첫 화면 — 권한 있는 첫 메뉴로(없으면 /no-access)
 function HomeRedirect() {
