@@ -25,7 +25,7 @@ export function AcademySheet({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     let cancelled = false;
     const gen = currentPrivateGen();
-    setState({ kind: 'loading' });
+    // "불러오는 중" 전환은 처음 상태·다시 시도 버튼(reloadQuiz)이 한다 — effect 는 요청만
     getAcademyQuiz()
       .then((data) => {
         if (cancelled) return;
@@ -39,6 +39,11 @@ export function AcademySheet({ onClose }: { onClose: () => void }) {
       cancelled = true;
     };
   }, [reloadKey, setAcademyUnlocked]);
+
+  const reloadQuiz = () => {
+    setState({ kind: 'loading' });
+    setReloadKey((k) => k + 1);
+  };
 
   const submit = async () => {
     if (submitting) return;
@@ -73,7 +78,7 @@ export function AcademySheet({ onClose }: { onClose: () => void }) {
       {state.kind === 'error' ? (
         <View style={styles.state}>
           <Text style={styles.muted}>{state.message}</Text>
-          <Button label="다시 시도" variant="secondary" fullWidth={false} onPress={() => setReloadKey((k) => k + 1)} />
+          <Button label="다시 시도" variant="secondary" fullWidth={false} onPress={reloadQuiz} />
         </View>
       ) : null}
       {state.kind === 'ok' && state.data.unlocked && result === null ? (

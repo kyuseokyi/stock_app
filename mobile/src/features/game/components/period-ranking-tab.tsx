@@ -24,10 +24,20 @@ export function PeriodRankingTab({ period, seasonId, myUserId }: Props) {
   const text = PERIOD_TEXT[period];
   const epoch = useRef(0); // 조건이 바뀌면 늦게 온 조용한 갱신 응답을 버린다
 
+  // 조건(기간·시즌·로그인)이 바뀌면 렌더 중에 "불러오는 중"으로 — 요청은 아래 effect 가 보낸다
+  const [prevKey, setPrevKey] = useState({ period, seasonId, myUserId });
+  if (prevKey.period !== period || prevKey.seasonId !== seasonId || prevKey.myUserId !== myUserId) {
+    setPrevKey({ period, seasonId, myUserId });
+    setState({ kind: 'loading' });
+  }
+  const retry = () => {
+    setState({ kind: 'loading' });
+    setReloadKey((k) => k + 1);
+  };
+
   useEffect(() => {
     let cancelled = false;
     epoch.current += 1;
-    setState({ kind: 'loading' });
     loadPeriodRanking(period, seasonId, myUserId !== null)
       .then((data) => {
         if (!cancelled) setState({ kind: 'ok', data });
@@ -62,7 +72,7 @@ export function PeriodRankingTab({ period, seasonId, myUserId }: Props) {
     return (
       <View style={styles.state}>
         <Text style={styles.muted}>{state.message}</Text>
-        <Button label="다시 시도" variant="secondary" fullWidth={false} onPress={() => setReloadKey((k) => k + 1)} />
+        <Button label="다시 시도" variant="secondary" fullWidth={false} onPress={retry} />
       </View>
     );
   }
