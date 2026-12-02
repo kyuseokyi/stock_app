@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { errorCode } from '@/features/market/format';
 import { createLatest } from '@/features/market/latest';
@@ -12,30 +12,37 @@ type State = { ticker: string; data: PatternBases | null; loading: boolean; erro
 /** 종목 상세 '차트 패턴' — 점수·차트 조회와 독립(실패해도 다른 영역은 그대로). 실패·베이스 없음은 영역 숨김 */
 export function usePatternBases(ticker: string) {
   const [state, setState] = useState<State>({ ticker, data: null, loading: true, error: null });
-  const gate = useRef(createLatest()).current;
+  const [gate] = useState(createLatest);
 
+  // 종목이 바뀌면 렌더 중에 이전 종목 data 를 비우고 "불러오는 중"으로(이전 종목 data 가 한 프레임도 보이지 않음)
+  if (state.ticker !== ticker) setState({ ticker, data: null, loading: true, error: null });
+
+  // 받아 넣는다(상태는 응답 콜백 안에서만 바꾼다). id 보다 뒤에 시작한 요청이 있으면 버린다
+  const fetchInto = useCallback(
+    (id: number): Promise<void> =>
+      fetchPatternBases(ticker).then(
+        (data) => {
+          if (gate.isLatest(id)) setState({ ticker, data, loading: false, error: null });
+        },
+        (e: unknown) => {
+          // 다시 조회가 실패하면 이전 data 도 비워 영역을 숨긴다
+          if (gate.isLatest(id)) setState({ ticker, data: null, loading: false, error: errorCode(e) });
+        },
+      ),
+    [ticker, gate],
+  );
+
+  /** [다시 시도] — data 는 둔 채 "불러오는 중"으로 바꾸고 다시 받는다 */
   const reload = useCallback(async () => {
     const id = gate.next();
     setState((s) => ({ ...s, ticker, loading: true, error: null }));
-    try {
-      const data = await fetchPatternBases(ticker);
-      if (!gate.isLatest(id)) return;
-      setState({ ticker, data, loading: false, error: null });
-    } catch (e) {
-      if (!gate.isLatest(id)) return;
-      // 다시 조회가 실패하면 이전 data 도 비워 영역을 숨긴다
-      setState({ ticker, data: null, loading: false, error: errorCode(e) });
-    }
-  }, [ticker, gate]);
+    await fetchInto(id);
+  }, [ticker, gate, fetchInto]);
 
-  const shownTicker = useRef(ticker);
+  // 마운트·종목 변경 시 조회 — 상태는 위에서 이미 "불러오는 중"
   useEffect(() => {
-    if (shownTicker.current !== ticker) {
-      shownTicker.current = ticker;
-      setState({ ticker, data: null, loading: true, error: null });
-    }
-    void reload();
-  }, [reload, ticker]);
+    void fetchInto(gate.next());
+  }, [gate, fetchInto]);
 
   useEffect(
     () => () => {
@@ -44,7 +51,5 @@ export function usePatternBases(ticker: string) {
     [gate],
   );
 
-  // 종목이 바뀐 직후 한 프레임은 이전 종목 data 를 보이지 않는다(effect 가 상태를 비우기 전)
-  const stale = state.ticker !== ticker;
-  return { data: stale ? null : state.data, loading: stale ? true : state.loading, error: stale ? null : state.error, reload };
+  return { data: state.data, loading: state.loading, error: state.error, reload };
 }

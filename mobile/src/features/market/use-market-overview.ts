@@ -35,9 +35,7 @@ export function useMarketOverview() {
   const [state, setState] = useState<State>({ data: null, loading: true, error: null });
   // 요청 번호 — 늦게 도착한 옛 응답(당겨서 새로고침·자동 새로고침)이 새 결과를 덮지 않게
   const [gate] = useState(createLatest);
-  // 자동 새로고침이 데이터 유무를 렌더 없이 보기 위한 최신 값
-  const hasData = useRef(false);
-  hasData.current = state.data != null;
+  // 자동 새로고침·복귀 재조회가 렌더 없이 보는 최신 데이터(데이터 유무 판정도 이것으로) — 커밋 뒤 effect 에서 넣는다
   const latestData = useRef<Data | null>(null);
   useEffect(() => {
     latestData.current = state.data;
@@ -45,16 +43,26 @@ export function useMarketOverview() {
   // 전체(개요·테마·일정)를 마지막으로 받은 시각 — 30초 자동 갱신은 개요만 받으므로 여기에 남기지 않는다
   const fetchedAt = useRef<number | null>(null);
 
+  // 전체를 받아 넣는다(상태는 응답 콜백 안에서만 바꾼다). id 보다 뒤에 시작한 요청이 있으면 버린다
+  const fetchInto = useCallback(
+    (id: number): Promise<void> =>
+      stampFetch(fetchedAt, () => fetchAll()).then(
+        (data) => {
+          if (gate.isLatest(id)) setState({ data, loading: false, error: null });
+        },
+        (e: unknown) => {
+          if (gate.isLatest(id)) setState({ data: null, loading: false, error: errorCode(e) });
+        },
+      ),
+    [gate],
+  );
+
+  /** [다시 시도] — "불러오는 중"으로 바꾸고 전체를 다시 받는다 */
   const reload = useCallback(async () => {
     const id = gate.next();
     setState((s) => ({ ...s, loading: true, error: null }));
-    try {
-      const data = await stampFetch(fetchedAt, () => fetchAll());
-      if (gate.isLatest(id)) setState({ data, loading: false, error: null });
-    } catch (e) {
-      if (gate.isLatest(id)) setState({ data: null, loading: false, error: errorCode(e) });
-    }
-  }, [gate]);
+    await fetchInto(id);
+  }, [gate, fetchInto]);
 
   /** 당겨서 새로고침 — 기존 내용 유지, 성공하면 교체(실패는 throw) */
   const refresh = useCallback(async () => {
@@ -76,16 +84,17 @@ export function useMarketOverview() {
    * 아직 데이터가 없으면(첫 로딩·오류 화면) 요청도 보내지 않는다(복구는 [다시 시도]·당겨서 새로고침). 실패는 호출한 쪽(createSilentRunner)이 삼킨다.
    */
   const silentRefresh = useCallback(async () => {
-    if (!hasData.current) return; // 첫 로딩·오류 화면에서는 요청 자체를 보내지 않는다
+    if (latestData.current == null) return; // 첫 로딩·오류 화면에서는 요청 자체를 보내지 않는다
     const id = gate.current();
     const overview = await fetchMarketOverview();
     if (!gate.isLatest(id)) return;
     setState((s) => (s.data ? { ...s, data: { ...s.data, overview } } : s));
   }, [gate]);
 
+  // 첫 조회 — 처음 상태가 이미 "불러오는 중"이라 요청만 보낸다
   useEffect(() => {
-    void reload();
-  }, [reload]);
+    void fetchInto(gate.next());
+  }, [gate, fetchInto]);
 
   return { ...state, reload, refresh, silentRefresh, silentRefreshAll, fetchedAt };
 }
