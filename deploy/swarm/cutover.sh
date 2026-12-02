@@ -11,7 +11,7 @@ cd "$(dirname "$0")/../.."
 
 STACK=stock
 # compose 가 띄운 앱 컨테이너(container_name 고정)
-APP_CONTAINERS="stock_auth_api stock_stock_api stock_blog_api stock_trading_game stock_game_ws stock_celery_worker stock_celery_beat stock_web_client stock_admin_web"
+APP_CONTAINERS="stock_auth_api stock_stock_api stock_blog_api stock_trading_game stock_game_ws stock_celery_worker stock_celery_beat stock_web_client stock_admin_web stock_market_web"
 DBS="postgres:stock_postgres_prod clickhouse:stock_clickhouse_prod redis:stock_redis_prod"
 TAG=${TAG:-$(git rev-parse --short=12 HEAD)}
 
@@ -48,7 +48,7 @@ for pair in $DBS; do
 done
 
 # 2) 이미지 미리 빌드 + 마이그레이션(아직 옛 앱이 서비스 중 — 여기까지는 중단 없음)
-TAG="$TAG" docker compose -f docker-compose.prod.yml build auth_api web_client admin_web
+TAG="$TAG" docker compose -f docker-compose.prod.yml build auth_api web_client admin_web market_web
 docker run --rm --network stock_net --env-file backend/.env.production "stock-app-backend:$TAG" alembic upgrade head
 # 망·DNS 확인: 새 망에서 DB 이름이 풀리는지
 docker run --rm --network stock_net --env-file backend/.env.production "stock-app-backend:$TAG" \
@@ -76,8 +76,8 @@ docker rm -f $APP_CONTAINERS >/dev/null 2>&1 || true   # 이름으로 지운다(
 
 echo "⏳ 앱이 뜨기를 기다리는 중(최대 3분)…"
 deadline=$((SECONDS + 180))
-for port in 8001 8002 8003 8004 3000 3001; do
-  path=/health; [ "$port" -ge 3000 ] && [ "$port" -le 3001 ] && path=/
+for port in 8001 8002 8003 8004 3000 3001 3002; do
+  path=/health; [ "$port" -ge 3000 ] && [ "$port" -le 3002 ] && path=/
   until curl -fsS -o /dev/null "http://localhost:$port$path"; do
     [ "$SECONDS" -ge "$deadline" ] && { echo "포트 $port 가 응답하지 않음 — docker stack ps $STACK 확인, 되돌리려면 rollback-to-compose.sh"; exit 1; }
     sleep 2

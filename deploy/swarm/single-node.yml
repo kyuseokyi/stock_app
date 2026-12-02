@@ -141,6 +141,18 @@ services:
     networks: [stock_net]
     deploy: *rolling
 
+  market_web:
+    image: stock-app-market:${WEB_TAG:?WEB_TAG 필요}
+    ports: [{target: 3000, published: 3002, mode: ingress}]
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000',r=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    networks: [stock_net]
+    deploy: *rolling
+
 networks:
   stock_net:
     external: true   # cutover.sh 가 만든다: docker network create -d overlay --attachable stock_net

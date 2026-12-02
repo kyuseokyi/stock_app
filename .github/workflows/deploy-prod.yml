@@ -38,6 +38,11 @@ jobs:
       ADMIN_AUTH_BASE_URL: https://auth.funnotedaily.com/api/v1
       ADMIN_STOCK_API_URL: https://api.funnotedaily.com/graphql
       ADMIN_GAME_API_URL: https://game.funnotedaily.com
+      # admin_web 의 "시장 분석 웹" 링크와 market_web 이 부를 주소 — 상용 도메인으로 굽는다(없으면 haezean 기본값)
+      ADMIN_MARKET_WEB_URL: https://market.funnotedaily.com
+      MARKET_AUTH_BASE_URL: https://auth.funnotedaily.com/api/v1
+      MARKET_STOCK_API_URL: https://api.funnotedaily.com/graphql
+      MARKET_ADMIN_WEB_URL: https://admin.funnotedaily.com
     steps:
     - name: Validate tag format
       id: tag
@@ -68,6 +73,11 @@ jobs:
       run: |
         # deploy-web.yml 과 같음 — 러너에 Node 가 없어도 되게 node:20-alpine 컨테이너에서, 소스는 읽기 전용.
         docker run --rm -v "$PWD/web_client:/src:ro" node:20-alpine sh -c \
+          'mkdir /app && cp -r /src/. /app && rm -rf /app/node_modules && cd /app && npm ci --no-audit --no-fund && npm test'
+
+    - name: Market web unit tests (Vitest — 실패하면 배포 중단)
+      run: |
+        docker run --rm -v "$PWD/market_web:/src:ro" node:20-alpine sh -c \
           'mkdir /app && cp -r /src/. /app && rm -rf /app/node_modules && cd /app && npm ci --no-audit --no-fund && npm test'
 
     - name: Load Production Env from Host (fail if missing)
@@ -105,7 +115,7 @@ jobs:
       if: steps.mode.outputs.swarm != 'true'
       run: |
         docker compose -f docker-compose.prod.yml build \
-          auth_api stock_api blog_api trading_game game_ws celery_worker celery_beat web_client admin_web
+          auth_api stock_api blog_api trading_game game_ws celery_worker celery_beat web_client admin_web market_web
 
     - name: Migrate PostgreSQL schema (alembic upgrade head)
       if: steps.mode.outputs.swarm != 'true'
@@ -115,7 +125,7 @@ jobs:
       if: steps.mode.outputs.swarm != 'true'
       run: |
         docker compose -f docker-compose.prod.yml up -d \
-          auth_api stock_api blog_api trading_game game_ws celery_worker celery_beat web_client admin_web
+          auth_api stock_api blog_api trading_game game_ws celery_worker celery_beat web_client admin_web market_web
         echo "✅ 상용 배포 완료: $RELEASE_TAG"
 
     - name: Cleanup dangling images

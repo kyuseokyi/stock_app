@@ -5,7 +5,7 @@
 # DB 컨테이너는 건드리지 않는다(stock_net 연결은 남아도 무해).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-APPS="auth_api stock_api blog_api trading_game game_ws celery_worker celery_beat web_client admin_web"
+APPS="auth_api stock_api blog_api trading_game game_ws celery_worker celery_beat web_client admin_web market_web"
 # DB 를 띄운 compose 프로젝트 이름을 그대로 써야 DB 컨테이너를 새로 만들려다 이름이 충돌하지 않는다
 PROJECT=$(docker inspect stock_postgres_prod --format '{{index .Config.Labels "com.docker.compose.project"}}')
 

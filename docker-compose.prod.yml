@@ -213,9 +213,24 @@ services:
         VITE_AUTH_BASE_URL: ${ADMIN_AUTH_BASE_URL:-https://auth.haezean.com/api/v1}
         VITE_STOCK_API_URL: ${ADMIN_STOCK_API_URL:-https://api.haezean.com/graphql}
         VITE_GAME_API_URL: ${ADMIN_GAME_API_URL:-https://game.haezean.com}
+        VITE_MARKET_WEB_URL: ${ADMIN_MARKET_WEB_URL:-https://market.haezean.com}
     container_name: stock_admin_web
     ports:
       - "3001:3000"
+    restart: unless-stopped
+
+  market_web:
+    image: stock-app-market:${TAG:-latest}
+    build:
+      context: ./market_web
+      args:
+        # 서버별 주소 — 값이 없으면 개발 서버(haezean). 상용은 deploy-prod.yml 이 funnotedaily 로 넘긴다
+        VITE_AUTH_BASE_URL: ${MARKET_AUTH_BASE_URL:-https://auth.haezean.com/api/v1}
+        VITE_STOCK_API_URL: ${MARKET_STOCK_API_URL:-https://api.haezean.com/graphql}
+        VITE_ADMIN_WEB_URL: ${MARKET_ADMIN_WEB_URL:-https://admin.haezean.com}
+    container_name: stock_market_web
+    ports:
+      - "3002:3000"
     restart: unless-stopped
 
 volumes:
