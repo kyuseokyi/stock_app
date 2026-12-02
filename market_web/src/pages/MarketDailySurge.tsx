@@ -11,7 +11,7 @@ import PageHeader from '../leaders/components/ui/PageHeader'
 import { useMediaQuery } from '../leaders/hooks/useMediaQuery'
 import { chipClass } from '../leaders/components/ui/Chip'
 import { apiErrorDetail, apiErrorMessage } from '../lib/apiError'
-import { DEFAULT_SORT, nextSort, SORT_OPTIONS, THEME_SOURCE_LABEL, weekday, type SortState, type SurgeTab } from '../lib/dailySurge'
+import { DEFAULT_SORT, defaultOrder, nextSort, SORT_OPTIONS, THEME_SOURCE_LABEL, weekday, type SortState, type SurgeTab } from '../lib/dailySurge'
 import { hasPermission } from '../lib/permissions'
 import { showToast } from '../lib/toast'
 import { useMeStore } from '../store/me'
@@ -64,18 +64,24 @@ export default function MarketDailySurge() {
   useEffect(() => { if (date) setRunDate(date) }, [date])
 
   // 목록 — 고른 탭의 종목 한 쪽(서버 정렬)
+  // 날짜·보기·거르기·정렬이 바뀌면 첫 쪽부터 — 렌더 중에 맞춰 옛 쪽 번호로 새 조건을 요청하지 않게 한다
+  const filterKey = [date, view, band, dartOnly, sortState.sort, sortState.order].join('|')
+  const [seenFilterKey, setSeenFilterKey] = useState(filterKey)
+  if (filterKey !== seenFilterKey) {
+    setSeenFilterKey(filterKey)
+    setPage(1)
+  }
   const stocksQ = useQuery(screenerQueries.dailySurge.stocks(date ? {
     date, mode: view, band, dart_only: dartOnly, sort: sortState.sort, order: sortState.order, page, page_size: STOCK_PAGE_SIZE,
   } : null))
-  const listQ = stocksQ
-  const listData: ListResult | undefined = listQ.data
+  const listData: ListResult | undefined = stocksQ.data
 
   // 마지막으로 받은 새 목록 기준으로 쪽 정보·테마 출처·선택을 맞춘다(쪽 넘김 중 이전 쪽 자리표시에는 돌리지 않음).
   // 넓은 화면만 첫 항목을 미리 열어 둔다(좁은 화면은 누를 때 전체 화면으로) — 화면 폭이 바뀌면 다시 맞춘다
   const [seenList, setSeenList] = useState<{ data: ListResult | undefined; wide: boolean }>({ data: undefined, wide })
   const [meta, setMeta] = useState<PageMeta>(EMPTY_META)
   const [themeSource, setThemeSource] = useState<string | null>(null)
-  if (listData !== undefined && !listQ.isPlaceholderData && (listData !== seenList.data || wide !== seenList.wide)) {
+  if (listData !== undefined && !stocksQ.isPlaceholderData && (listData !== seenList.data || wide !== seenList.wide)) {
     setSeenList({ data: listData, wide })
     setMeta(listData)
     setThemeSource(listData.theme_source)
@@ -86,18 +92,15 @@ export default function MarketDailySurge() {
   const stocks: SurgeStock[] = stocksQ.data?.items ?? []
 
   // 새로 고침·메모 저장 뒤 다시 받는 동안에는 지금처럼 '불러오는 중…', 쪽 넘김은 이전 쪽을 보여 주며 넘긴다
-  const listLoading = !!date && (listQ.isPending || (listQ.isFetching && !listQ.isPlaceholderData))
+  const listLoading = !!date && (stocksQ.isPending || (stocksQ.isFetching && !stocksQ.isPlaceholderData))
   // 받은 데이터가 있으면 재조회가 실패해도 그대로 보인다 — 오류 안내는 데이터가 없을 때만
   const failed = (datesQ.isError && !datesQ.isFetching && datesQ.data === undefined)
-    || (!!date && listQ.isError && !listQ.isFetching && listQ.data === undefined)
+    || (!!date && stocksQ.isError && !stocksQ.isFetching && stocksQ.data === undefined)
   const state: 'loading' | 'ok' | 'failed' = failed ? 'failed' : datesQ.isPending || listLoading ? 'loading' : 'ok'
 
-  const refreshList = () => { if (date) void listQ.refetch() }
+  const refreshList = () => { if (date) void stocksQ.refetch() }
   // 메모 저장·지우기 뒤 — 목록(종목)만 다시 받는다(날짜·뉴스는 그대로)
   const onChanged = () => { void qc.invalidateQueries({ queryKey: ['screener', 'dailySurge', 'list'] }) }
-
-  // 날짜·보기·거르기·정렬이 바뀌면 첫 쪽부터
-  useEffect(() => { setPage(1) }, [date, view, band, dartOnly, sortState])
 
   const open = (next: Selection) => {
     setSelection(next)
@@ -186,15 +189,16 @@ export default function MarketDailySurge() {
           <select id="surge-sort" value={sortState.sort}
             onChange={(e) => {
               const key = e.target.value as SurgeSort
-              setSortState((cur) => ({ sort: key, order: cur.sort === key ? cur.order : (key === 'name' ? 'asc' : 'desc') }))
+              setSortState({ sort: key, order: defaultOrder(key) })
             }}
             className="h-9 rounded-field bg-fill px-2 text-sm text-ink">
             {SORT_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
           </select>
-          <button type="button" aria-label={sortState.order === 'desc' ? '오름차순으로' : '내림차순으로'}
+          <button type="button"
+            aria-label={sortState.order === 'desc' ? '정렬 방향 내림차순, 누르면 오름차순' : '정렬 방향 오름차순, 누르면 내림차순'}
             onClick={() => setSortState((cur) => ({ ...cur, order: cur.order === 'desc' ? 'asc' : 'desc' }))}
             className="h-9 rounded-btn bg-fill px-3 text-sm text-ink">
-            {sortState.order === 'desc' ? '▼ 내림' : '▲ 오름'}
+            <span aria-hidden>{sortState.order === 'desc' ? '▼' : '▲'}</span> {sortState.order === 'desc' ? '내림차순' : '오름차순'}
           </button>
         </div>
       </div>

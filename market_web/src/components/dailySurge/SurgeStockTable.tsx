@@ -15,13 +15,13 @@ interface Props extends ListProps {
 
 const SORT_LABEL: Record<SurgeSort, string> = {
   name: '종목명', close: '종가', change_price: '전일대비', change_rate: '등락률',
-  volume: '거래량', volume_ratio: '거래량 배수', trading_value: '거래대금', dart_count: '공시 건수',
+  volume: '거래량', volume_ratio: '거래량 전일대비(배수)', trading_value: '거래대금', dart_count: '공시 건수',
 }
 
 function SortButton({ k, text, sort, order, onSort }: { k: SurgeSort; text: string } & Pick<Props, 'sort' | 'order' | 'onSort'>) {
   const active = sort === k
   return (
-    <button type="button" aria-label={`${SORT_LABEL[k]} 정렬`} onClick={() => onSort(k)}
+    <button type="button" aria-label={`${SORT_LABEL[k]} 정렬`} aria-pressed={active} onClick={() => onSort(k)}
       className={`inline-flex items-center gap-0.5 ${active ? 'font-semibold text-brand-strong' : 'hover:text-ink'}`}>
       {text}
       <span aria-hidden className={active ? '' : 'opacity-40'}>{active ? (order === 'desc' ? '▼' : '▲') : '↕'}</span>

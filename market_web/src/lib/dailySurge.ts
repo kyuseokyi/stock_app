@@ -74,10 +74,15 @@ export const DEFAULT_SORT: Record<SurgeTab, SortState> = {
   plunge: { sort: 'change_rate', order: 'asc' },
 }
 
-// 같은 키 → 방향 반전, 다른 키 → 그 키 기본 방향(종목명만 가나다 오름차순)
+// 정렬 기준의 기본 방향 — 종목명만 가나다 오름차순, 나머지는 큰 값부터
+export function defaultOrder(key: SurgeSort): SortOrder {
+  return key === 'name' ? 'asc' : 'desc'
+}
+
+// 같은 키 → 방향 반전, 다른 키 → 그 키 기본 방향
 export function nextSort(cur: SortState, key: SurgeSort): SortState {
   if (cur.sort === key) return { sort: key, order: cur.order === 'desc' ? 'asc' : 'desc' }
-  return { sort: key, order: key === 'name' ? 'asc' : 'desc' }
+  return { sort: key, order: defaultOrder(key) }
 }
 
 export const SORT_OPTIONS: { id: SurgeSort; label: string }[] = [

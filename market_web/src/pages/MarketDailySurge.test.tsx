@@ -165,6 +165,20 @@ describe('MarketDailySurge', () => {
       expect.objectContaining({ mode: 'plunge', sort: 'change_rate', order: 'asc', page: 1 })))
   })
 
+  it('2쪽에서 정렬을 바꾸면 새 정렬로 2쪽을 요청하지 않는다', async () => {
+    api.listDates.mockResolvedValue([D1])
+    api.listStocks.mockImplementation(async (p) => ({ ...stocksPage([stock('005930', '삼성전자')]), page: p.page ?? 1, pages: 3 }))
+    renderWithClient(<MarketDailySurge />)
+    await screen.findByRole('table')
+    window.scrollTo = vi.fn() as unknown as typeof window.scrollTo
+    fireEvent.click(screen.getByRole('button', { name: '다음 쪽' }))
+    await waitFor(() => expect(api.listStocks).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 })))
+    fireEvent.click(within(await screen.findByRole('table')).getByRole('button', { name: '종목명 정렬' }))
+    await waitFor(() => expect(api.listStocks).toHaveBeenLastCalledWith(expect.objectContaining({ sort: 'name', page: 1 })))
+    const nameCalls = api.listStocks.mock.calls.map((c) => c[0]).filter((p) => p.sort === 'name')
+    expect(nameCalls.filter((p) => p.page === 2)).toEqual([])
+  })
+
   it('모바일 정렬 — 기준 선택과 방향 버튼이 같은 정렬 상태를 바꾼다', async () => {
     api.listDates.mockResolvedValue([D1])
     api.listStocks.mockResolvedValue(stocksPage([stock('005930', '삼성전자')]))
@@ -173,7 +187,7 @@ describe('MarketDailySurge', () => {
     fireEvent.change(screen.getByLabelText('정렬 기준'), { target: { value: 'volume' } })
     await waitFor(() => expect(api.listStocks).toHaveBeenLastCalledWith(
       expect.objectContaining({ sort: 'volume', order: 'desc' })))
-    fireEvent.click(screen.getByRole('button', { name: '오름차순으로' }))
+    fireEvent.click(screen.getByRole('button', { name: /누르면 오름차순/ }))
     await waitFor(() => expect(api.listStocks).toHaveBeenLastCalledWith(
       expect.objectContaining({ sort: 'volume', order: 'asc' })))
   })

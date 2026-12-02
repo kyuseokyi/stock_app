@@ -50,7 +50,7 @@ describe('SurgeStockTable', () => {
     fireEvent.click(within(table).getByRole('button', { name: '종목명 정렬' }))
     fireEvent.click(within(table).getByRole('button', { name: '종가 정렬' }))
     fireEvent.click(within(table).getByRole('button', { name: '전일대비 정렬' }))
-    fireEvent.click(within(table).getByRole('button', { name: '거래량 배수 정렬' }))
+    fireEvent.click(within(table).getByRole('button', { name: '거래량 전일대비(배수) 정렬' }))
     fireEvent.click(within(table).getByRole('button', { name: '공시 건수 정렬' }))
     expect(onSort.mock.calls.map((c) => c[0])).toEqual(['name', 'close', 'change_price', 'volume_ratio', 'dart_count'])
     const rateTh = within(table).getByRole('columnheader', { name: /등락률/ })
