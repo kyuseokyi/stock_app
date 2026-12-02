@@ -61,3 +61,13 @@
 - [ ] (선택) 단일 노드 Swarm 무중단 전환 — [`single-node-swarm.md`](single-node-swarm.md)
 - [ ] 결정: 회원 전용 게시판 계획 여부
 - [ ] 정리: `web_client/touch-test.html`·`src/__touchTest.tsx`·`public/__touch-bars.json`(임시 파일) 삭제 여부, `docs/deploy/prod-release.md` 미커밋 수정분(다른 세션) 커밋 여부
+
+## market_web(시장 데이터 웹) 열기 — 2026-12-01
+
+순서가 중요하다. 백엔드(로그인 플랫폼 market·CORS)가 먼저 배포돼야 market_web 로그인이 된다.
+
+1. 개발 서버 Cloudflare Tunnel: Public Hostname `market.haezean.com` → `HTTP` → `localhost:3002`
+2. 개발 확인: `https://market.haezean.com` 로그인 → 같은 계정으로 `https://admin.haezean.com` 도 로그인 → 두 탭 모두 새로고침해도 로그아웃되지 않는지
+3. **상용 CORS** — 상용 서버 `/opt/stock_app/env/.env.production` 의 `CORS_ORIGINS` 끝에 `,https://market.funnotedaily.com` 추가. 코드 기본 목록(`backend/shared/cors.py` `_DEPLOY_ORIGINS`)에는 개발 도메인 `market.haezean.com` 만 있어서, 이 값이 빠지면 상용 market_web 의 로그인·조회가 브라우저에서 CORS 로 막힌다. 값이 반영되려면 백엔드가 다시 배포돼야 하므로 5번보다 먼저 한다(값 확인은 `awk` 로 이름과 채움 여부만, [`environments.md`](environments.md) §3)
+4. 상용 서버 Cloudflare Tunnel: `market.funnotedaily.com` → `HTTP` → `localhost:3002`
+5. 그다음 "상용 배포"(release 태그) — 백엔드 → 웹 순서로 배포된다

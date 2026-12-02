@@ -32,7 +32,7 @@ const emptyMore = (key: string): MoreState => ({ key, items: [], loading: false,
 // 관리자 '조건검색' — web_client pages/screener/FinderTab.tsx 이식(원본과 같이 고칠 것).
 // 프리셋 칩(하나만)·필터 패널·정렬 칩·목록(50개씩 더 보기). 넓은 화면은 오른쪽 상세, 좁은 화면은 행 펼침.
 // 다른 점: 사용자 화면 노출 스위치(STOCK_FINDER·FINDER)와 무관하게 항상 보이고, 상단에 조건검색 데이터 갱신 현황 카드,
-// 종목 링크는 /market/verify?ticker=, 오른쪽 상세는 관리자 상단 바 아래(lg:top-20)에 붙는다.
+// 종목 링크는 /verify?ticker=, 오른쪽 상세는 관리자 상단 바 아래(lg:top-20)에 붙는다.
 export default function MarketFinder() {
   const wide = useMediaQuery('(min-width: 1024px)')
   const [query, setQuery] = useState<FinderQuery>(INITIAL_QUERY)

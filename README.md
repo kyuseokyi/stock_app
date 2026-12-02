@@ -15,6 +15,7 @@ backend/
 ├── shared/          # 공통 DB 모델·세션·JWT 검증·보안
 └── alembic/         # DB 마이그레이션
 admin_web/           # 관리자 웹 (React + Vite + TailwindCSS v4 + shadcn/ui, TypeScript)  (포트 5173)
+market_web/          # 시장 데이터 웹 (React + Vite + Tailwind v4, TypeScript) — 관리자 시장 화면 9개  (포트 5174, 배포 3002)
 web_client/          # 일반 유저 웹 (React + Vite + Tailwind + Zustand)   (포트 3000)
 docs/                # 아키텍처·기획·프롬프트 문서
 docker-compose.dev.yml
@@ -167,6 +168,20 @@ npm run dev        # http://localhost:5173
   API: stock_api `GET /api/v1/admin/market/status`, `GET·POST /api/v1/admin/market/jobs[/{job}]`(관리자 JWT).
 - **시장 데이터 › 데이터 검증**(`/market/verify`): 종목 하나의 우리 값(기본 정보·최근 5일 일봉·계산값·투자자 순매수·분기/연간 재무·CANSLIM·소속 테마/업종의 그날 순위)을 한 화면에 모으고, 네이버·FnGuide·DART 링크로 외부 값과 눈으로 비교한다. 날짜를 비우면 그 종목의 최신 일봉일이다. 읽기 전용.
   API: stock_api `GET /api/v1/admin/market/verify?ticker=&date=`(관리자 JWT, 형식 오류 422·없는 종목 404 `{code,message}`).
+- 위 시장 데이터 화면들은 2026-12-01 부터 **market_web(아래)으로 옮겨 갔다**. admin_web 의 원본은 지우지 않고 사이드바에서 숨긴 채 동결했고, 사이드바에는 "시장 분석 웹" 링크(`VITE_MARKET_WEB_URL`, 선택)만 남는다.
+
+### 3-1. 시장 데이터 웹 (market_web)
+관리자 시장 데이터 화면 9개(급등락·테마 분석, AI 심층 분석, 주도주, 5·20 정배열, 조건검색, 차트 패턴, 테마 보정, 데이터 현황, 데이터 검증)를 따로 띄운 웹. 설계 [`docs/superpowers/specs/2026-12-01-market-web-separation-design.md`](docs/superpowers/specs/2026-12-01-market-web-separation-design.md)
+```bash
+cd market_web
+npm ci
+npm run dev        # http://localhost:5174 (admin_web 5173 과 동시에 띄울 수 있다)
+npm test           # vitest
+```
+- 빌드 필수 env: `VITE_AUTH_BASE_URL`, `VITE_STOCK_API_URL`(없으면 빌드 실패). 선택 `VITE_ADMIN_WEB_URL`(사이드바의 관리자 웹 링크).
+- 배포: 개발 `https://market.haezean.com`, 상용 `https://market.funnotedaily.com` — 서버 포트 3002(Swarm 서비스 `market_web`, 이미지 `stock-app-market`). compose 빌드 인자는 `MARKET_AUTH_BASE_URL`·`MARKET_STOCK_API_URL`·`MARKET_ADMIN_WEB_URL`(기본 haezean, 상용은 `deploy-prod.yml` 이 넘긴다). 웹 배포(`deploy-web.yml`)가 market_web 테스트도 돌린다.
+- 로그인은 플랫폼 `market` 으로 따로 관리돼 **admin_web 과 같은 계정으로 동시에 로그인**해도 서로 로그아웃시키지 않는다. 상용은 서버 `CORS_ORIGINS` 에 market 도메인을 넣어야 한다([`docs/deploy/owner-todo.md`](docs/deploy/owner-todo.md)).
+- 옛 주소 `/market/…`(admin_web 시절 경로)로 들어오면 새 경로(`/daily-surge`, `/verify` 등)로 자동 이동한다.
 
 ### 4. 일반 유저 웹 (web_client)
 일반 사용자(B2C)용 반응형 웹. 블로그/커뮤니티 조회 + SSE 실시간 알림 + **임시 로그인(닉네임)으로 댓글 작성**. 디자인은 **토스(Toss) 라이트 스타일**(`docs/mobile_design_language.md`의 토큰을 Tailwind `theme.extend`로 이식 — brand `#3182f6` 등)로 모바일과 통일.
@@ -334,8 +349,8 @@ npm run build:android:devapk  # → android/app/build/outputs/apk/release/app-re
 docker compose -f docker-compose.dev.yml ps
 
 # 앱 서비스 포트 점유 확인 (● 떠 있으면 실행 중)
-for p in 8001 8000 8002 8003 5173 3000; do lsof -ti:$p >/dev/null 2>&1 && echo "$p ●실행중" || echo "$p ○정지"; done
-# 8001 auth · 8000 blog · 8002 stock_api · 8003 trading_game · 5173 admin_web · 3000 web_client
+for p in 8001 8000 8002 8003 5173 5174 3000; do lsof -ti:$p >/dev/null 2>&1 && echo "$p ●실행중" || echo "$p ○정지"; done
+# 8001 auth · 8000 blog · 8002 stock_api · 8003 trading_game · 5173 admin_web · 5174 market_web · 3000 web_client
 
 # Celery 워커
 pgrep -fl "celery.*worker" || echo "celery ○정지"
@@ -355,6 +370,7 @@ uv run celery -A apps.collector.celery_app worker --loglevel=info   # 알림 워
 
 # (3) 프론트 — 필요한 것만
 cd ../admin_web  && npm run dev   # 관리자 5173  (auth 8001 + blog 8000 + stock_api 8002 필요)
+cd ../market_web && npm run dev   # 시장 데이터 5174 (auth 8001 + stock_api 8002 필요)
 cd ../web_client && npm run dev   # 유저웹 3000  (blog 8000 + 댓글작성 시 auth 8001)
 ```
 
@@ -379,7 +395,7 @@ uv run python -m apps.auth.seed_admin   # 관리자 계정 없을 때 (admin@sto
 ### 5. 종료
 ```bash
 # 앱 서비스만 정리 (포트 kill)
-for p in 8001 8000 8002 8003 5173 3000; do lsof -ti:$p | xargs kill -9 2>/dev/null; done
+for p in 8001 8000 8002 8003 5173 5174 3000; do lsof -ti:$p | xargs kill -9 2>/dev/null; done
 pkill -f "celery.*worker"
 
 docker compose -f docker-compose.dev.yml stop   # DB 인프라 정지(데이터 유지)

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 단일 노드 Swarm 무중단 배포 — GitHub Actions(self-hosted)가 호출. 저장소 루트에서 실행.
 #   사용: bash deploy/swarm/deploy.sh backend <tag>   # 백엔드 이미지 빌드 → 마이그레이션 → 스택 갱신
-#         bash deploy/swarm/deploy.sh web <tag>       # 웹·관리자 이미지 빌드 → 스택 갱신
+#         bash deploy/swarm/deploy.sh web <tag>       # 웹·관리자·시장 이미지 빌드 → 스택 갱신
 # 전제: cutover.sh 로 전환 완료(스택 stock 존재), backend/.env.production 복사 완료.
 # 갱신은 start-first(새 컨테이너 healthy 뒤 옛 것 종료). 실패하면 Swarm 이 자동 롤백하고 이 스크립트는 1로 끝난다.
 set -euo pipefail
@@ -44,8 +44,8 @@ case "$WHAT" in
   web)
     export WEB_TAG="$TAG"
     BACKEND_TAG=$(current_tag auth_api); export BACKEND_TAG=${BACKEND_TAG:-latest}
-    echo "🔨 웹 이미지 stock-app-web:$TAG · stock-app-admin:$TAG"
-    TAG="$TAG" docker compose -f docker-compose.prod.yml build web_client admin_web
+    echo "🔨 웹 이미지 stock-app-web:$TAG · stock-app-admin:$TAG · stock-app-market:$TAG"
+    TAG="$TAG" docker compose -f docker-compose.prod.yml build web_client admin_web market_web
     ;;
   *) echo "backend|web 중 하나" >&2; exit 2 ;;
 esac
@@ -54,11 +54,14 @@ esac
 if [ "$WHAT" = backend ]; then
   CANDIDATES="auth_api stock_api blog_api trading_game game_ws celery_worker celery_beat"; NEW="$BACKEND_TAG"
 else
-  CANDIDATES="web_client admin_web"; NEW="$WEB_TAG"
+  CANDIDATES="web_client admin_web market_web"; NEW="$WEB_TAG"
 fi
-EXPECT=""
+EXPECT=""; CREATED=""
 for s in $CANDIDATES; do
-  [ "$(current_tag "$s")" != "$NEW" ] && EXPECT="$EXPECT ${STACK}_$s"
+  cur=$(current_tag "$s")
+  [ "$cur" != "$NEW" ] && EXPECT="$EXPECT ${STACK}_$s"
+  # 원래 없던 서비스(첫 배포) — UpdateStatus 가 생기지 않으므로 아래 대기에서 따로 판정한다
+  [ -z "$cur" ] && CREATED="$CREATED ${STACK}_$s"
 done
 
 echo "🚀 스택 갱신(BACKEND_TAG=$BACKEND_TAG WEB_TAG=$WEB_TAG) 대상:${EXPECT:- 없음}"
@@ -69,6 +72,7 @@ echo "🚀 스택 갱신(BACKEND_TAG=$BACKEND_TAG WEB_TAG=$WEB_TAG) 대상:${EXP
 #   - 서비스 설정 이미지가 새 태그가 아니면 → Swarm 이 롤백한 것(실패). 이전 배포의 rollback 상태는 stack deploy 가 설정을 새 태그로 바꾸므로 영향 없음
 #   - State paused → 실패
 #   - State completed 이고 실행 중(desired=running) 태스크가 전부 새 태그·Running → 완료(start-first + healthcheck 통과 뒤에만 Running)
+#   - 이번에 처음 만든 서비스(CREATED)는 UpdateStatus 가 없어 State 가 빈 값 → 태스크가 전부 새 태그·Running 이면 완료
 deadline=$((SECONDS + 300))
 while [ -n "$EXPECT" ]; do
   pending=0; failed=""
@@ -78,7 +82,11 @@ while [ -n "$EXPECT" ]; do
     case "$spec" in *":$NEW"|*":$NEW@"*) ;; *) failed="$failed $svc(롤백됨:$state)"; continue ;; esac
     if [ "$state" = paused ]; then failed="$failed $svc(paused)"; continue; fi
     tasks=$(docker service ps "$svc" --filter desired-state=running --format '{{.Image}}|{{.CurrentState}}')
-    if [ "$state" = completed ] && [ -n "$tasks" ] && ! printf '%s\n' "$tasks" | grep -qv ":$NEW|Running"; then
+    # 갱신은 state=completed, 새로 만든 서비스는 UpdateStatus 가 없어 state 가 비어 있다
+    done_state=0
+    [ "$state" = completed ] && done_state=1
+    case " $CREATED " in *" $svc "*) [ -z "$state" ] && done_state=1 ;; esac
+    if [ "$done_state" = 1 ] && [ -n "$tasks" ] && ! printf '%s\n' "$tasks" | grep -qv ":$NEW|Running"; then
       continue   # 완료
     fi
     pending=$((pending + 1))
@@ -91,7 +99,7 @@ done
 docker stack services "$STACK"
 
 # 오래된 태그 정리(최근 3개 유지 — 롤백용). 사용 중이면 지우지 못해도 넘어간다.
-for repo in stock-app-backend stock-app-web stock-app-admin; do
+for repo in stock-app-backend stock-app-web stock-app-admin stock-app-market; do
   docker images "$repo" --format '{{.Tag}}' | { grep -v '^latest$' || true; } | tail -n +4 | while read -r t; do
     docker rmi "$repo:$t" >/dev/null 2>&1 || true
   done
