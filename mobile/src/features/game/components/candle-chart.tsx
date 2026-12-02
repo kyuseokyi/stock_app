@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import { ActivityIndicator, Pressable, Text, View, type LayoutChangeEvent } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
@@ -234,6 +234,18 @@ type Series =
 
 /** 단위별 마지막 응답 — 앱이 켜져 있는 동안 유지(탭 이동 후에도). 다시 고르면 즉시 표시 후 뒤에서 갱신 */
 const seriesCache = new Map<string, Series>();
+// 캐시는 컴포넌트 밖 저장소 — 렌더 중에는 useSyncExternalStore 로만 읽는다(쓰기는 setCachedSeries 로만, 쓰면 구독자에게 알림)
+const cacheListeners = new Set<() => void>();
+function setCachedSeries(key: string, s: Series): void {
+  seriesCache.set(key, s);
+  cacheListeners.forEach((l) => l());
+}
+function subscribeSeriesCache(listener: () => void): () => void {
+  cacheListeners.add(listener);
+  return () => {
+    cacheListeners.delete(listener);
+  };
+}
 const cacheKey = (ticker: string, interval: ChartInterval) => `${ticker}|${interval}`;
 const sameSeries = (s: Series, ticker: string, interval: ChartInterval) => s.ticker === ticker && s.interval === interval;
 const PREFETCH_DELAY_MS = 1500; // 첫 화면을 그린 뒤 나머지 단위를 미리 받기 시작
@@ -252,7 +264,10 @@ async function fetchSeries(ticker: string, interval: ChartInterval): Promise<Ser
   return { kind: 'min', ticker, interval, rows: await getGameCandles(interval) };
 }
 
-/** 화면에 그리는 캔들 + 전체 로드 번호(seq). 틱은 seq 를 유지한 채 series 만 바꾼다(→ WebView 에 tick). prepended = 앞에 붙인 과거 수 */
+/**
+ * 화면에 그리는 캔들 + 전체 로드 번호(seq). 틱은 seq 를 유지한 채 series 만 바꾼다(→ WebView 에 tick). prepended = 앞에 붙인 과거 수.
+ * seq 는 직전 화면의 seq + 1 — 화면(shown)은 null 로 돌아가지 않으므로 이 차트 안에서 늘 커지기만 한다(WebView 는 직전 seq 와 다른지만 본다)
+ */
 type ShownSeries = { series: Series; seq: number; keepView: boolean; prepended?: number };
 
 /** 다시 받은 일봉(최근 구간)에 지금 화면의 과거 캔들(왼쪽 스크롤로 붙인 것)을 이어 붙인다 — 같은 종목 일봉일 때만 */
@@ -260,7 +275,6 @@ const keepOlder = (next: Series, prev: ShownSeries | null): Series =>
   next.kind === 'day' && prev?.series.kind === 'day' && prev.series.ticker === next.ticker && next.rows.length > 0
     ? { ...next, rows: mergeOlder(prev.series.rows, next.rows) }
     : next;
-let loadSeq = 0;
 
 type DailyChartProps = {
   ticker: string;
@@ -320,6 +334,11 @@ export function DailyChart({ ticker, lastPrice, coach, position, onSrLevels }: D
     shownRef.current = v;
     setShown(v);
   };
+  // 렌더 중 조정(아래)으로 바뀐 화면도 커밋 직후 ref 에 반영 — 틱 병합·과거 붙이기·응답 콜백이 최신 값을 읽게
+  useLayoutEffect(() => {
+    shownRef.current = shown;
+  }, [shown]);
+  const nextSeq = () => (shownRef.current?.seq ?? 0) + 1; // 콜백 안에서만 부른다(렌더 중엔 shown.seq 로 계산)
   const [failed, setFailed] = useState(false);
   const [chartReady, setChartReady] = useState(false); // WebView 차트 페이지 준비 전엔 로딩 표시
   const [indOpen, setIndOpen] = useState(false); // 지표 팝오버
@@ -327,19 +346,32 @@ export function DailyChart({ ticker, lastPrice, coach, position, onSrLevels }: D
 
   // 1) 캔들 로드(종목·단위가 바뀌면). 캐시가 있으면 즉시 보여 주고 뒤에서 최신으로 갱신(stale-while-revalidate).
   // 캐시가 없으면 새 데이터가 올 때까지 이전 차트를 흐리게 유지. 늦게 온 응답도 캐시에는 넣고 화면은 cancelled 로 막는다.
+  // 종목·단위가 바뀌면(설정 복원 뒤) 렌더 중에 실패 표시를 지우고, 캐시가 있으면 바로 그린다 — 요청은 아래 effect 가 보낸다
+  const loadKey = prefsReady ? cacheKey(ticker, interval) : null;
+  const cachedForKey = useSyncExternalStore(
+    subscribeSeriesCache,
+    () => (loadKey === null ? undefined : seriesCache.get(loadKey)),
+    () => undefined,
+  );
+  const [prevLoadKey, setPrevLoadKey] = useState<string | null>(null);
+  if (loadKey !== prevLoadKey) {
+    setPrevLoadKey(loadKey);
+    if (loadKey !== null) {
+      setFailed(false);
+      if (cachedForKey) setShown({ series: cachedForKey, seq: (shown?.seq ?? 0) + 1, keepView: false });
+    }
+  }
   useEffect(() => {
     if (!prefsReady) return;
     let cancelled = false;
     const key = cacheKey(ticker, interval);
-    const cached = seriesCache.get(key);
-    if (cached) show({ series: cached, seq: ++loadSeq, keepView: false });
-    setFailed(false);
+    const cached = seriesCache.get(key); // 위 렌더 중 조정이 이미 그렸는지(보던 위치 유지·실패 표시 판단용)
     fetchSeries(ticker, interval)
       .then((s) => {
         if (s.rows.length === 0 && cached) return; // 빈 재응답이 캐시를 지우지 않게
-        seriesCache.set(key, s);
+        setCachedSeries(key, s);
         // 캐시로 이미 첫 화면 구간을 잡았으면 사용자가 보던 위치 유지
-        if (!cancelled) show({ series: keepOlder(s, shownRef.current), seq: ++loadSeq, keepView: cached !== undefined });
+        if (!cancelled) show({ series: keepOlder(s, shownRef.current), seq: nextSeq(), keepView: cached !== undefined });
       })
       .catch(() => {
         if (!cancelled && !cached) setFailed(true); // 캐시가 있으면 그대로 보여 준다
@@ -360,7 +392,7 @@ export function DailyChart({ ticker, lastPrice, coach, position, onSrLevels }: D
         if (seriesCache.has(key)) continue;
         try {
           const s = await fetchSeries(ticker, it.value);
-          if (s.rows.length > 0 && !seriesCache.has(key)) seriesCache.set(key, s);
+          if (s.rows.length > 0 && !seriesCache.has(key)) setCachedSeries(key, s);
         } catch {
           // 미리 받기 실패는 무시(전환할 때 다시 받는다)
         }
@@ -386,9 +418,9 @@ export function DailyChart({ ticker, lastPrice, coach, position, onSrLevels }: D
     fetchSeries(t, iv)
       .then((s) => {
         if (s.rows.length === 0) return;
-        seriesCache.set(cacheKey(t, iv), s);
+        setCachedSeries(cacheKey(t, iv), s);
         const prev = shownRef.current;
-        if (!cancelled && prev !== null && sameSeries(prev.series, t, iv)) show({ series: keepOlder(s, prev), seq: ++loadSeq, keepView: true });
+        if (!cancelled && prev !== null && sameSeries(prev.series, t, iv)) show({ series: keepOlder(s, prev), seq: nextSeq(), keepView: true });
       })
       .catch(() => undefined);
     return () => {
@@ -405,7 +437,7 @@ export function DailyChart({ ticker, lastPrice, coach, position, onSrLevels }: D
     if (s.kind === 'day') next = { ...s, rows: applyTick(s.rows, kstDateString(), lastPrice) };
     else if (interval !== 'day') next = { ...s, rows: applyTickIntraday(s.rows, bucketStartSec(Date.now(), interval), lastPrice) };
     else return;
-    seriesCache.set(cacheKey(ticker, interval), next);
+    setCachedSeries(cacheKey(ticker, interval), next);
     show({ ...prev, series: next }); // seq 유지 → WebView 에는 마지막 봉만(tick)
   }, [lastPrice, interval, ticker]);
 
@@ -421,7 +453,7 @@ export function DailyChart({ ticker, lastPrice, coach, position, onSrLevels }: D
     // 그사이 단위·종목이 바뀌었으면 붙이지 않는다(새 로드가 차트 상태를 이미 초기화)
     if (cur === null || cur.series.kind !== 'day' || cur.series.ticker !== prev.series.ticker) return true;
     const rows = mergeOlder(got, cur.series.rows); // 틱이 반영된 오늘 봉은 cur 에 있으므로 그대로 남는다
-    show({ series: { ...cur.series, rows }, seq: ++loadSeq, keepView: true, prepended: rows.length - cur.series.rows.length });
+    show({ series: { ...cur.series, rows }, seq: nextSeq(), keepView: true, prepended: rows.length - cur.series.rows.length });
     return true;
   }, []);
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Linking } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 
@@ -15,7 +15,10 @@ export function ReportView({ report, day = null, colors }: Props) {
   const [ready, setReady] = useState(false);
   const view = useMemo(() => toReportView(report, day), [report, day]); // 표시 포맷은 core 에서 한 번만
   const latest = useRef({ view, colors });
-  latest.current = { view, colors };
+  // 최신 값은 커밋 직후에 넣는다(렌더 중 ref 쓰기 금지) — 'ready' 메시지는 커밋 뒤에 오므로 항상 최신 값을 본다
+  useLayoutEffect(() => {
+    latest.current = { view, colors };
+  }, [view, colors]);
 
   useEffect(() => {
     if (ready) ref.current?.injectJavaScript(toReportScript({ type: 'render', view, colors }));

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Easing, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet } from 'react-native-unistyles';
@@ -15,7 +15,8 @@ export function ApiProgressBar() {
   const [visible, setVisible] = useState(false);
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const x = useRef(new Animated.Value(0)).current;
+  // 애니메이션 값은 마운트 동안 하나만 — ref 대신 상태 초기값으로 만들어 렌더 중에 읽어도 되게 한다
+  const [x] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;

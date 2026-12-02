@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 import { showToast } from '@/ui';
 
@@ -15,7 +15,10 @@ export function usePullRefresh(run: () => Promise<unknown>) {
   const [refreshing, setRefreshing] = useState(false);
   const busy = useRef(false);
   const runRef = useRef(run);
-  runRef.current = run;
+  // 최신 run 은 커밋 직후에 넣는다(렌더 중 ref 쓰기 금지). 당기기는 커밋 뒤의 사용자 동작이라 항상 최신 값을 본다
+  useLayoutEffect(() => {
+    runRef.current = run;
+  });
 
   const onRefresh = useCallback(() => {
     if (busy.current) return;

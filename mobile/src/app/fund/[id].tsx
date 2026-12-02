@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Linking, Pressable, Text, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { useAuthStore } from '@/features/auth/store';
@@ -53,6 +53,15 @@ export default function FundReportScreen() {
   const { entry, refreshing, error, refresh, reload } = useFundReport(fund ?? null, fileCache);
   const day = useDisclosureDay(entry?.report ?? null, disclosureSource, entry?.fetchedAt); // 같은 날짜의 펀드공시(총 계 카드)
   const colors = useMemo(() => reportColors(theme.colors), [theme.colors]);
+  // '마지막 확인' 의 오늘/다른 날 판정 기준 시각 — 렌더 중 Date.now() 대신 상태로 두고, 앱이 다시 앞으로 오면 갱신한다.
+  // 새로 가져온 직후엔 fetchedAt 이 더 늦으므로 둘 중 큰 값을 쓴다(아래 표시부)
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') setNow(Date.now());
+    });
+    return () => sub.remove();
+  }, []);
 
   // 새로 가져오기에 성공한 회차만 기록(캐시만 보일 때·실패했을 때는 기록하지 않음). 같은 날짜는 덮어쓴다.
   useEffect(() => {
@@ -164,7 +173,7 @@ export default function FundReportScreen() {
       {header}
       <View style={styles.status}>
         <Text style={styles.evalDate}>{evalDate ? `기준일 ${evalDate}` : entry.report.title}</Text>
-        <Text style={styles.checked}>마지막 확인 {formatChecked(entry.fetchedAt, Date.now())}</Text>
+        <Text style={styles.checked}>마지막 확인 {formatChecked(entry.fetchedAt, Math.max(now, entry.fetchedAt))}</Text>
       </View>
       {error === 'fetch' ? <Banner text="최신 정보를 못 가져왔어요. 저장된 내용을 보여드려요." /> : null}
       {error === 'format' ? (

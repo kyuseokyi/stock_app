@@ -70,7 +70,7 @@ export function QuestSheet({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     let cancelled = false;
-    setState({ kind: 'loading' });
+    // "불러오는 중" 전환은 처음 상태·다시 시도 버튼(retry)이 한다 — effect 는 요청만
     getQuests()
       .then((data) => {
         if (!cancelled) setState({ kind: 'ok', data });
@@ -82,6 +82,11 @@ export function QuestSheet({ onClose }: { onClose: () => void }) {
       cancelled = true;
     };
   }, [reloadKey]);
+
+  const retry = () => {
+    setState({ kind: 'loading' });
+    setReloadKey((k) => k + 1);
+  };
 
   const claim = async (code: string) => {
     if (claiming !== null) return;
@@ -118,7 +123,7 @@ export function QuestSheet({ onClose }: { onClose: () => void }) {
       {state.kind === 'error' ? (
         <View style={styles.state}>
           <Text style={styles.muted}>{state.message}</Text>
-          <Button label="다시 시도" variant="secondary" fullWidth={false} onPress={() => setReloadKey((k) => k + 1)} />
+          <Button label="다시 시도" variant="secondary" fullWidth={false} onPress={retry} />
         </View>
       ) : null}
       {state.kind === 'ok' ? (

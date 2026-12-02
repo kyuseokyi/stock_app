@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
@@ -54,10 +54,8 @@ export function OrderPanel({ hasPosition, academyUnlocked, submitting, onOrder, 
     setTimeout(next, NEXT_SHEET_DELAY_MS);
   };
 
-  // 해금이 풀리면(로그아웃·계정 전환) 선택돼 있던 5x 를 1x 로 되돌린다
-  useEffect(() => {
-    if (!academyUnlocked) setLeverage((l) => (l === 5 ? 1 : l));
-  }, [academyUnlocked]);
+  // 해금이 풀리면(로그아웃·계정 전환) 선택돼 있던 5x 를 1x 로 되돌린다 — 렌더 중 조정(effect 를 거치지 않아 5x 가 한 번도 그려지지 않음)
+  if (!academyUnlocked && leverage === 5) setLeverage(1);
 
   return (
     <View style={styles.bar}>

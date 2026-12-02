@@ -65,10 +65,8 @@ export function QuizSheet({ onClose }: { onClose: () => void }) {
 
   const secondsLeft = phase.kind === 'playing' ? quizSecondsLeft(phase.startedAt, phase.quiz.time_limit_sec, now) : 0;
 
-  // 0초 도달(미선택) → 서버에 제출하지 않고 로컬 시간 초과. playing 에서만 전환(submitting 중엔 무시)
-  useEffect(() => {
-    if (phase.kind === 'playing' && secondsLeft === 0) setPhase({ kind: 'result', result: null, choice: null, quiz: phase.quiz });
-  }, [phase, secondsLeft]);
+  // 0초 도달(미선택) → 서버에 제출하지 않고 로컬 시간 초과. playing 에서만 전환(submitting 중엔 무시) — 렌더 중 조정
+  if (phase.kind === 'playing' && secondsLeft === 0) setPhase({ kind: 'result', result: null, choice: null, quiz: phase.quiz });
 
   const handleError = (err: unknown) => {
     const code = apiErrorCode(err);
@@ -118,6 +116,8 @@ export function QuizSheet({ onClose }: { onClose: () => void }) {
       busyRef.current = false;
     }
   };
+
+  const onChoose = (code: QuizChoice) => void choose(code);
 
   const footer = (
     <View style={styles.footer}>
@@ -170,13 +170,13 @@ export function QuizSheet({ onClose }: { onClose: () => void }) {
           {phase.quiz.choices.length > 0 ? (
             <View style={styles.options}>
               {phase.quiz.choices.map((c) => (
-                <Pressable
+                <ChoiceOption
                   key={c.code}
+                  code={c.code}
+                  label={c.label}
                   disabled={phase.kind !== 'playing'}
-                  onPress={() => void choose(c.code)}
-                  style={[styles.option, phase.kind !== 'playing' && styles.disabled]}>
-                  <Text style={styles.optionLabel}>{c.label}</Text>
-                </Pressable>
+                  onChoose={onChoose}
+                />
               ))}
             </View>
           ) : (
@@ -270,6 +270,28 @@ export function QuizSheet({ onClose }: { onClose: () => void }) {
         </View>
       ) : null}
     </Sheet>
+  );
+}
+
+/**
+ * 보기 버튼 하나. 목록 map 안에서 choose 를 감싼 화살표 함수를 만들면 React Compiler 가 choose 를 렌더 중 호출로 보고
+ * 그 안의 Date.now() 를 purity 오류로 잡는다 — 누름 처리를 이 컴포넌트 안으로 옮겨 렌더와 분리한다(겉모습·동작 동일).
+ */
+function ChoiceOption({
+  code,
+  label,
+  disabled,
+  onChoose,
+}: {
+  code: QuizChoice;
+  label: string;
+  disabled: boolean;
+  onChoose: (code: QuizChoice) => void;
+}) {
+  return (
+    <Pressable disabled={disabled} onPress={() => onChoose(code)} style={[styles.option, disabled && styles.disabled]}>
+      <Text style={styles.optionLabel}>{label}</Text>
+    </Pressable>
   );
 }
 
