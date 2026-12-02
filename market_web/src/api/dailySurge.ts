@@ -6,7 +6,10 @@ const BASE = '/api/v1/admin/market/daily-surge'
 
 export type SurgeMode = 'surge' | 'plunge' | 'value' | 'surge_value' | 'plunge_value'
 export type SurgeBand = 'all' | '10_15' | '15_25' | '25_30'
-export type SurgeSort = 'change_rate' | 'trading_value' | 'volume' | 'change_price' | 'volume_ratio'
+export type SurgeSort =
+  | 'name' | 'close' | 'change_price' | 'change_rate'
+  | 'volume' | 'volume_ratio' | 'trading_value' | 'dart_count'
+export type SortOrder = 'asc' | 'desc'
 export type Direction = 'up' | 'down'
 export type TimeSlot = 'pre' | 'intra' | 'post' | 'other'
 
@@ -137,7 +140,7 @@ export interface ListParams {
   market?: 'ALL' | 'KOSPI' | 'KOSDAQ'
   dart_only?: boolean
   sort?: SurgeSort
-  order?: 'asc' | 'desc'
+  order?: SortOrder
   page?: number
   page_size?: number
 }
