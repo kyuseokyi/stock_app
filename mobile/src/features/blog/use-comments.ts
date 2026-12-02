@@ -13,6 +13,8 @@ type State = {
   error: string | null;
 };
 
+const INVALID_ID: State = { data: [], loading: false, error: '잘못된 글 번호입니다' };
+
 /**
  * 글 상세 댓글 목록 + 작성. web client PostDetailPage와 동일 의미론:
  * 401(토큰 만료)·403(게시판 댓글 비활성)을 구분해 submitError로 노출한다.
@@ -20,8 +22,6 @@ type State = {
  * 여기서는 메시지만 표시하면 된다. 403 은 코드(COMMENT_BANNED·TERMS_REQUIRED)별 문구, 코드 없으면 기존 문구.
  * 로그인·로그아웃(토큰 변화) 시 목록을 다시 받는다 — is_mine·차단 반영이 토큰마다 다르므로.
  */
-const INVALID_ID: State = { data: [], loading: false, error: '잘못된 글 번호입니다' };
-
 export function useComments(blogId: number) {
   const [state, setState] = useState<State>(() =>
     Number.isFinite(blogId) ? { data: [], loading: true, error: null } : INVALID_ID,
