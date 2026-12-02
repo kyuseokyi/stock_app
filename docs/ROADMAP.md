@@ -294,10 +294,11 @@
 - 구현 기록(2026-11-24): 슈퍼 관리자=`is_super_admin`, 회원 승격·슈퍼 추가 생성 제외, 등급 없는 관리자=운영 관리자 — 명세 0-1 절
 
 ### 관리자 전용 5·20일선 정배열 스크리너 (`admin_web` 우선 → 추후 웹·앱 확장)
-> 상세 설계 및 로드맵: [`docs/admin_ma5_20_screener_spec_and_plan.md`](admin_ma5_20_screener_spec_and_plan.md)
+> 상세 설계 및 로드맵: [`docs/admin_ma5_20_screener_spec_and_plan.md`](admin_ma5_20_screener_spec_and_plan.md) · **차트 개선 명세(240일선·볼린저·줌)**: [`docs/ma_screener_chart_ma240_bb_zoom_spec.md`](ma_screener_chart_ma240_bb_zoom_spec.md)
 - [x] Step 1: 백엔드 `screener_query.py` & GraphQL `screenerScreen` 확장 (`ma5_20` 정배열 4모드, 시가총액·거래대금·거래량·등락률·5·20 이격도 필터 및 정렬 추가, CH 마이그레이션 불필요)
 - [x] Step 2: 관리자 웹 `StockDailyChart`에 `showMa5Ma20` 옵션 추가 (캔들 차트 위 5일선·20일선·50일선 동시 표시)
 - [x] Step 3: 관리자 웹 `/market/ma-screener` (`MarketMaScreener.tsx`) 구현 (데이터 갱신 상태 카드 + 정배열 모드 칩 + 빠른 필터 + 좌측 목록/우측 차트 스플릿 뷰) — 2026-11-18 dev 구현(`feature/admin-ma-screener`), 실데이터 화면 확인 대기
+- [ ] **Step 4 (`market_web` 종목 차트 개선, 2026-12-02)**: `/ma-screener` 상세 차트(`MaScreenerDetail.tsx` + `StockDailyChart.tsx`)에 **240일 이평선**(620일 룩백 워밍업)·**볼린저밴드(20,2) 기본 표시**·**초기 줌 2단계 확대(`initialVisibleBars=100`)** 적용(옵트인 props로 타 화면 차트 무영향)
 
 ### 광고 수익화 (웹 Google AdSense · 모바일 Google AdMob · 관리자 원격 제어)
 > 상세 설계 및 로드맵: [`docs/ad_monetization_spec_and_plan.md`](ad_monetization_spec_and_plan.md) · 사전 준비 가이드: [`docs/ad_monetization_setup_guide.md`](ad_monetization_setup_guide.md)
@@ -309,6 +310,7 @@
 ---
 
 ## 참고 문서
+- **5·20 정배열 스크리너 종목 차트 개선(240일선·볼린저밴드·기본 줌 확대) 명세: `docs/ma_screener_chart_ma240_bb_zoom_spec.md`**
 - **급등락·거래대금 분석 화면 간소화(3탭) 및 컬럼별 정렬 명세: `docs/daily_surge_ui_simplification_and_column_sort_spec.md`**
 - **관리자 시장 데이터 독립 웹(`market_web`) 분리 설계 및 구현 플랜: `docs/market_web_separation_spec_and_plan.md`**
 - **AI 종목 분석 화면 간소화(기본적 분석·뉴스 중심 & SEPA/CANSLIM/VCP 분리) 명세: `docs/ai_lab_fundamental_simplification_spec.md`**
