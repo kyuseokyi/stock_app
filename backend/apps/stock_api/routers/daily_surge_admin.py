@@ -32,7 +32,8 @@ KST = ZoneInfo("Asia/Seoul")
 _view = require_permission(P.SCREENER_VIEW)
 Mode = Literal["surge", "plunge", "value", "surge_value", "plunge_value"]
 Band = Literal["all", "10_15", "15_25", "25_30"]
-Sort = Literal["change_rate", "trading_value", "volume", "change_price", "volume_ratio"]
+Sort = Literal["name", "close", "change_price", "change_rate", "volume", "volume_ratio", "trading_value",
+               "dart_count"]
 Direction = Literal["up", "down"]
 
 
