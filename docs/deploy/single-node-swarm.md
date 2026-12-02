@@ -5,7 +5,7 @@
 > 다중 서버·레지스트리·Swarm secret 을 쓰는 상용 구성은 별도 문서 `docs/deploy/README.md`(`deploy/swarm/stack.yml`).
 
 ## 1. 왜 끊겼나
-`docker compose up -d` 는 같은 호스트 포트(8001~8004·3000·3001)를 쓰는 컨테이너를 동시에 두 개 띄울 수 없어 **옛 컨테이너를 먼저 끄고 새 것을 켠다**. uvicorn·serve 가 준비될 때까지(수 초~수십 초) Cloudflare 터널이 `localhost:포트` 에 닿지 못해 502/연결 불가. 백엔드는 이미지가 하나라 push 마다 7개가 함께 재시작됐다.
+`docker compose up -d` 는 같은 호스트 포트(8001~8004·3000~3002)를 쓰는 컨테이너를 동시에 두 개 띄울 수 없어 **옛 컨테이너를 먼저 끄고 새 것을 켠다**. uvicorn·serve 가 준비될 때까지(수 초~수십 초) Cloudflare 터널이 `localhost:포트` 에 닿지 못해 502/연결 불가. 백엔드는 이미지가 하나라 push 마다 7개가 함께 재시작됐다.
 
 ## 2. 무엇이 바뀌나
 | | 지금(compose) | 전환 후(Swarm) |
@@ -109,7 +109,7 @@ ADDR_POOL=172.30.0.0/16 bash deploy/swarm/cutover.sh
 - [ ] `https://app.funnotedaily.com`·`api`·`auth`·`blog`·`game`·`admin` 정상, 앱 로그인·게임 탭
 - [x] 다음 상용 배포(`release/v*`) Actions 로그에 `모드: Swarm(start-first)` → 배포 중 새로고침해도 502 없음 — release/v1.0.15 로 확인(8-1)
 - [ ] `sudo reboot` 뒤(한가한 시간) DB 3개 healthy·`stock_net` 연결·스택 9개 `1/1`
-- [ ] **포트 노출(전환과 무관한 기존 상태)**: compose 도 앱·DB 포트(8001~8004·3000·3001·5432·8123·6379)를 0.0.0.0 에 연다. Oracle 보안 목록(VCN Security List/NSG)에서 인바운드는 22(SSH)만 열려 있는지 확인 — Cloudflare 터널은 바깥으로 나가는 연결이라 인바운드가 필요 없다
+- [ ] **포트 노출(전환과 무관한 기존 상태)**: compose 도 앱·DB 포트(8001~8004·3000~3002·5432·8123·6379)를 0.0.0.0 에 연다. Oracle 보안 목록(VCN Security List/NSG)에서 인바운드는 22(SSH)만 열려 있는지 확인 — Cloudflare 터널은 바깥으로 나가는 연결이라 인바운드가 필요 없다
 - 되돌리기: `bash deploy/swarm/rollback-to-compose.sh`(6절)
 
 ### 8-1. 실제 전환 기록(2026-11-24)

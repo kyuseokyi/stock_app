@@ -112,7 +112,7 @@
 | api.haezean.com | 8002 | stock_api |
 | blog.haezean.com | 8003 | blog_api |
 | game.haezean.com | 8004 | trading_game (REST + WS) |
-| app / admin.haezean.com | 3000 / 3001 | web_client / admin_web (정적 — 이 문서 범위 밖, 기존 compose 유지) |
+| app / admin / market.haezean.com | 3000 / 3001 / 3002 | web_client / admin_web / market_web (정적 — 이 문서 범위 밖, 기존 compose 유지) |
 
 ---
 

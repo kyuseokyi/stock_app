@@ -22,6 +22,9 @@ jobs:
   deploy:
     name: Deploy Frontends
     runs-on: [ self-hosted, dev ]  # 개발 러너만(상용 러너는 prod 라벨) — docs/deploy/prod-release.md §1
+    permissions:
+      contents: read
+      actions: read   # 같은 커밋의 백엔드 배포(deploy-server) 상태 조회용
     env:
       # 개발 서버 전용 — 테스트용 게스트 로그인 버튼을 웹 빌드에 굽는다(compose 기본값은 숨김)
       VITE_ENABLE_GUEST_LOGIN: "true"
@@ -40,6 +43,38 @@ jobs:
       run: |
         docker run --rm -v "$PWD/market_web:/src:ro" node:20-alpine sh -c \
           'mkdir /app && cp -r /src/. /app && rm -rf /app/node_modules && cd /app && npm ci --no-audit --no-fund && npm test'
+
+    - name: Wait for backend deploy of the same commit (백엔드 → 웹 순서 보장)
+      # 같은 push 에 backend 변경이 있으면 deploy-server 도 함께 돈다. 웹이 먼저 끝나면 새 화면이 옛 API 를 불러
+      # 새 요청 값이 422 가 된다(2026-12-02 두 번 발생). 그 실행이 끝날 때까지 기다리고, 실패면 웹도 멈춘다.
+      # 웹만 바뀐 push 는 deploy-server 실행이 없어 바로 지나간다. 수동 실행은 기다리지 않는다.
+      if: github.event_name == 'push'
+      env:
+        GH_TOKEN: ${{ github.token }}
+        RUNS_API: ${{ github.api_url }}/repos/${{ github.repository }}/actions/workflows/deploy-server.yml/runs?head_sha=${{ github.sha }}&per_page=1
+      run: |
+        # 러너에 jq 가 없어도 되게 grep/sed 로 읽는다(workflow_runs[0] 의 최상위 status·conclusion)
+        q() { curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$RUNS_API"; }
+        field() { grep -o "\"$1\": *\(\"[a-z_]*\"\|null\|[0-9]*\)" | head -1 | sed -E 's/.*: *"?([a-z_0-9]*)"?/\1/'; }
+        # 같은 push 이벤트로 거의 동시에 만들어지지만, 늦게 잡힐 수 있어 30초까지 찾아본다
+        found=0
+        for _ in $(seq 1 6); do
+          [ "$(q | field total_count)" != "0" ] && { found=1; break; }
+          sleep 5
+        done
+        if [ "$found" = 0 ]; then echo "이 커밋의 백엔드 배포 없음(웹만 변경) — 바로 진행"; exit 0; fi
+        deadline=$((SECONDS + 1200))   # 백엔드 배포는 보통 1~3분, 넉넉히 20분
+        while :; do
+          body=$(q); status=$(printf '%s' "$body" | field status); conclusion=$(printf '%s' "$body" | field conclusion)
+          if [ "$status" = completed ]; then
+            if [ "$conclusion" = success ]; then echo "백엔드 배포 완료 — 웹 배포 진행"; exit 0; fi
+            echo "::error::같은 커밋의 백엔드 배포가 실패(${conclusion}) — 옛 API 에 새 화면을 올리지 않도록 웹 배포를 멈춘다"
+            exit 1
+          fi
+          if [ $SECONDS -ge $deadline ]; then echo "::error::백엔드 배포가 20분 안에 끝나지 않음(status=${status})"; exit 1; fi
+          echo "백엔드 배포 진행 중(status=${status}) — 기다림"
+          sleep 15
+        done
 
     - name: Load Production Env from Host (fail if missing)
       run: |
