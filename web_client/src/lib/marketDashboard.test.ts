@@ -109,6 +109,12 @@ describe('splitOverview', () => {
     const r = splitOverview([], [m('CPI'), m('ECOS:USDKRW'), m('DGS10')])
     expect(r.otherMacro.map((x) => x.seriesId)).toEqual(['CPI'])
     expect(r.rates.map((x) => x.seriesId)).toEqual(['DGS10'])
+    expect(r.krMacro).toEqual([])
+  })
+  it('국내 경제지표는 정해진 순서로 따로 묶고, 원/달러·모르는 ECOS 코드는 넣지 않는다', () => {
+    const r = splitOverview([], [m('ECOS:CURRENT_ACCOUNT'), m('ECOS:USDKRW'), m('CPI'), m('ECOS:CPI'), m('ECOS:NEW'), m('ECOS:BASE_RATE')])
+    expect(r.krMacro.map((x) => x.seriesId)).toEqual(['ECOS:BASE_RATE', 'ECOS:CPI', 'ECOS:CURRENT_ACCOUNT'])
+    expect(r.otherMacro.map((x) => x.seriesId)).toEqual(['CPI'])
   })
 })
 

@@ -34,6 +34,14 @@ describe('groupOverview', () => {
     expect(g.otherMacro.map((m) => m.seriesId)).toEqual(['CPIAUCSL']);
     expect(g.rates.map((m) => m.seriesId)).toEqual(['DGS10']);
   });
+
+  it('국내 경제지표는 정해진 순서로 따로 묶고, 원/달러·모르는 ECOS 코드는 넣지 않는다', () => {
+    const g = groupOverview([], [
+      mv('ECOS:CURRENT_ACCOUNT'), mv('ECOS:USDKRW'), mv('CPIAUCSL'), mv('ECOS:CPI'), mv('ECOS:NEW'), mv('ECOS:BASE_RATE'),
+    ]);
+    expect(g.krMacro.map((m) => m.seriesId)).toEqual(['ECOS:BASE_RATE', 'ECOS:CPI', 'ECOS:CURRENT_ACCOUNT']);
+    expect(g.otherMacro.map((m) => m.seriesId)).toEqual(['CPIAUCSL']);
+  });
 });
 
 describe('indexTone', () => {

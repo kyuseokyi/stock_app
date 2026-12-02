@@ -1,5 +1,6 @@
 import { formatPct, pnlClass } from '../../lib/format'
 import { indexBadge } from '../../lib/marketLive'
+import { formatShortDate, KR_DAILY_MACRO } from '../../lib/marketDashboard'
 import { THEME } from '../../lib/themeColors'
 import type { MacroValue, MarketIndex } from '../../types/market'
 import Card from '../ui/Card'
@@ -64,11 +65,11 @@ export function IndexCards({ indices, gridClass = 'grid-cols-2 sm:grid-cols-3 lg
 const fmtMacro = (m: MacroValue, v: number) =>
   m.unit === '천 명' ? `${Math.round(v).toLocaleString('ko-KR')}천 명` : `${v.toFixed(2)}${m.unit}`
 
-export function MacroCards({ macro }: { macro: MacroValue[] }) {
-  if (!macro.length) return null // FRED 키가 없으면 데이터가 없다 — 카드를 숨긴다
+export function MacroCards({ macro, title = '미국 경제지표', note }: { macro: MacroValue[]; title?: string; note?: string }) {
+  if (!macro.length) return null // FRED·ECOS 키가 없으면 데이터가 없다 — 카드를 숨긴다
   return (
     <div>
-      <h2 className="mb-2 text-sm font-bold text-ink">미국 경제지표</h2>
+      <h2 className="mb-2 text-sm font-bold text-ink">{title}</h2>
       <div className={`grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5 ${ODD_LAST_FULL}`}>
         {macro.map((m) => {
           const diff = m.prev == null ? null : m.value - m.prev
@@ -77,13 +78,14 @@ export function MacroCards({ macro }: { macro: MacroValue[] }) {
               <div className="truncate text-xs text-ink-muted">{m.name}</div>
               <div className="mt-1 text-base font-bold text-ink">{fmtMacro(m, m.value)}</div>
               <div className="text-xs text-ink-muted">
-                {m.date.slice(0, 7)}
+                {KR_DAILY_MACRO.includes(m.seriesId) ? `${formatShortDate(m.date)} 기준` : m.date.slice(0, 7)}
                 {diff != null && ` · 직전 대비 ${diff >= 0 ? '+' : ''}${m.unit === '천 명' ? Math.round(diff).toLocaleString('ko-KR') : diff.toFixed(2)}`}
               </div>
             </Card>
           )
         })}
       </div>
+      {note ? <p className="mt-1.5 text-xs text-ink-muted">{note}</p> : null}
     </div>
   )
 }

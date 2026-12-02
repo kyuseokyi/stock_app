@@ -30,7 +30,7 @@ import {
   splitCarousel,
 } from '../dashboard';
 import { hasFeatured } from '../featured';
-import { groupOverview, NEUTRAL_HINT } from '../overview-groups';
+import { groupOverview, KR_MACRO_NOTE, NEUTRAL_HINT } from '../overview-groups';
 import type { FlowSource } from '../rest-types';
 import type { GroupKind } from '../types';
 import { useAutoRefresh } from '../use-auto-refresh';
@@ -170,6 +170,11 @@ export function MarketSection({ onMore, onOpenGroup, onHeader, access }: Props) 
           {otherIndices.map((ix) => <IndexCard key={ix.code} index={ix} />)}
         </Group>
       ) : null}
+      {g.krMacro.length > 0 ? (
+        <Group title="국내 경제지표" note={KR_MACRO_NOTE}>
+          {g.krMacro.map((m) => <MacroCard key={m.seriesId} macro={m} />)}
+        </Group>
+      ) : null}
       {g.otherMacro.length > 0 ? (
         <Group title="미국 경제지표">
           {g.otherMacro.map((m) => <MacroCard key={m.seriesId} macro={m} />)}
@@ -243,11 +248,12 @@ export function MarketSection({ onMore, onOpenGroup, onHeader, access }: Props) 
 }
 
 /** 카드 묶음 — 제목 + 2열 격자 */
-function Group({ title, children }: { title: string; children: ReactNode }) {
+function Group({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
     <View style={styles.group}>
       <Text style={styles.groupTitle} accessibilityRole="header">{title}</Text>
       <View style={styles.grid}>{children}</View>
+      {note ? <Text style={styles.groupNote}>{note}</Text> : null}
     </View>
   );
 }
@@ -269,6 +275,7 @@ const styles = StyleSheet.create((theme) => ({
   carousel: { gap: theme.gap(1.25), paddingHorizontal: theme.gap(2.5) },
   group: { gap: theme.gap(1) },
   groupTitle: { fontSize: 18, fontWeight: '800', color: theme.colors.text },
+  groupNote: { fontSize: 12, color: theme.colors.textSecondary },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: theme.gap(1.5) },
   card: { backgroundColor: theme.colors.surface, borderRadius: theme.radius.card, paddingHorizontal: theme.gap(2.5), paddingVertical: theme.gap(2), gap: theme.gap(1.5) },
   muted: { fontSize: 14, color: theme.colors.textSecondary },
