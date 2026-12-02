@@ -381,3 +381,61 @@ async def test_groups_paging_and_legacy_array(api, maker):
     paged = (await client.get(f"{BASE}/groups", params={"date": "2026-11-26", "page": 1, "page_size": 5})).json()
     assert paged["total"] == 2 and [g["direction"] for g in paged["items"]] == ["up", "down"]
     assert paged["theme_source"] == "kiwoom"
+
+
+async def _list(client, **params):
+    base = {"date": "2026-11-26"}
+    return (await client.get(BASE, params={**base, **params})).json()["items"]
+
+
+async def test_sort_name_default_asc_and_desc(api, maker):
+    client, state = api
+    state["user"] = await _seed(maker)
+    async with maker() as s:  # 이름 순서가 티커 순서와 다르게
+        b = await s.get(DailySurgeStock, (T, "B"))
+        b.name = "가나다"
+        await s.commit()
+    asc = await _list(client, mode="surge", sort="name")  # order 생략 → 가나다순
+    assert [i["ticker"] for i in asc] == ["B", "A", "F"]
+    assert [i["rank"] for i in asc] == [1, 2, 3]
+    desc = await _list(client, mode="surge", sort="name", order="desc")
+    assert [i["ticker"] for i in desc] == ["F", "A", "B"]
+
+
+async def test_sort_close_both_orders(api, maker):
+    client, state = api
+    state["user"] = await _seed(maker)
+    assert [i["ticker"] for i in await _list(client, mode="surge", sort="close")] == ["F", "A", "B"]
+    assert [i["ticker"] for i in await _list(client, mode="surge", sort="close", order="asc")] == ["B", "A", "F"]
+
+
+async def test_sort_dart_count_ties_by_trading_value(api, maker):
+    client, state = api
+    state["user"] = await _seed(maker)
+    # value 모드 = V(대금 90000, 공시 0), A(1200, 0), C(800, 1)
+    desc = await _list(client, mode="value", sort="dart_count")
+    assert [i["ticker"] for i in desc] == ["C", "V", "A"]  # 공시 많은 순, 동률은 대금 큰 순
+    asc = await _list(client, mode="value", sort="dart_count", order="asc")
+    assert [i["ticker"] for i in asc] == ["V", "A", "C"]  # 동률은 방향과 무관하게 대금 큰 순
+
+
+async def test_sort_numeric_nulls_always_last(api, maker):
+    client, state = api
+    state["user"] = await _seed(maker)
+    async with maker() as s:
+        a = await s.get(DailySurgeStock, (T, "A"))
+        a.volume_ratio = None
+        f = await s.get(DailySurgeStock, (T, "F"))
+        f.volume_ratio = 500.0
+        await s.commit()
+    desc = await _list(client, mode="surge", sort="volume_ratio", order="desc")
+    assert [i["ticker"] for i in desc] == ["F", "B", "A"]
+    asc = await _list(client, mode="surge", sort="volume_ratio", order="asc")
+    assert [i["ticker"] for i in asc] == ["B", "F", "A"]  # None 은 오름차순에서도 맨 뒤
+
+
+async def test_sort_rejects_unknown_key(api, maker):
+    client, state = api
+    state["user"] = await _seed(maker)
+    r = await client.get(BASE, params={"date": "2026-11-26", "mode": "surge", "sort": "nope"})
+    assert r.status_code == 422

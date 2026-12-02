@@ -116,6 +116,19 @@ def _page(items: list, page: int, page_size: int) -> tuple[list, dict]:
     return items[start:start + page_size], {"total": total, "page": page, "page_size": page_size, "pages": pages}
 
 
+def _sort_stocks(picked: list, key: str, desc: bool) -> list:
+    """목록 정렬 — name 은 가나다, dart_count 는 공시 건수(동률은 거래대금 큰 순), 숫자는 None 을 항상 맨 뒤로."""
+    if key == "name":
+        return sorted(picked, key=lambda s: (s.name or "", s.ticker), reverse=desc)
+    if key == "dart_count":
+        base = sorted(picked, key=lambda s: (-s.trading_value, s.ticker))
+        return sorted(base, key=lambda s: len(s.dart_items or []), reverse=desc)  # 안정 정렬 — 동률은 base 순서
+    non_null = sorted((s for s in picked if getattr(s, key) is not None), key=lambda s: s.ticker)
+    non_null.sort(key=lambda s: getattr(s, key), reverse=desc)
+    nulls = sorted((s for s in picked if getattr(s, key) is None), key=lambda s: s.ticker)
+    return non_null + nulls
+
+
 async def list_stocks(db: AsyncSession, d: date, *, mode: str, band: str = "all", market: str = "ALL",
                       dart_only: bool = False, sort: str | None = None, order: str | None = None,
                       page: int = 1, page_size: int = 30) -> dict:
@@ -129,14 +142,8 @@ async def list_stocks(db: AsyncSession, d: date, *, mode: str, band: str = "all"
         picked = [s for s in picked if s.dart_items]
     key, default_order = _default_sort(mode)
     if sort is not None:
-        key, default_order = sort, "desc"
-    desc = (order or default_order) == "desc"
-
-    def _key(s: DailySurgeStock):
-        v = getattr(s, key)
-        return (v is None, -(v or 0) if desc else (v or 0), s.ticker)
-
-    picked.sort(key=_key)
+        key, default_order = sort, ("asc" if sort == "name" else "desc")
+    picked = _sort_stocks(picked, key, (order or default_order) == "desc")
     ranks = {s.ticker: i for i, s in enumerate(picked, 1)}  # 거르기·정렬 뒤 전체 순위(쪽이 바뀌어도 이어짐)
     shown, meta = _page(picked, page, page_size)
     notes = await _notes(db, d)
