@@ -67,7 +67,7 @@ MACRO_NAMES = {
     "ECOS:KTB10Y": ("국고채 10년", "%"),
     "ECOS:CPI": ("한국 소비자물가(전년 대비)", "%"),
     "ECOS:UNEMP": ("한국 실업률", "%"),
-    "ECOS:CURRENT_ACCOUNT": ("경상수지", "억 달러"),
+    "ECOS:CURRENT_ACCOUNT": ("한국 경상수지", "억 달러"),
 }
 # 저장값 → 화면 단위 배율(ECOS 경상수지는 백만 달러 → 억 달러)
 MACRO_SCALE = {"ECOS:CURRENT_ACCOUNT": 0.01}
@@ -320,7 +320,7 @@ def kr_indices() -> list[dict]:
 
 
 def macro() -> list[dict]:
-    """거시 지표(FRED + ECOS 원/달러)만 — 시세 비노출일 때 marketOverview 가 쓴다(KIS 지수·장중 Redis 를 읽지 않음)."""
+    """거시 지표(FRED + ECOS 원/달러·국내 6종)만 — 시세 비노출일 때 marketOverview 가 쓴다(KIS 지수·장중 Redis 를 읽지 않음)."""
     return _macro()
 
 

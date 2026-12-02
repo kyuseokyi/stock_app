@@ -1,5 +1,6 @@
 import { formatPct, pnlClass } from '../../lib/format'
 import { indexBadge } from '../../lib/marketLive'
+import { formatShortDate, KR_DAILY_MACRO } from '../../lib/marketDashboard'
 import { THEME } from '../../lib/themeColors'
 import type { MacroValue, MarketIndex } from '../../types/market'
 import Card from '../ui/Card'
@@ -77,7 +78,7 @@ export function MacroCards({ macro, title = '미국 경제지표', note }: { mac
               <div className="truncate text-xs text-ink-muted">{m.name}</div>
               <div className="mt-1 text-base font-bold text-ink">{fmtMacro(m, m.value)}</div>
               <div className="text-xs text-ink-muted">
-                {m.date.slice(0, 7)}
+                {KR_DAILY_MACRO.includes(m.seriesId) ? `${formatShortDate(m.date)} 기준` : m.date.slice(0, 7)}
                 {diff != null && ` · 직전 대비 ${diff >= 0 ? '+' : ''}${m.unit === '천 명' ? Math.round(diff).toLocaleString('ko-KR') : diff.toFixed(2)}`}
               </div>
             </Card>
