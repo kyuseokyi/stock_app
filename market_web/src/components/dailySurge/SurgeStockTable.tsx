@@ -1,11 +1,36 @@
-import type { SurgeStock } from '../../api/dailySurge'
+import type { SortOrder, SurgeSort, SurgeStock } from '../../api/dailySurge'
 import { fmtDiff, fmtPrice, fmtRate, fmtValue, fmtVolume, rateClass, themeLabel } from '../../lib/dailySurge'
 
-// 급등·급락·거래대금 상위·교집합 종목 표 — 이름을 누르면 오른쪽에 종목 상세.
-interface Props {
+// 급등·급락·거래대금 상위·교집합 종목 표 — 이름을 누르면 오른쪽에 종목 상세. 머리글을 누르면 그 기준으로 서버 정렬.
+interface ListProps {
   items: SurgeStock[]
   selected: string | null
   onSelect: (s: SurgeStock) => void
+}
+interface Props extends ListProps {
+  sort: SurgeSort
+  order: SortOrder
+  onSort: (key: SurgeSort) => void
+}
+
+const SORT_LABEL: Record<SurgeSort, string> = {
+  name: '종목명', close: '종가', change_price: '전일대비', change_rate: '등락률',
+  volume: '거래량', volume_ratio: '거래량 배수', trading_value: '거래대금', dart_count: '공시 건수',
+}
+
+function SortButton({ k, text, sort, order, onSort }: { k: SurgeSort; text: string } & Pick<Props, 'sort' | 'order' | 'onSort'>) {
+  const active = sort === k
+  return (
+    <button type="button" aria-label={`${SORT_LABEL[k]} 정렬`} onClick={() => onSort(k)}
+      className={`inline-flex items-center gap-0.5 ${active ? 'font-semibold text-brand-strong' : 'hover:text-ink'}`}>
+      {text}
+      <span aria-hidden className={active ? '' : 'opacity-40'}>{active ? (order === 'desc' ? '▼' : '▲') : '↕'}</span>
+    </button>
+  )
+}
+
+function ariaSort(keys: SurgeSort[], sort: SurgeSort, order: SortOrder): 'ascending' | 'descending' | 'none' {
+  return keys.includes(sort) ? (order === 'desc' ? 'descending' : 'ascending') : 'none'
 }
 
 function themeLine(s: SurgeStock): string {
@@ -31,7 +56,7 @@ function Badges({ s }: { s: SurgeStock }) {
 }
 
 // 좁은 화면(768px 미만)용 카드 목록 — 7열 표는 최소 760px 이라 휴대폰에서 가로 스크롤이 생긴다.
-function MobileList({ items, selected, onSelect }: Props) {
+function MobileList({ items, selected, onSelect }: ListProps) {
   return (
     <ul className="flex flex-col overflow-hidden rounded-card bg-surface md:hidden">
       {items.map((s, i) => (
@@ -64,7 +89,8 @@ function MobileList({ items, selected, onSelect }: Props) {
   )
 }
 
-export default function SurgeStockTable({ items, selected, onSelect }: Props) {
+export default function SurgeStockTable({ items, selected, onSelect, sort, order, onSort }: Props) {
+  const sp = { sort, order, onSort }
   if (items.length === 0) {
     return <p className="rounded-card bg-surface p-6 text-center text-sm text-ink-muted">조건에 맞는 종목이 없습니다.</p>
   }
@@ -76,12 +102,24 @@ export default function SurgeStockTable({ items, selected, onSelect }: Props) {
         <thead>
           <tr className="bg-fill text-right text-xs text-ink-muted">
             <th scope="col" className="px-3 py-2 text-left font-medium">순위</th>
-            <th scope="col" className="px-3 py-2 text-left font-medium">종목 · 대표 테마</th>
-            <th scope="col" className="px-3 py-2 font-medium">종가 / 전일대비</th>
-            <th scope="col" className="px-3 py-2 font-medium">등락률</th>
-            <th scope="col" className="px-3 py-2 font-medium">거래량 (전일 대비)</th>
-            <th scope="col" className="px-3 py-2 font-medium">거래대금</th>
-            <th scope="col" className="px-3 py-2 text-center font-medium">공시·메모</th>
+            <th scope="col" aria-sort={ariaSort(['name'], sort, order)} className="px-3 py-2 text-left font-medium">
+              <SortButton k="name" text="종목" {...sp} /> · 테마
+            </th>
+            <th scope="col" aria-sort={ariaSort(['close', 'change_price'], sort, order)} className="px-3 py-2 font-medium">
+              <SortButton k="close" text="종가" {...sp} /> / <SortButton k="change_price" text="전일대비" {...sp} />
+            </th>
+            <th scope="col" aria-sort={ariaSort(['change_rate'], sort, order)} className="px-3 py-2 font-medium">
+              <SortButton k="change_rate" text="등락률" {...sp} />
+            </th>
+            <th scope="col" aria-sort={ariaSort(['volume', 'volume_ratio'], sort, order)} className="px-3 py-2 font-medium">
+              <SortButton k="volume" text="거래량" {...sp} /> (<SortButton k="volume_ratio" text="전일대비" {...sp} />)
+            </th>
+            <th scope="col" aria-sort={ariaSort(['trading_value'], sort, order)} className="px-3 py-2 font-medium">
+              <SortButton k="trading_value" text="거래대금" {...sp} />
+            </th>
+            <th scope="col" aria-sort={ariaSort(['dart_count'], sort, order)} className="px-3 py-2 text-center font-medium">
+              <SortButton k="dart_count" text="공시" {...sp} />·메모
+            </th>
           </tr>
         </thead>
         <tbody>
