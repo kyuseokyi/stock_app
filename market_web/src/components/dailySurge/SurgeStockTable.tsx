@@ -22,9 +22,10 @@ function SortButton({ k, text, sort, order, onSort }: { k: SurgeSort; text: stri
   const active = sort === k
   return (
     <button type="button" aria-label={`${SORT_LABEL[k]} 정렬`} aria-pressed={active} onClick={() => onSort(k)}
-      className={`inline-flex items-center gap-0.5 ${active ? 'font-semibold text-brand-strong' : 'hover:text-ink'}`}>
+      className={`inline-flex items-center gap-0.5 whitespace-nowrap ${active ? 'font-semibold text-brand-strong' : 'hover:text-ink'}`}>
       {text}
-      <span aria-hidden className={active ? '' : 'opacity-40'}>{active ? (order === 'desc' ? '▼' : '▲') : '↕'}</span>
+      {/* 화살표 칸 폭 고정 — 활성·비활성이 바뀌어도 머리글 오른쪽 끝선이 숫자와 맞게 */}
+      <span aria-hidden className={`inline-block w-3 text-center ${active ? '' : 'opacity-40'}`}>{active ? (order === 'desc' ? '▼' : '▲') : '↕'}</span>
     </button>
   )
 }
@@ -46,11 +47,11 @@ function Badges({ s }: { s: SurgeStock }) {
   return (
     <>
       {s.dart_items.length > 0 && (
-        <span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs text-danger">
+        <span className="whitespace-nowrap rounded-full bg-danger-soft px-2 py-0.5 text-xs text-danger">
           {s.dart_items[0].when === 'same' ? '당일' : '전일'} {s.dart_keywords[0] ?? '공시'}
         </span>
       )}
-      {s.note && <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs text-brand-strong">메모</span>}
+      {s.note && <span className="whitespace-nowrap rounded-full bg-brand-soft px-2 py-0.5 text-xs text-brand-strong">메모</span>}
     </>
   )
 }
@@ -100,25 +101,32 @@ export default function SurgeStockTable({ items, selected, onSelect, sort, order
     <div className="hidden overflow-x-auto rounded-card bg-surface md:block">
       <table className="w-full min-w-[760px] border-collapse text-sm">
         <thead>
-          <tr className="bg-fill text-right text-xs text-ink-muted">
+          {/* 머리글은 줄바꿈 없이, 두 값 칸은 셀처럼 위(큰 값)·아래(작은 값) 두 줄로 쌓아 숫자와 끝선을 맞춘다 */}
+          <tr className="whitespace-nowrap bg-fill text-right align-bottom text-xs text-ink-muted">
             <th scope="col" className="px-3 py-2 text-left font-medium">순위</th>
             <th scope="col" aria-sort={ariaSort(['name'], sort, order)} className="px-3 py-2 text-left font-medium">
               <SortButton k="name" text="종목" {...sp} /> · 테마
             </th>
             <th scope="col" aria-sort={ariaSort(['close', 'change_price'], sort, order)} className="px-3 py-2 font-medium">
-              <SortButton k="close" text="종가" {...sp} /> / <SortButton k="change_price" text="전일대비" {...sp} />
+              <div className="flex flex-col items-end gap-0.5">
+                <SortButton k="close" text="종가" {...sp} />
+                <SortButton k="change_price" text="전일대비" {...sp} />
+              </div>
             </th>
             <th scope="col" aria-sort={ariaSort(['change_rate'], sort, order)} className="px-3 py-2 font-medium">
               <SortButton k="change_rate" text="등락률" {...sp} />
             </th>
             <th scope="col" aria-sort={ariaSort(['volume', 'volume_ratio'], sort, order)} className="px-3 py-2 font-medium">
-              <SortButton k="volume" text="거래량" {...sp} /> (<SortButton k="volume_ratio" text="전일대비" {...sp} />)
+              <div className="flex flex-col items-end gap-0.5">
+                <SortButton k="volume" text="거래량" {...sp} />
+                <SortButton k="volume_ratio" text="전일대비" {...sp} />
+              </div>
             </th>
             <th scope="col" aria-sort={ariaSort(['trading_value'], sort, order)} className="px-3 py-2 font-medium">
               <SortButton k="trading_value" text="거래대금" {...sp} />
             </th>
             <th scope="col" aria-sort={ariaSort(['dart_count'], sort, order)} className="px-3 py-2 text-center font-medium">
-              <SortButton k="dart_count" text="공시" {...sp} />·메모
+              <SortButton k="dart_count" text="공시" {...sp} /> · 메모
             </th>
           </tr>
         </thead>
@@ -135,16 +143,17 @@ export default function SurgeStockTable({ items, selected, onSelect, sort, order
                   {s.sector_name && <span className="text-xs text-ink-muted">업종 {s.sector_name}</span>}
                 </button>
               </td>
-              <td className="px-3 py-2 text-right">
+              {/* 숫자 칸은 줄바꿈 금지(예: '10.24조' 가 '10.24 / 조' 로 갈라지지 않게) + 자릿수 폭 고정 */}
+              <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">
                 <div className="font-medium text-ink">{fmtPrice(s.close)}</div>
                 <div className={`text-xs ${rateClass(s.change_price)}`}>{fmtDiff(s.change_price)}</div>
               </td>
-              <td className={`px-3 py-2 text-right font-bold ${rateClass(s.change_rate)}`}>{fmtRate(s.change_rate)}</td>
-              <td className="px-3 py-2 text-right text-ink">
+              <td className={`whitespace-nowrap px-3 py-2 text-right font-bold tabular-nums ${rateClass(s.change_rate)}`}>{fmtRate(s.change_rate)}</td>
+              <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-ink">
                 {fmtVolume(s.volume)}
                 <div className="text-xs text-ink-muted">{volumeRatio(s)}</div>
               </td>
-              <td className="px-3 py-2 text-right font-medium text-ink">{fmtValue(s.trading_value)}</td>
+              <td className="whitespace-nowrap px-3 py-2 text-right font-medium tabular-nums text-ink">{fmtValue(s.trading_value)}</td>
               <td className="px-3 py-2 text-center">
                 <div className="flex flex-wrap justify-center gap-1">
                   <Badges s={s} />
