@@ -21,7 +21,7 @@ import { useReturnRefresh } from '../../hooks/useReturnRefresh'
 import { useVisibleInterval } from '../../hooks/useVisibleInterval'
 import { hasFeatured } from '../../lib/featured'
 import { closeBasisLabel, formatPct, kstDateString, pnlClass } from '../../lib/format'
-import { flowCaption, formatBasis, hasFlowData, indexHeaderBasis, marketSession, moversTitle, splitOverview, tickerNames } from '../../lib/marketDashboard'
+import { flowCaption, formatBasis, hasFlowData, indexHeaderBasis, KR_MACRO_NOTE, marketSession, moversTitle, splitOverview, tickerNames } from '../../lib/marketDashboard'
 import { MARKET_REFRESH_MS } from '../../lib/marketLive'
 import { marketDataVisible, visibleIndices } from '../../lib/marketAccess'
 import type { GroupKind, MacroValue, MarketIndex } from '../../types/market'
@@ -279,7 +279,7 @@ export default function OverviewTab() {
               ) : null}
             />
           )}
-          <MacroCards macro={split.krMacro} title="국내 경제지표" />
+          <MacroCards macro={split.krMacro} title="국내 경제지표" note={KR_MACRO_NOTE} />
           <MacroCards macro={split.otherMacro} />
         </>
       )}

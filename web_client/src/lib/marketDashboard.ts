@@ -118,6 +118,8 @@ const HEADLINE_CODES = ['KR:0001', 'KR:1001', 'US:COMP', 'US:SPX', 'US:SOX']
 const FLOW_CODES = ['FX:USDKRW', 'US:VIX']
 const RATE_SERIES = ['DGS10', 'DGS2']
 /** 국내 경제지표(한국은행 ECOS) 순서 — 원/달러(ECOS:USDKRW)는 홈 전용이라 넣지 않는다(모바일 overview-groups 와 같은 목록) */
+/** 국내 경제지표 출처 — 소비자물가·실업률은 통계청 작성(ECOS 경유)이라 함께 밝힌다(모바일과 같은 문구) */
+export const KR_MACRO_NOTE = '출처 한국은행 경제통계시스템(ECOS) · 소비자물가·실업률은 통계청 작성'
 export const KR_MACRO_SERIES = ['ECOS:BASE_RATE', 'ECOS:KTB3Y', 'ECOS:KTB10Y', 'ECOS:CPI', 'ECOS:UNEMP', 'ECOS:CURRENT_ACCOUNT']
 
 /** 개요 데이터 나누기 — 처음 보는 코드도 버리지 않고 '그 밖의 지수'나 '돈의 흐름' 끝에 붙인다 */

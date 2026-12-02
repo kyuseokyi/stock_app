@@ -12,6 +12,8 @@ export const RATE_SERIES = ['DGS10', 'DGS2'];
 export const KR_MACRO_SERIES = [
   'ECOS:BASE_RATE', 'ECOS:KTB3Y', 'ECOS:KTB10Y', 'ECOS:CPI', 'ECOS:UNEMP', 'ECOS:CURRENT_ACCOUNT',
 ];
+/** 국내 경제지표 출처 — 한국은행 작성분 외에 소비자물가·실업률은 통계청 작성(ECOS 경유)이라 함께 밝힌다(웹과 같은 문구) */
+export const KR_MACRO_NOTE = '출처 한국은행 경제통계시스템(ECOS) · 소비자물가·실업률은 통계청 작성';
 /** 매 영업일 관측되는 시리즈(FRED 국채·금리차, ECOS 기준금리·국고채) — 카드에 월이 아니라 날짜로 표시 */
 export const DAILY_SERIES = ['DGS10', 'DGS2', 'T10Y2Y', 'ECOS:BASE_RATE', 'ECOS:KTB3Y', 'ECOS:KTB10Y'];
 /** 오르는 게 좋은 일이 아닌 지표 — 상승 색 대신 회색에 부호, 뜻을 한 줄로(웹 MarketTab 과 같은 문구) */
