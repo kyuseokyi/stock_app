@@ -214,3 +214,119 @@ def test_overlap_recollect_is_idempotent():
                             ("ECOS:USDKRW", date(2026, 11, 20)): 1390.0}
     # 테이블이 같은 키를 하나로 접는 엔진인지(멱등의 근거)
     assert "ReplacingMergeTree(ingested_at)" in chm.MACRO_DDL and "ORDER BY (series_id, date)" in chm.MACRO_DDL
+
+
+# ---------------------------------------------------------------- 국내 거시 지표(KR_SERIES)
+def test_parse_monthly_time_is_first_day():
+    data = _ok([{"TIME": "202610", "DATA_VALUE": "117.5", "ITEM_NAME1": "총지수"},
+                {"TIME": "202609", "DATA_VALUE": "117.1", "ITEM_NAME1": "총지수"}])
+    assert ecos.parse_rows(data, expect_name="총지수") == [(date(2026, 9, 1), 117.1), (date(2026, 10, 1), 117.5)]
+
+
+def test_parse_name_check_ignores_spaces_and_parens():
+    data = _ok([{"TIME": "20261119", "DATA_VALUE": "2.61", "ITEM_NAME1": "국고채 3년"}])
+    assert ecos.parse_rows(data, expect_name="국고채(3년)") == [(date(2026, 11, 19), 2.61)]
+    data = _ok([{"TIME": "20261119", "DATA_VALUE": "2.50", "ITEM_NAME1": "한국은행 기준금리"}])
+    assert ecos.parse_rows(data, expect_name="기준금리") == [(date(2026, 11, 19), 2.5)]
+
+
+def test_parse_name_mismatch_raises():
+    # 코드가 틀려 다른 지표가 오면 저장하지 않는다(틀린 숫자를 화면에 내보내지 않게)
+    data = _ok([{"TIME": "20261119", "DATA_VALUE": "2.9", "ITEM_NAME1": "회사채(3년, AA-)"}])
+    with pytest.raises(ecos.EcosError) as ei:
+        ecos.parse_rows(data, expect_name="국고채(3년)")
+    assert "항목 이름" in str(ei.value)
+
+
+def test_find_item_code_by_exact_name_and_cycle():
+    data = {"StatisticItemList": {"row": [
+        {"ITEM_CODE": "A1", "ITEM_NAME": "실업자", "CYCLE": "M"},
+        {"ITEM_CODE": "A2", "ITEM_NAME": "실업률", "CYCLE": "Q"},
+        {"ITEM_CODE": "A3", "ITEM_NAME": "실업률", "CYCLE": "M"},
+    ]}}
+    assert ecos.find_item_code(data, "실업률", "M") == "A3"
+    assert ecos.find_item_code(data, "고용률", "M") is None
+    assert ecos.find_item_code({"RESULT": {"CODE": "INFO-200"}}, "실업률", "M") is None
+
+
+def test_client_series_monthly_url_and_item_lookup():
+    class S(_Session):
+        def get(self, url, timeout=None):
+            self.urls.append(url)
+            if "StatisticItemList" in url:
+                return _Resp({"StatisticItemList": {"row": [{"ITEM_CODE": "U1", "ITEM_NAME": "실업률", "CYCLE": "M"}]}})
+            return _Resp(_ok([{"TIME": "202610", "DATA_VALUE": "2.6", "ITEM_NAME1": "실업률"}]))
+
+    s = S()
+    unemp = next(x for x in ecos.KR_SERIES if x.series_id == "ECOS:UNEMP")
+    out = ecos.EcosClient("k", session=s).series(unemp, date(2026, 9, 1), date(2026, 11, 19))
+    assert out == [(date(2026, 10, 1), 2.6)]
+    assert s.urls == ["https://ecos.bok.or.kr/api/StatisticItemList/k/json/kr/1/500/901Y027",
+                      "https://ecos.bok.or.kr/api/StatisticSearch/k/json/kr/1/80/901Y027/M/202609/202611/U1"]
+
+
+def test_client_series_item_not_found_raises():
+    s = _Session(_Resp({"StatisticItemList": {"row": []}}))
+    unemp = next(x for x in ecos.KR_SERIES if x.series_id == "ECOS:UNEMP")
+    with pytest.raises(ecos.EcosError):
+        ecos.EcosClient("k", session=s).series(unemp, date(2026, 9, 1), date(2026, 11, 19))
+
+
+def test_kr_series_ids_are_ecos_prefixed_and_named_in_query():
+    from apps.stock_api.services import market_query as mq
+    for s in ecos.KR_SERIES:
+        assert s.series_id.startswith("ECOS:")  # 옛 앱은 이 접두어를 '미국 경제지표'에서 뺀다
+        assert s.series_id in mq.MACRO_NAMES
+
+
+def _macro_fakes(monkeypatch, seen, fail=()):
+    class C:
+        def __init__(self, key):
+            pass
+
+        def series(self, s, start, end):
+            seen.append(("fetch", s.series_id, start, end))
+            if s.series_id in fail:
+                raise ecos.EcosError("ECOS 항목 이름이 달라요")
+            return [(end, 1.0)]
+
+    monkeypatch.setenv("ECOS_API_KEY", KEY)
+    monkeypatch.setattr(md.ecos, "EcosClient", C)
+    monkeypatch.setattr(md.chm, "ensure_market_tables", lambda **kw: None)
+    monkeypatch.setattr(md.chm, "latest_macro_date",
+                        lambda s, **kw: date(2026, 11, 1) if s == "ECOS:KTB3Y" else None)
+    monkeypatch.setattr(md.chm, "upsert_macro", lambda s, obs, **kw: seen.append(("upsert", s)) or len(obs))
+
+
+def test_macro_task_skipped_without_key(monkeypatch, local_default):
+    monkeypatch.delenv("ECOS_API_KEY", raising=False)
+    assert md.collect_ecos_macro() == {"skipped": "ECOS_API_KEY 없음"}
+
+
+def test_macro_task_one_failure_does_not_stop_others(monkeypatch, local_default):
+    seen = []
+    _macro_fakes(monkeypatch, seen, fail={"ECOS:UNEMP"})
+    out = md.collect_ecos_macro(today=date(2026, 11, 20))
+    ids = [s.series_id for s in ecos.KR_SERIES]
+    assert out["ok"] == [i for i in ids if i != "ECOS:UNEMP"]
+    assert out["failed"] == [{"series_id": "ECOS:UNEMP", "error": "ECOS 항목 이름이 달라요"}]
+    assert out["inserted"] == len(ids) - 1
+    assert ("upsert", "ECOS:UNEMP") not in seen
+    starts = {x[1]: x[2] for x in seen if x[0] == "fetch"}
+    assert starts["ECOS:KTB3Y"] == date(2026, 10, 2)  # 최신 - 30일(일별)
+    assert starts["ECOS:CPI"] == date(2026, 11, 20) - md.timedelta(days=md.ECOS_MACRO_BACKFILL_DAYS)
+
+
+def test_macro_task_readonly_without_local_skips(monkeypatch):
+    monkeypatch.setenv("MARKET_DATA_SOURCE", "prod_readonly")
+    monkeypatch.delenv("CLICKHOUSE_LOCAL_HOST", raising=False)
+    seen = []
+    _macro_fakes(monkeypatch, seen)
+    assert md.collect_ecos_macro(today=date(2026, 11, 20)) == {"skipped": "prod_readonly"}
+    assert seen == []
+
+
+def test_macro_beat_registered():
+    assert "collector.collect_ecos_macro" in ca.celery_app.tasks
+    names = [n for n, e in ca.celery_app.conf.beat_schedule.items() if e["task"] == "collector.collect_ecos_macro"]
+    assert sorted(names) == ["collect-ecos-macro", "collect-ecos-macro-evening"]

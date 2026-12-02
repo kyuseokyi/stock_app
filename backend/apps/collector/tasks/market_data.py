@@ -380,6 +380,52 @@ def collect_ecos_usdkrw(today: date | None = None) -> dict:
     return {"series_id": sid, "inserted": inserted, "latest": last.isoformat() if last else None}
 
 
+# ---------------------------------------------------------------- ECOS(한국은행) 국내 거시 지표
+# 처음엔 전년 대비(CPI)를 계산할 만큼 넉넉히, 그다음엔 겹쳐 받는다 — 월별은 수정 발표가 몇 달 뒤에도 나와 길게 겹친다
+ECOS_MACRO_BACKFILL_DAYS = 800
+ECOS_MACRO_OVERLAP_DAYS = {"D": 30, "M": 150}
+
+
+@celery_app.task(name="collector.collect_ecos_macro")
+def collect_ecos_macro(today: date | None = None) -> dict:
+    """국내 거시 지표(ecos.KR_SERIES: 기준금리·국고채 3·10년·CPI·실업률·경상수지) → macro_series.
+
+    쓰기 위치·prod_readonly 건너뛰기는 collect_ecos_usdkrw 와 같다. 지표 하나 실패가 나머지를 막지 않는다.
+    응답 항목 이름이 기대와 다르면(코드 오류) 저장하지 않고 failed 에 남긴다. 실패 문장에 키·URL 을 남기지 않는다.
+    """
+    key = ecos.api_key()
+    if key is None:
+        log.info("ECOS_API_KEY 없음 — 국내 거시 지표(ECOS) 수집 건너뜀")
+        return {"skipped": "ECOS_API_KEY 없음"}
+    if market_data_readonly() and not local_client_configured():
+        return readonly_skip("collector.collect_ecos_macro")
+    today = today or date.today()
+    ch = {"client": get_local_client()} if local_client_configured() else {}
+    client = ecos.EcosClient(key)
+    ok, failed, inserted = [], [], 0
+    try:
+        chm.ensure_market_tables(**ch)
+    except Exception as e:  # noqa: BLE001
+        log.warning("ECOS 국내 거시 수집 실패(테이블): %s", type(e).__name__)
+        return {"ok": [], "failed": [{"series_id": "*", "error": type(e).__name__}], "inserted": 0}
+    for s in ecos.KR_SERIES:
+        try:
+            latest = chm.latest_macro_date(s.series_id, **ch)
+            start = (today - timedelta(days=ECOS_MACRO_BACKFILL_DAYS) if latest is None
+                     else latest - timedelta(days=ECOS_MACRO_OVERLAP_DAYS.get(s.cycle, 30)))
+            rows = client.series(s, start, today)
+            inserted += chm.upsert_macro(s.series_id, rows, **ch)
+            ok.append(s.series_id)
+        except ecos.EcosError as e:
+            log.warning("ECOS 국내 거시 수집 실패 %s: %s", s.series_id, e)
+            failed.append({"series_id": s.series_id, "error": str(e)})
+        except Exception as e:  # noqa: BLE001 — CH 오류 등. 원문에 키가 섞일 수 있어 종류만 남긴다
+            log.warning("ECOS 국내 거시 수집 실패 %s: %s", s.series_id, type(e).__name__)
+            failed.append({"series_id": s.series_id, "error": type(e).__name__})
+    log.info("ECOS 국내 거시 수집: ok=%d failed=%d inserted=%d", len(ok), len(failed), inserted)
+    return {"ok": ok, "failed": failed, "inserted": inserted}
+
+
 # ---------------------------------------------------------------- 일일 파이프라인
 def _daily_ohlcv() -> dict:
     return collect_all_daily()

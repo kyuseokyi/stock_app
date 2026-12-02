@@ -166,6 +166,18 @@ def test_overview_indices_and_macro_yoy(ch):
                             "value": 4.2, "prev": 4.1, "source": "FRED"}
 
 
+def test_macro_kr_series_cpi_yoy_and_current_account_scale(ch):
+    # 국내 지표 — CPI 는 전년 대비 %, 경상수지는 백만 달러 → 억 달러, 출처 ECOS
+    ch([[("ECOS:CPI", date(2025, 9, 1), 100.0), ("ECOS:CPI", date(2025, 10, 1), 100.0),
+         ("ECOS:CPI", date(2026, 9, 1), 102.0), ("ECOS:CPI", date(2026, 10, 1), 102.5),
+         ("ECOS:CURRENT_ACCOUNT", date(2026, 8, 1), 6543.2), ("ECOS:CURRENT_ACCOUNT", date(2026, 9, 1), 9876.5)]])
+    by = {m["series_id"]: m for m in mq.macro()}
+    assert by["ECOS:CPI"]["name"] == "한국 소비자물가(전년 대비)" and by["ECOS:CPI"]["source"] == "ECOS"
+    assert by["ECOS:CPI"]["value"] == pytest.approx(2.5) and by["ECOS:CPI"]["prev"] == pytest.approx(2.0)
+    ca = by["ECOS:CURRENT_ACCOUNT"]
+    assert ca["unit"] == "억 달러" and ca["value"] == pytest.approx(98.765) and ca["prev"] == pytest.approx(65.432)
+
+
 def test_macro_includes_ecos_usdkrw(ch):
     # 한국은행 ECOS 원/달러(일별) — 수준값 그대로, 출처 ECOS. 시세 비노출 경로(macro())에도 같은 목록
     rows = [("DGS10", date(2026, 11, 18), 4.10), ("DGS10", date(2026, 11, 19), 4.12),

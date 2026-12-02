@@ -117,6 +117,16 @@ celery_app.conf.beat_schedule = {
         "task": "collector.collect_ecos_usdkrw",
         "schedule": crontab(hour=17, minute=30, day_of_week="mon-fri"),
     },
+    # 국내 거시 지표(한국은행 ECOS: 기준금리·국고채 3·10년·CPI·실업률·경상수지) — ECOS_API_KEY 없으면 건너뜀.
+    # 국고채 금리는 장 마감 뒤 그날 값이 오르므로 18:10, 월별 지표 발표(오전 8시 전후)는 10:40 실행이 받는다. 겹쳐 받아 멱등.
+    "collect-ecos-macro": {
+        "task": "collector.collect_ecos_macro",
+        "schedule": crontab(hour=10, minute=40, day_of_week="mon-fri"),
+    },
+    "collect-ecos-macro-evening": {
+        "task": "collector.collect_ecos_macro",
+        "schedule": crontab(hour=18, minute=10, day_of_week="mon-fri"),
+    },
     "collect-ipo-events": {
         "task": "collector.collect_ipo_events",
         "schedule": crontab(hour=21, minute=30),
