@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { useAuthStore } from '@/features/auth/store';
+import { createLatest } from '@/features/market/latest';
 import { ApiError } from '@/lib/api';
 
 import { commentErrorMessage } from './comment-actions';
@@ -39,14 +40,21 @@ export function useComments(blogId: number) {
     setState(Number.isFinite(blogId) ? (s) => ({ ...s, loading: true, error: null }) : INVALID_ID);
   }
 
-  // 요청만 하고 결과를 넣는다(상태는 응답 콜백 안에서만 바꾼다)
+  // 요청 번호 — 글·로그인 사용자가 바뀐 뒤·언마운트 뒤 늦게 온 옛 응답(첫 조회·다시 시도·새로고침)이 지금 목록을 덮지 않게
+  const [gate] = useState(createLatest);
+
+  // 요청만 하고 결과를 넣는다(상태는 응답 콜백 안에서만 바꾼다). seq 보다 뒤에 시작한 요청이 있으면 버린다
   const fetchInto = useCallback(
-    (): Promise<void> =>
+    (seq: number): Promise<void> =>
       fetchComments(blogId).then(
-        (comments) => setState({ data: comments, loading: false, error: null }),
-        () => setState({ data: [], loading: false, error: '댓글을 불러오지 못했습니다.' }),
+        (comments) => {
+          if (gate.isLatest(seq)) setState({ data: comments, loading: false, error: null });
+        },
+        () => {
+          if (gate.isLatest(seq)) setState({ data: [], loading: false, error: '댓글을 불러오지 못했습니다.' });
+        },
       ),
-    [blogId],
+    [blogId, gate],
   );
 
   /** [다시 시도] — "불러오는 중"으로 바꾸고 다시 받는다 */
@@ -56,20 +64,24 @@ export function useComments(blogId: number) {
       return;
     }
     setState((s) => ({ ...s, loading: true, error: null }));
-    await fetchInto();
-  }, [blogId, fetchInto]);
+    await fetchInto(gate.next());
+  }, [blogId, gate, fetchInto]);
 
   /** 당겨서 새로고침 — 기존 댓글을 그대로 두고, 성공하면 바꾼다(실패는 throw → 토스트). */
   const refresh = useCallback(async () => {
     if (!Number.isFinite(blogId)) return;
+    const seq = gate.current(); // 번호를 올리지 않는다 — 진행 중인 조회를 막지 않고, 그 뒤 조건이 바뀌면 버린다
     const comments = await fetchComments(blogId);
-    setState({ data: comments, loading: false, error: null });
-  }, [blogId]);
+    if (gate.isLatest(seq)) setState({ data: comments, loading: false, error: null });
+  }, [blogId, gate]);
 
   // userId: 로그인 사용자가 바뀌면 다시 받는다(본문에서 직접 쓰지 않음 — 토큰은 http 클라이언트가 부착)
   useEffect(() => {
-    if (Number.isFinite(blogId)) void fetchInto();
-  }, [blogId, userId, fetchInto]);
+    if (Number.isFinite(blogId)) void fetchInto(gate.next());
+    return () => {
+      gate.next(); // 글·사용자가 바뀌거나 화면을 떠나면 진행 중인 응답은 버린다
+    };
+  }, [blogId, userId, gate, fetchInto]);
 
   const submit = useCallback(
     async (content: string): Promise<boolean> => {
