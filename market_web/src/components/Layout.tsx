@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import { logout, refreshMe } from '../api/auth'
 import { ADMIN_WEB_URL } from '../config'
@@ -64,7 +64,10 @@ export default function Layout() {
         <Sidebar />
         <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 sm:py-8">
           <div className="mx-auto max-w-7xl">
-            <Outlet />
+            {/* 화면 조각을 받는 동안 — 머리말·사이드바는 그대로 두고 본문 자리만 */}
+            <Suspense fallback={<p className="py-16 text-center text-sm text-ink-muted">불러오는 중…</p>}>
+              <Outlet />
+            </Suspense>
           </div>
         </main>
       </div>
