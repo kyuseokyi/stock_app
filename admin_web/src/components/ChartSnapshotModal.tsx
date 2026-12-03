@@ -1,3 +1,4 @@
+import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { useEffect, useRef, useState } from 'react'
 import type { MouseEvent as ReactMouseEvent } from 'react'
 import {
@@ -235,6 +236,10 @@ export default function ChartSnapshotModal({ open, onClose, onInsert }: ChartSna
   const chPtsRef = useRef<DataPoint[]>([]) // 채널 진행 점들(첫 선 2점)
   const editDragRef = useRef<EditDragState | null>(null) // 끌고 있는 수평선·2중추세선
   const suppressClickRef = useRef(false) // 핸들 드래그 직후의 click(그리기 추가) 억제
+
+  // 진행 중인 드로잉이 있는지(채널 점·사각형 드래그·미리보기·글자 입력)
+  const drawingInProgress = () =>
+    Boolean(chPtsRef.current.length || dragStartRef.current || channelPreview || preview || textInput)
 
   // 그리는 중 ESC → 진행 중 드로잉 취소(모달은 유지)
   useEffect(() => {
@@ -665,10 +670,22 @@ export default function ChartSnapshotModal({ open, onClose, onInsert }: ChartSna
   const boxWidth = boxRef.current?.clientWidth ?? 0
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="flex max-h-[90vh] w-full max-w-[1344px] flex-col overflow-hidden rounded-2xl bg-white p-5 shadow-xl">
+    // Radix Dialog — dialog 역할·제목 연결·포커스 가두기·Esc 닫기·닫은 뒤 포커스 복귀·뒤 화면 스크롤 잠금
+    <DialogPrimitive.Root open onOpenChange={(o) => { if (!o) onClose() }}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40" />
+        <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4">
+      <DialogPrimitive.Content
+        aria-describedby={undefined}
+        // 그리는 중 Esc 는 그리기만 취소(위 keydown 처리) — 모달은 유지
+        onEscapeKeyDown={(e) => { if (drawingInProgress()) e.preventDefault() }}
+        // 바깥을 실수로 눌러 그려 둔 도형을 잃지 않게 — 닫기는 ✕·취소·Esc 로만
+        onInteractOutside={(e) => e.preventDefault()}
+        className="pointer-events-auto flex max-h-[90vh] w-full max-w-[1344px] flex-col overflow-hidden rounded-2xl bg-white p-5 shadow-xl">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-lg font-bold text-slate-900">차트 삽입 — 종목 검색</h3>
+          <DialogPrimitive.Title asChild>
+            <h3 className="text-lg font-bold text-slate-900">차트 삽입 — 종목 검색</h3>
+          </DialogPrimitive.Title>
           <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-600" aria-label="닫기">
             ✕
           </button>
@@ -992,7 +1009,9 @@ export default function ChartSnapshotModal({ open, onClose, onInsert }: ChartSna
             본문에 삽입
           </button>
         </div>
-      </div>
-    </div>
+      </DialogPrimitive.Content>
+        </div>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   )
 }
