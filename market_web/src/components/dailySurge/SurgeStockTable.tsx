@@ -132,10 +132,12 @@ export default function SurgeStockTable({ items, selected, onSelect, sort, order
         </thead>
         <tbody>
           {items.map((s, i) => (
-            <tr key={s.ticker} className={`border-t border-line ${selected === s.ticker ? 'bg-brand-soft' : ''}`}>
+            // 행 전체가 클릭 영역. 이름 버튼은 키보드(Tab·Enter)용으로 남기고, 그 클릭은 행으로 올라와 한 번만 처리된다.
+            <tr key={s.ticker} onClick={() => onSelect(s)}
+              className={`cursor-pointer border-t border-line ${selected === s.ticker ? 'bg-brand-soft' : 'hover:bg-fill'}`}>
               <td className="px-3 py-2 text-ink-muted">{s.rank ?? i + 1}</td>
               <td className="px-3 py-1">
-                <button type="button" onClick={() => onSelect(s)} className="flex min-h-[44px] flex-col justify-center text-left">
+                <button type="button" aria-pressed={selected === s.ticker} className="flex min-h-[44px] flex-col justify-center text-left">
                   <span className="font-bold text-ink">
                     {s.name} <span className="text-xs font-normal text-ink-muted">{s.ticker} · {s.market}</span>
                   </span>
