@@ -3,6 +3,7 @@ import React, { lazy, Suspense } from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
+import AppToaster from './components/AppToaster'
 import './index.css'
 import { installChunkReload } from './lib/chunkReload'
 import { ConfirmHost } from './lib/confirm'
@@ -25,6 +26,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       </BrowserRouter>
       {/* confirmAction() 이 띄우는 확인 대화상자 자리(브라우저 confirm 대체) */}
       <ConfirmHost />
+      {/* showToast() 안내 표시 자리 — 없으면 저장·실패·차단 안내가 하나도 안 보인다 */}
+      <AppToaster />
       {Devtools && (
         <Suspense fallback={null}>
           <Devtools initialIsOpen={false} />
