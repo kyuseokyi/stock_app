@@ -42,6 +42,7 @@ export default function TierPolicyMatrix({ onLoaded }: { onLoaded?: (p: RolePoli
 
   const save = async (tier: EditableTier) => {
     // 저장하면 그 등급 관리자 전원에게 바로 적용된다(회수 포함) — 무엇이 바뀌는지 보여 주고 한 번 묻는다
+    setSaving(tier)  // 묻는 동안에도 저장 버튼을 막는다(연타로 확인창이 두 번 뜨지 않게)
     const policy = data.tiers.find((t) => t.tier === tier)
     const before = policy?.permissions ?? []
     const after = draft[tier] ?? []
@@ -53,8 +54,10 @@ export default function TierPolicyMatrix({ onLoaded }: { onLoaded?: (p: RolePoli
       `'${policy?.label ?? tier}' 등급 관리자 전원에게 바로 적용돼요.\n\n${lines.join('\n')}`,
       { danger: removed.length > 0, confirmLabel: '저장' },
     )
-    if (!ok) return
-    setSaving(tier)
+    if (!ok) {
+      setSaving(null)
+      return
+    }
     try {
       apply(await updateRolePolicy(tier, draft[tier] ?? []))
       showToast('등급 권한을 저장했어요. 그 등급 관리자에게 바로 적용돼요.', { icon: '✅' })

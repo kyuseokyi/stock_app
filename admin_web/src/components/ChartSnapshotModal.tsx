@@ -221,6 +221,7 @@ export default function ChartSnapshotModal({ open, onClose, onInsert }: ChartSna
 
   // 차트(lightweight-charts) 인스턴스 — 데이터가 바뀔 때만 다시 만든다. 도형은 primitive 상태만 갱신.
   const boxRef = useRef<HTMLDivElement | null>(null)
+  const searchRef = useRef<HTMLInputElement | null>(null)
   const apiRef = useRef<IChartApi | null>(null)
   const seriesRef = useRef<SeriesSet | null>(null)
   const drawRef = useRef<DrawingsPrimitive | null>(null)
@@ -681,6 +682,8 @@ export default function ChartSnapshotModal({ open, onClose, onInsert }: ChartSna
         onEscapeKeyDown={(e) => { if (drawingInProgress()) e.preventDefault() }}
         // 바깥을 실수로 눌러 그려 둔 도형을 잃지 않게 — 닫기는 ✕·취소·Esc 로만
         onInteractOutside={(e) => e.preventDefault()}
+        // 열리면 첫 포커스는 종목 검색칸(✕ 버튼이 아니라)
+        onOpenAutoFocus={(e) => { e.preventDefault(); searchRef.current?.focus() }}
         className="pointer-events-auto flex max-h-[90vh] w-full max-w-[1344px] flex-col overflow-hidden rounded-2xl bg-white p-5 shadow-xl">
         <div className="mb-3 flex items-center justify-between">
           <DialogPrimitive.Title asChild>
@@ -694,6 +697,7 @@ export default function ChartSnapshotModal({ open, onClose, onInsert }: ChartSna
         {/* 검색 */}
         <div className="relative">
           <input
+            ref={searchRef}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value)

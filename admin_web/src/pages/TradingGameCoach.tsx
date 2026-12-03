@@ -137,13 +137,16 @@ function CoachEditor() {
       return
     }
     // 발행은 모든 사용자에게 바로 보인다(이미 발행된 브리핑이면 그 내용을 바꾼다) — 한 번 묻는다
+    setSaving(true)  // 묻는 동안에도 버튼을 막는다(연타로 확인창이 두 번 뜨지 않게)
     if (action === 'publish') {
       const msg = isPublished
         ? '이미 발행된 브리핑을 이 내용으로 바꿀까요? 모든 사용자에게 바로 보여요.'
         : '이 브리핑을 모든 사용자에게 바로 공개할까요?'
-      if (!await confirmAction(msg, { confirmLabel: '발행' })) return
+      if (!await confirmAction(msg, { confirmLabel: '발행' })) {
+        setSaving(false)
+        return
+      }
     }
-    setSaving(true)
     try {
       const saved = await upsertCoachMessage({
         season_id: seasonId,

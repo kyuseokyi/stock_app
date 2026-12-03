@@ -123,13 +123,25 @@ function SendPanel() {
       showToast('예약 시각을 입력하세요.', { icon: '⚠️' })
       return
     }
-    // 즉시 발송은 되돌릴 수 없다 — 대상 기기 수를 보여 주고 한 번 묻는다(force 재시도는 이미 물은 뒤라 건너뜀)
+    // 즉시 발송은 되돌릴 수 없다 — 대상 기기 수를 보여 주고 한 번 묻는다(force 재시도는 이미 물은 뒤라 건너뜀).
+    // 묻는 동안에도 busy 로 버튼을 막아 연타로 확인창·발송이 두 번 나가지 않게 하고, 기기 수는 묻기 직전에 새로 받는다.
     if (mode === 'now' && !force) {
-      const n = preview?.target_count
+      setBusy(true)
+      let n = preview?.target_count
+      try {
+        const fresh = await previewFundNotice(date)
+        setPreview(fresh)
+        n = fresh.target_count
+      } catch {
+        // 미리보기를 못 받아도 확인은 묻는다(마지막으로 본 수 또는 '전체')
+      }
       const who = n == null ? '대상 기기 전체' : `대상 기기 ${n.toLocaleString('ko-KR')}대`
       const ok = await confirmAction(`${who}에 지금 바로 알림을 보낼까요? 보낸 알림은 되돌릴 수 없어요.`,
         { danger: true, confirmLabel: '지금 발송' })
-      if (!ok) return
+      if (!ok) {
+        setBusy(false)
+        return
+      }
     }
     setBusy(true)
     try {

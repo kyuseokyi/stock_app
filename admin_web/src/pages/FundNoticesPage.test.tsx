@@ -49,4 +49,15 @@ describe('FundNoticesPage — 지금 발송', () => {
     await waitFor(() => expect(api.createFundNotice).toHaveBeenCalledTimes(1))
     expect(api.createFundNotice.mock.calls[0][0]).toMatchObject({ mode: 'now', force: false })
   })
+
+  it('확인 문구의 기기 수는 묻기 직전에 새로 받은 값이다', async () => {
+    confirmAction.mockResolvedValue(false)
+    api.previewFundNotice.mockResolvedValueOnce({ target_count: 1234, last_send: null })
+      .mockResolvedValue({ target_count: 5678, last_send: null })
+    await pressSendNow()
+    await waitFor(() => expect(confirmAction).toHaveBeenCalledTimes(1))
+    expect(confirmAction.mock.calls[0][0]).toContain('5,678대')
+    // 취소 뒤에는 다시 누를 수 있다
+    await waitFor(() => expect(screen.getByRole('button', { name: '지금 발송' })).toBeEnabled())
+  })
 })

@@ -9,6 +9,7 @@ describe('ChartSnapshotModal', () => {
     render(<ChartSnapshotModal open onClose={() => {}} onInsert={() => {}} />)
     const dialog = screen.getByRole('dialog', { name: /차트 삽입/ })
     expect(dialog.contains(document.activeElement)).toBe(true)
+    expect(document.activeElement?.tagName).toBe('INPUT')  // 첫 포커스는 종목 검색칸
   })
 
   it('Esc 로 닫히고, 바깥을 눌러서는 닫히지 않는다(그린 도형 보호)', () => {
