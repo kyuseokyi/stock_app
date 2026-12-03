@@ -33,7 +33,7 @@ const OTA_OPTIONS: { value: OtaPolicy; label: string; desc: string }[] = [
 ]
 
 // 폼은 문자열 위주(빈 문자열 허용) — 저장할 때 null 로 정리한다
-interface FormState {
+export interface FormState {
   latest_version: string
   min_supported_version: string
   force_update_enabled: boolean
@@ -100,8 +100,14 @@ function validate(f: FormState): string | null {
   return null
 }
 
-function dangerList(f: FormState): string[] {
+// 저장하면 사용자에게 바로 영향이 가는 변경 목록(있으면 저장 전에 한 번 묻는다).
+// savedMin: 지금 서버에 저장된 최소 지원 버전 — 이보다 올리면 그 사이 버전 앱이 모두 업데이트 전까지 막힌다.
+export function dangerList(f: FormState, savedMin?: string): string[] {
   const list: string[] = []
+  const min = f.min_supported_version.trim()
+  if (savedMin && isValidSemver(savedMin) && isValidSemver(min) && compareSemver(min, savedMin) === 1) {
+    list.push(`· 최소 지원 버전 ${savedMin} → ${min} — 그보다 낮은 버전 사용자는 업데이트 전까지 앱을 쓸 수 없어요`)
+  }
   if (f.is_maintenance) list.push('· 서버 점검 모드 켬 — 앱 진입 시 점검 안내가 떠요')
   if (f.force_update_enabled) list.push('· 스토어 강제 업데이트 켬 — 모든 사용자가 스토어로 이동해야 해요')
   if (f.ota_policy === 'MANDATORY') list.push('· OTA 강제 즉시 재시작 — 새 번들을 받은 사용자는 거부할 수 없어요')
@@ -189,9 +195,10 @@ export default function AppVersionsPage() {
       showToast(error, { icon: '⚠️' })
       return
     }
-    const danger = dangerList(form)
+    const danger = dangerList(form, saved[platform]?.min_supported_version)
     const name = platform === 'android' ? 'Android' : 'iOS'
-    if (danger.length && !await confirmAction(`${name} 에 아래 설정을 적용할까요?\n\n${danger.join('\n')}`)) return
+    if (danger.length && !await confirmAction(`${name} 에 아래 설정을 적용할까요?\n\n${danger.join('\n')}`,
+      { danger: true, confirmLabel: '적용' })) return
     setBusy(true)
     try {
       const out = await updateAppVersion(platform, toPayload(form))

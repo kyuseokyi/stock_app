@@ -62,20 +62,23 @@ export default function NotificationToaster() {
   const dismiss = (id: string) => setToasts((prev) => prev.filter((t) => t.id !== id))
 
   return (
-    <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-[min(20rem,calc(100vw-2rem))] flex-col gap-2">
+    // 영역을 늘 그려 두고 aria-live 로 알린다 — 저장 결과·입력 오류가 토스트로만 나오는 화면이 많아
+    // 화면 읽기 사용자는 이것이 없으면 실패 이유를 듣지 못한다
+    <div role="status" aria-live="polite"
+      className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-[min(20rem,calc(100vw-2rem))] flex-col gap-2">
       {toasts.map((t) => (
         <div
           key={t.id}
           className="pointer-events-auto flex items-start gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-lg"
         >
-          <span className="mt-0.5 text-lg">{t.icon || '🔔'}</span>
+          <span aria-hidden className="mt-0.5 text-lg">{t.icon || '🔔'}</span>
           <p className="flex-1 text-sm text-slate-700">{t.text}</p>
           <button
             onClick={() => dismiss(t.id)}
             className="shrink-0 text-slate-400 hover:text-slate-600"
-            aria-label="닫기"
+            aria-label="알림 닫기"
           >
-            ✕
+            <span aria-hidden>✕</span>
           </button>
         </div>
       ))}

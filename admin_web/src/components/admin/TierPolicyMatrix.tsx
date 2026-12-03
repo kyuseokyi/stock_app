@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getRolePolicies, updateRolePolicy } from '../../api/adminAccounts'
 import { apiErrorMessage } from '../../lib/apiError'
 import { showToast } from '../../lib/toast'
+import { confirmAction } from '@/lib/confirm'
 import type { AdminPermissionKey, EditableTier, RolePolicies } from '../../types/api'
 
 // 등급별 권한 표 — 행: 권한, 열: 슈퍼 관리자(고정) · 운영 · 분석 · 에디터. 칸을 눌러 바꾸고 등급마다 저장.
@@ -40,7 +41,23 @@ export default function TierPolicyMatrix({ onLoaded }: { onLoaded?: (p: RolePoli
   }
 
   const save = async (tier: EditableTier) => {
-    setSaving(tier)
+    // 저장하면 그 등급 관리자 전원에게 바로 적용된다(회수 포함) — 무엇이 바뀌는지 보여 주고 한 번 묻는다
+    setSaving(tier)  // 묻는 동안에도 저장 버튼을 막는다(연타로 확인창이 두 번 뜨지 않게)
+    const policy = data.tiers.find((t) => t.tier === tier)
+    const before = policy?.permissions ?? []
+    const after = draft[tier] ?? []
+    const label = (k: AdminPermissionKey) => data.permissions.find((p) => p.key === k)?.label ?? k
+    const added = after.filter((k) => !before.includes(k)).map(label)
+    const removed = before.filter((k) => !after.includes(k)).map(label)
+    const lines = [...added.map((l) => `· 추가: ${l}`), ...removed.map((l) => `· 회수: ${l}`)]
+    const ok = await confirmAction(
+      `'${policy?.label ?? tier}' 등급 관리자 전원에게 바로 적용돼요.\n\n${lines.join('\n')}`,
+      { danger: removed.length > 0, confirmLabel: '저장' },
+    )
+    if (!ok) {
+      setSaving(null)
+      return
+    }
     try {
       apply(await updateRolePolicy(tier, draft[tier] ?? []))
       showToast('등급 권한을 저장했어요. 그 등급 관리자에게 바로 적용돼요.', { icon: '✅' })

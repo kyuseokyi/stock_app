@@ -525,10 +525,15 @@ function QuizzesPanel() {
                       >
                         <td className="whitespace-nowrap px-3 py-2 text-slate-400">{q.id}</td>
                         <td className="whitespace-nowrap px-3 py-2">
-                          <div className="font-medium text-slate-800">{q.ticker}</div>
-                          <div className="text-xs text-slate-400">
-                            {q.base_date} · {q.window_bars ?? 60}봉 → {q.horizon_bars ?? DEFAULT_HORIZON}일
-                          </div>
+                          {/* 키보드(Tab·Enter)용 입구 — 클릭은 행(onClick)으로 올라가 한 번만 처리된다 */}
+                          <button type="button" aria-pressed={selectedId === q.id}
+                            aria-label={`퀴즈 ${q.id}번 상세 — ${q.ticker} ${q.base_date}`}
+                            className="rounded text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500">
+                            <div className="font-medium text-slate-800">{q.ticker}</div>
+                            <div className="text-xs text-slate-400">
+                              {q.base_date} · {q.window_bars ?? 60}봉 → {q.horizon_bars ?? DEFAULT_HORIZON}일
+                            </div>
+                          </button>
                         </td>
                         <td className="min-w-[96px] break-keep px-3 py-2 text-slate-700">{q.pattern_type}</td>
                         <td className={`min-w-[120px] break-keep px-3 py-2 ${changeColor(q)}`}>
