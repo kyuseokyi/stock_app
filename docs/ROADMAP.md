@@ -241,6 +241,13 @@
 - [x] Phase 3 (관리자 웹 `admin_web` 전체 스크리너 상시 노출) — `feature/app-identity-nav` 구현 완료(2026-11-18, 배포·머지 전): 사용자 화면 스위치와 무관하게 관리자 웹 `시장 데이터` 사이드바에 `조건검색(/market/finder)` 및 `차트 패턴(/market/patterns)` 화면을 추가해 4대 스크리너(`주도주 · 5·20 정배열 · 조건검색 · 차트 패턴`) 전부 상시 노출
 
 
+### 시장 신용융자·투자자예탁금(금투협) & 종목별 신용잔고(KIS) 수집 및 `market_web` 표시
+> 상세 설계 및 플랜: [`docs/credit_balance_and_market_funds_spec_and_plan.md`](credit_balance_and_market_funds_spec_and_plan.md)
+- [ ] Phase 1 (실측 Probe): 공공데이터포털 `금융위원회_금융투자협회종합통계정보`(`kofia/probe.py`) 및 KIS 일별신용잔고 `FHPST04760000`(`kis/probe_credit.py`) 실측으로 응답 키·단위·`UN`/`J` 동작 확정
+- [ ] Phase 2 (수집 파이프라인 & CH 저장): 금투협 시장 전체 신용융자·투자자예탁금(`macro_series` `KOFIA:*`, 평일 14:00·18:30) + KIS 전종목 일별신용잔고(`stock_credit_daily`, 20:30 일일 파이프라인 `credit` 단계 & 60일 백필) + `데이터 현황`/수동 실행 연동
+- [ ] Phase 3 (스크리너 & 조회 API): `screener_daily` 컬럼(`credit_rate`, `credit_chg5`)·프리셋(`credit_high`, `credit_drop`) 및 `stock_api` `/api/v1/admin/market/credit/*` (`/overview`, `/ranking`, `/stocks/{ticker}`, `SCREENER_VIEW` 가드) 구현
+- [ ] Phase 4 (`market_web` UI): 신규 메뉴 `/credit` (`신용·자금 현황`: 금투협 시장 자금 차트 + KIS 종목 랭킹·컬럼 정렬) 및 공용 `StockCreditCard`를 `데이터 검증`·`정배열 스크리너`·`급등락 분석`·`조건검색` 상세에 통합
+
 ### 관리자 시장 데이터 독립 웹(`market_web`) 분리 (Cloudflare 별도 서브도메인 + `market` 동시 세션)
 > 상세 설계 및 플랜: [`docs/market_web_separation_spec_and_plan.md`](market_web_separation_spec_and_plan.md)
 - [ ] Step 1 (백엔드 — 동시 세션 & CORS): `user_sessions` 체크 제약에 `'market'` 플랫폼 추가(Alembic 마이그레이션), `POST /api/v1/auth/login` 선택 `platform: Literal["admin", "market"]`(기본 `"admin"` 하위 호환), `backend/shared/cors.py`에 `market.haezean.com`·로컬 5174/3002 추가
@@ -310,6 +317,7 @@
 ---
 
 ## 참고 문서
+- **시장 신용융자·투자자예탁금(금투협) & 종목별 신용잔고(KIS) 수집·표시 명세: `docs/credit_balance_and_market_funds_spec_and_plan.md`**
 - **5·20 정배열 스크리너 종목 차트 개선(240일선·볼린저밴드·기본 줌 확대) 명세: `docs/ma_screener_chart_ma240_bb_zoom_spec.md`**
 - **급등락·거래대금 분석 화면 간소화(3탭) 및 컬럼별 정렬 명세: `docs/daily_surge_ui_simplification_and_column_sort_spec.md`**
 - **관리자 시장 데이터 독립 웹(`market_web`) 분리 설계 및 구현 플랜: `docs/market_web_separation_spec_and_plan.md`**
