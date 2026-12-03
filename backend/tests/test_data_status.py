@@ -14,6 +14,11 @@ from shared.clickhouse_schema import CLICKHOUSE_DB as DB
 
 D = date(2026, 10, 16)  # 금요일 = 기준 거래일
 SECRET = "fred-secret-value"
+ECOS_SECRET = "ecos-secret-value"
+# 일별(원/달러·기준금리·국고채)은 기준일 그대로, 월별은 그달 1일 저장 + 발표 시차(경상수지는 두 달 늦게)
+ECOS_ROWS = [["ECOS:USDKRW", D], ["ECOS:BASE_RATE", D], ["ECOS:KTB3Y", D], ["ECOS:KTB10Y", D],
+             ["ECOS:CPI", date(2026, 9, 1)], ["ECOS:UNEMP", date(2026, 9, 1)],
+             ["ECOS:CURRENT_ACCOUNT", date(2026, 8, 1)]]
 
 
 class _CH:
@@ -38,7 +43,9 @@ def _routes(**over):
         "index": (f"FROM {DB}.market_index_daily", [["KR:0001", D], ["KR:1001", D], ["US:SPX", D - timedelta(days=1)]]),
         "investor": (f"FROM {DB}.investor_daily", [[D, 2300]]),
         "fund": (f"FROM {DB}.fundamentals_periodic", [[datetime(2026, 10, 10, 10, 30), 2500]]),
-        "macro": (f"FROM {DB}.macro_series", [["CPIAUCSL", date(2026, 8, 15)], ["DGS10", D]]),
+        # FRED·ECOS 가 같은 macro_series 에 있다 — 각 묶음은 자기 시리즈만 골라 본다
+        "macro": (f"FROM {DB}.macro_series", [["CPIAUCSL", date(2026, 8, 15)], ["DGS10", D - timedelta(days=1)],
+                                               *ECOS_ROWS]),
         "canslim": (f"FROM {DB}.canslim_daily", [[D, 2100]]),
         "groups": (f"FROM {DB}.market_group_daily", [[D, "sector", 40], [D, "theme", 150]]),
     }
@@ -59,6 +66,7 @@ def env(monkeypatch):
     monkeypatch.setattr(ds, "_ipo_stats", lambda today: (datetime(2026, 10, 15, 12, 30, tzinfo=timezone.utc), 4))
     monkeypatch.setattr(ds, "get_sync_redis", lambda: fake)
     monkeypatch.setenv("FRED_API_KEY", SECRET)
+    monkeypatch.setenv("ECOS_API_KEY", ECOS_SECRET)
     monkeypatch.setenv("FUNDAMENTALS_Q_CUMULATIVE", "true")
 
     def use(**over):
@@ -77,18 +85,25 @@ def test_all_ok(env):
     out = ds.build_status()
     got = _by_key(out)
     assert out["ref_date"] == "2026-10-16"
-    assert list(got) == ["daily", "indices_kr", "indices_us", "investor", "fundamentals", "macro", "ipo",
-                         "canslim", "market_groups"]
+    assert list(got) == ["daily", "indices_kr", "indices_us", "investor", "fundamentals", "macro", "macro_kr",
+                         "ipo", "canslim", "market_groups"]
     assert {k: v["status"] for k, v in got.items()} == {
         "daily": "ok", "indices_kr": "ok", "indices_us": "ok", "investor": "ok", "fundamentals": "ok",
-        "macro": "stale", "ipo": "ok", "canslim": "ok", "market_groups": "ok"}  # CPIAUCSL 45일 초과
+        "macro": "stale", "macro_kr": "ok", "ipo": "ok", "canslim": "ok",
+        "market_groups": "ok"}  # CPIAUCSL 45일 초과
     assert got["daily"]["count"] == 2400 and got["daily"]["unit"] == "종목"
     assert got["market_groups"]["count"] == 190 and "테마 150" in got["market_groups"]["note"]
     assert [i["status"] for i in got["macro"]["items"]] == ["stale", "ok"]
+    assert got["macro"]["latest"] == "2026-10-15"  # 같은 테이블의 ECOS 행(10-16)이 섞이지 않는다
+    kr = got["macro_kr"]
+    assert kr["count"] == 7 and kr["latest"] == "2026-10-16"
+    assert [i["code"] for i in kr["items"]][:2] == ["ECOS:USDKRW", "ECOS:BASE_RATE"]
+    assert kr["items"][0]["name"] == "원/달러"
     assert got["ipo"]["count"] == 4
-    assert out["settings"] == {"fred_key": True, "q_cumulative": "true"}
+    assert out["settings"] == {"fred_key": True, "ecos_key": True, "q_cumulative": "true"}
     assert out["pipeline"]["steps"][0]["name"] == "daily"
-    assert SECRET not in json.dumps(out, ensure_ascii=False)
+    dumped = json.dumps(out, ensure_ascii=False)
+    assert SECRET not in dumped and ECOS_SECRET not in dumped
 
 
 def test_stale_warn_and_off(env, monkeypatch):
@@ -98,10 +113,12 @@ def test_stale_warn_and_off(env, monkeypatch):
             investor=(f"FROM {DB}.investor_daily", [[D - timedelta(days=1), 2300]]),
             fund=(f"FROM {DB}.fundamentals_periodic", [[datetime(2026, 10, 3, 10, 30), 2500]]))
     monkeypatch.delenv("FRED_API_KEY")
+    monkeypatch.delenv("ECOS_API_KEY")
     monkeypatch.delenv("FUNDAMENTALS_Q_CUMULATIVE")
     monkeypatch.setattr(ds, "_ipo_stats", lambda today: (None, 0))
     out = ds.build_status()
     got = _by_key(out)
+    assert got["macro_kr"]["status"] == "off" and "ECOS_API_KEY" in got["macro_kr"]["note"]
     assert got["daily"]["status"] == "warn" and "20%" in got["daily"]["note"]
     assert got["indices_kr"]["status"] == "stale"
     assert [i["status"] for i in got["indices_kr"]["items"]] == ["ok", "stale"]
@@ -110,8 +127,26 @@ def test_stale_warn_and_off(env, monkeypatch):
     assert got["fundamentals"]["status"] == "stale"
     assert got["macro"]["status"] == "off"
     assert got["ipo"]["status"] == "empty"
-    assert out["settings"] == {"fred_key": False, "q_cumulative": "unset"}
+    assert out["settings"] == {"fred_key": False, "ecos_key": False, "q_cumulative": "unset"}
     assert out["pipeline"] is None
+
+
+def test_ecos_macro_stale_by_cycle(env):
+    """일별은 10일, 월별은 100일(그달 1일 저장 + 발표 시차) 넘으면 늦음. 한 번도 안 받은 지표도 늦음."""
+    env.use(macro=(f"FROM {DB}.macro_series", [
+        ["ECOS:USDKRW", D], ["ECOS:BASE_RATE", D - timedelta(days=11)], ["ECOS:KTB3Y", D - timedelta(days=10)],
+        ["ECOS:KTB10Y", D], ["ECOS:CPI", date(2026, 7, 1)], ["ECOS:CURRENT_ACCOUNT", date(2026, 7, 8)]]))
+    kr = _by_key(ds.build_status())["macro_kr"]
+    status = {i["code"]: i["status"] for i in kr["items"]}
+    assert status == {"ECOS:USDKRW": "ok", "ECOS:BASE_RATE": "stale", "ECOS:KTB3Y": "ok", "ECOS:KTB10Y": "ok",
+                      "ECOS:CPI": "stale", "ECOS:UNEMP": "stale", "ECOS:CURRENT_ACCOUNT": "ok"}
+    assert kr["status"] == "stale" and "3개" in kr["note"]
+
+
+def test_ecos_macro_empty(env):
+    env.use(macro=(f"FROM {DB}.macro_series", [["CPIAUCSL", D]]))
+    kr = _by_key(ds.build_status())["macro_kr"]
+    assert kr["status"] == "empty" and kr["latest"] is None
 
 
 def test_missing_table_is_empty_not_error(env):
@@ -164,7 +199,7 @@ def test_pipeline_client_failure_is_ignored(env, monkeypatch):
     monkeypatch.setattr(ds, "get_sync_redis", boom)
     out = ds.build_status()
     assert out["pipeline"] is None
-    assert len(out["datasets"]) == 9
+    assert len(out["datasets"]) == 10
 
 
 def test_market_groups_latest_date_ignores_tombstones(env, monkeypatch):
