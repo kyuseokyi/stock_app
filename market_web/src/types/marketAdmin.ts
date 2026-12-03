@@ -78,7 +78,8 @@ export interface MarketStatusReport {
   ref_date: string | null
   generated_at: string
   datasets: Dataset[]
-  settings: { fred_key: boolean; q_cumulative: 'true' | 'false' | 'unset' }
+  // ecos_key 는 옛 서버 응답에 없을 수 있다(없으면 화면은 '없음')
+  settings: { fred_key: boolean; ecos_key?: boolean; q_cumulative: 'true' | 'false' | 'unset' }
   pipeline: PipelineRecord | null
 }
 

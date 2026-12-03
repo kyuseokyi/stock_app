@@ -1,7 +1,7 @@
 """관리자 데이터 현황 — 데이터별 최신일·건수·상태, 설정 상태(값은 절대 반환하지 않음), 최근 일일 파이프라인.
 
 지연은 달력이 아니라 daily_prices 최신 거래일(ref)과 비교한다 → 휴장일 달력이 필요 없다.
-주기가 다른 데이터(재무 주 1회·FRED 월간·공모주)는 오늘 기준 일수로 따로 판정한다.
+주기가 다른 데이터(재무 주 1회·FRED 월간·ECOS 일별/월별·공모주)는 오늘 기준 일수로 따로 판정한다.
 전체 count() FINAL 은 쓰지 않는다(최신일 + 그날 종목 수만). 조회 하나가 실패해도 그 항목만 error.
 """
 from __future__ import annotations
@@ -12,7 +12,7 @@ from typing import Callable
 
 from sqlalchemy import func, select
 
-from apps.collector import fred
+from apps.collector import ecos, fred
 from apps.collector.market_indices import index_specs
 from apps.collector.tasks.canslim import q_cumulative_setting
 from shared import pipeline_record
@@ -29,6 +29,11 @@ DAILY_DROP_WARN = 0.10       # 전 거래일보다 종목 수가 10% 넘게 줄�
 US_STALE_DAYS = 4            # 미국은 시차·휴장 허용
 FUNDAMENTALS_STALE_DAYS = 8  # 매주 토요일 수집
 MACRO_STALE_DAYS = 45        # 월간 지표
+ECOS_STALE_DAYS = {"D": 10, "M": 100}  # 일별은 연휴 허용, 월별은 그달 1일 저장 + 발표 시차(경상수지 약 두 달)
+# 데이터 현황에 보이는 ECOS 지표 — 원/달러 + 국내 경제지표(ecos.KR_SERIES)
+ECOS_LABELS = {"ECOS:USDKRW": "원/달러", "ECOS:BASE_RATE": "기준금리", "ECOS:KTB3Y": "국고채 3년",
+               "ECOS:KTB10Y": "국고채 10년", "ECOS:CPI": "소비자물가", "ECOS:UNEMP": "실업률",
+               "ECOS:CURRENT_ACCOUNT": "경상수지"}
 IPO_STALE_DAYS = 3
 IPO_AHEAD_DAYS = 60
 LATE = "최신 거래일보다 늦어요"
@@ -162,24 +167,55 @@ def _fundamentals(today: date) -> dict:
     return _item("fundamentals", "재무(분기·연간)", d, int(rows[0][1]), "종목", "stale" if late else "ok", note)
 
 
+def _series_latest(ids: list[str]) -> dict[str, date | None]:
+    """macro_series 에서 시리즈별 최신일 — FRED·ECOS 가 같은 테이블이라 요청한 시리즈만 남긴다."""
+    rows = _query(f"SELECT series_id, max(date) FROM {DB}.macro_series WHERE series_id IN %(ids)s "
+                  "GROUP BY series_id", {"ids": ids})
+    wanted = set(ids)
+    return {sid: _day(d) for sid, d in rows if sid in wanted}
+
+
+def _series_item(key: str, label: str, today: date, specs: list[tuple[str, str | None, int]]) -> dict:
+    """specs = (series_id, 이름, 허용 일수). 하나라도 늦으면 stale, 하나도 없으면 empty."""
+    found = _series_latest([sid for sid, _, _ in specs])
+    items = []
+    for sid, name, limit in specs:
+        d = found.get(sid)
+        late = d is None or (today - d).days > limit
+        item = {"code": sid, "latest": _iso(d), "status": "stale" if late else "ok"}
+        if name:
+            item["name"] = name
+        items.append(item)
+    dates = [d for d in found.values() if d]
+    if not dates:
+        return _item(key, label, None, len(specs), "시리즈", "empty", "수집된 시리즈가 없어요", items)
+    n_late = sum(i["status"] == "stale" for i in items)
+    return _item(key, label, max(dates), len(specs), "시리즈", "stale" if n_late else "ok",
+                 f"{n_late}개 시리즈가 제때 갱신되지 않았어요" if n_late else "", items)
+
+
 def _macro(today: date) -> dict:
     ids = fred.series_ids()
     if fred.api_key() is None:
         return _item("macro", "FRED 거시 지표", None, len(ids), "시리즈", "off", "FRED_API_KEY 가 없어 수집하지 않아요")
-    rows = _query(f"SELECT series_id, max(date) FROM {DB}.macro_series WHERE series_id IN %(ids)s "
-                  "GROUP BY series_id", {"ids": ids})
-    found = {sid: _day(d) for sid, d in rows}
-    items = []
-    for sid in ids:
-        d = found.get(sid)
-        late = d is None or (today - d).days > MACRO_STALE_DAYS
-        items.append({"code": sid, "latest": _iso(d), "status": "stale" if late else "ok"})
-    dates = [d for d in found.values() if d]
-    if not dates:
-        return _item("macro", "FRED 거시 지표", None, len(ids), "시리즈", "empty", "수집된 시리즈가 없어요", items)
-    n_late = sum(i["status"] == "stale" for i in items)
-    note = f"{n_late}개 시리즈가 {MACRO_STALE_DAYS}일 넘게 갱신되지 않았어요" if n_late else ""
-    return _item("macro", "FRED 거시 지표", max(dates), len(ids), "시리즈", "stale" if n_late else "ok", note, items)
+    out = _series_item("macro", "FRED 거시 지표", today, [(sid, None, MACRO_STALE_DAYS) for sid in ids])
+    if out["status"] == "stale":
+        n_late = sum(i["status"] == "stale" for i in out["items"])
+        out["note"] = f"{n_late}개 시리즈가 {MACRO_STALE_DAYS}일 넘게 갱신되지 않았어요"
+    return out
+
+
+def _ecos_macro(today: date) -> dict:
+    specs = [(ecos.SERIES_ID, ECOS_LABELS[ecos.SERIES_ID], ECOS_STALE_DAYS["D"])]
+    specs += [(s.series_id, ECOS_LABELS.get(s.series_id, s.item_name), ECOS_STALE_DAYS[s.cycle])
+              for s in ecos.KR_SERIES]
+    label = "국내 경제지표·원달러(ECOS)"
+    if ecos.api_key() is None:
+        return _item("macro_kr", label, None, len(specs), "시리즈", "off", "ECOS_API_KEY 가 없어 수집하지 않아요")
+    out = _series_item("macro_kr", label, today, specs)
+    if out["status"] == "stale":
+        out["note"] += f"(일별 {ECOS_STALE_DAYS['D']}일·월별 {ECOS_STALE_DAYS['M']}일 기준)"
+    return out
 
 
 def _ipo(today: date) -> dict:
@@ -212,11 +248,11 @@ def _settings() -> dict:
     """설정 '여부'만 — 값 자체는 절대 내보내지 않는다."""
     try:
         q = q_cumulative_setting()
-        return {"fred_key": fred.api_key() is not None,
+        return {"fred_key": fred.api_key() is not None, "ecos_key": ecos.api_key() is not None,
                 "q_cumulative": "unset" if q is None else ("true" if q else "false")}
     except Exception as exc:  # noqa: BLE001
         log.warning("설정 상태 조회 실패: %s", exc)
-        return {"fred_key": False, "q_cumulative": "unset"}
+        return {"fred_key": False, "ecos_key": False, "q_cumulative": "unset"}
 
 
 def _pipeline() -> dict | None:
@@ -249,6 +285,7 @@ def build_status() -> dict:
         _safe("investor", "투자자 순매수", lambda: _latest("investor_daily", "investor", "투자자 순매수", ref)),
         _safe("fundamentals", "재무(분기·연간)", lambda: _fundamentals(today)),
         _safe("macro", "FRED 거시 지표", lambda: _macro(today)),
+        _safe("macro_kr", "국내 경제지표·원달러(ECOS)", lambda: _ecos_macro(today)),
         _safe("ipo", "공모주 일정", lambda: _ipo(today)),
         _safe("canslim", "CANSLIM", lambda: _latest("canslim_daily", "canslim", "CANSLIM", ref)),
         _safe("market_groups", "시장 그룹(테마·업종)", lambda: _market_groups(ref)),
