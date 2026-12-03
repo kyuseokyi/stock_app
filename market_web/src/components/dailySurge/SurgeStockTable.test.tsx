@@ -34,6 +34,24 @@ describe('SurgeStockTable', () => {
     expect(onSelect).toHaveBeenCalledWith(items[0])
   })
 
+  it('표는 행 어디를 눌러도 그 종목이 한 번 선택된다(이름 버튼을 눌러도 두 번 불리지 않는다)', () => {
+    const onSelect = vi.fn()
+    const items = [stock(), stock({ ticker: '000660', name: 'SK하이닉스', rank: 2, trading_value: 9_000_000_000 })]
+    render(<SurgeStockTable items={items} selected={null} onSelect={onSelect}
+      sort="trading_value" order="desc" onSort={() => {}} />)
+    const table = screen.getByRole('table')
+    const rows = within(table).getAllByRole('row').slice(1)  // 머리글 제외
+    expect(rows[1].className).toContain('cursor-pointer')
+
+    fireEvent.click(within(rows[1]).getAllByRole('cell')[5])  // 거래대금 칸
+    expect(onSelect).toHaveBeenCalledTimes(1)
+    expect(onSelect).toHaveBeenLastCalledWith(items[1])
+
+    fireEvent.click(within(rows[0]).getByRole('button', { name: /삼성전자/ }))
+    expect(onSelect).toHaveBeenCalledTimes(2)
+    expect(onSelect).toHaveBeenLastCalledWith(items[0])
+  })
+
   it('표는 넓은 화면(md 이상)에서만 보인다', () => {
     render(<SurgeStockTable items={[stock()]} selected={null} onSelect={() => {}}
       sort="trading_value" order="desc" onSort={() => {}} />)
