@@ -123,6 +123,14 @@ function SendPanel() {
       showToast('예약 시각을 입력하세요.', { icon: '⚠️' })
       return
     }
+    // 즉시 발송은 되돌릴 수 없다 — 대상 기기 수를 보여 주고 한 번 묻는다(force 재시도는 이미 물은 뒤라 건너뜀)
+    if (mode === 'now' && !force) {
+      const n = preview?.target_count
+      const who = n == null ? '대상 기기 전체' : `대상 기기 ${n.toLocaleString('ko-KR')}대`
+      const ok = await confirmAction(`${who}에 지금 바로 알림을 보낼까요? 보낸 알림은 되돌릴 수 없어요.`,
+        { danger: true, confirmLabel: '지금 발송' })
+      if (!ok) return
+    }
     setBusy(true)
     try {
       await createFundNotice({
