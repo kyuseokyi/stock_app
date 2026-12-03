@@ -5,6 +5,7 @@ import { marked } from 'marked'
 import { GAME_API_URL } from '../config'
 import { listCoachMessages, listSeasons, suggestCoachLevels, upsertCoachMessage } from '../api/coach'
 import { showToast } from '../lib/toast'
+import { confirmAction } from '@/lib/confirm'
 import type { CoachAction, CoachLevelSuggestion, CoachLevels, CoachMessage, CoachType, SeasonOption } from '../types/game'
 
 // KST 오늘(YYYY-MM-DD) — en-CA 로케일은 ISO 날짜 형식으로 포맷된다
@@ -134,6 +135,13 @@ function CoachEditor() {
     if (seasonId === null) {
       showToast('시즌을 선택하세요.', { icon: '⚠️' })
       return
+    }
+    // 발행은 모든 사용자에게 바로 보인다(이미 발행된 브리핑이면 그 내용을 바꾼다) — 한 번 묻는다
+    if (action === 'publish') {
+      const msg = isPublished
+        ? '이미 발행된 브리핑을 이 내용으로 바꿀까요? 모든 사용자에게 바로 보여요.'
+        : '이 브리핑을 모든 사용자에게 바로 공개할까요?'
+      if (!await confirmAction(msg, { confirmLabel: '발행' })) return
     }
     setSaving(true)
     try {
