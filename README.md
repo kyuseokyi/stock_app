@@ -15,7 +15,7 @@ backend/
 ├── shared/          # 공통 DB 모델·세션·JWT 검증·보안
 └── alembic/         # DB 마이그레이션
 admin_web/           # 관리자 웹 (React + Vite + TailwindCSS v4 + shadcn/ui, TypeScript)  (포트 5173)
-market_web/          # 시장 데이터 웹 (React + Vite + Tailwind v4, TypeScript) — 관리자 시장 화면 9개  (포트 5174, 배포 3002)
+market_web/          # 시장 데이터 웹 (React + Vite + Tailwind v4, TypeScript) — 관리자 시장 화면 10개  (포트 5174, 배포 3002)
 web_client/          # 일반 유저 웹 (React + Vite + Tailwind + Zustand)   (포트 3000)
 docs/                # 아키텍처·기획·프롬프트 문서
 docker-compose.dev.yml
@@ -171,7 +171,7 @@ npm run dev        # http://localhost:5173
 - 위 시장 데이터 화면들은 2026-12-01 부터 **market_web(아래)으로 옮겨 갔다**. admin_web 의 원본은 지우지 않고 사이드바에서 숨긴 채 동결했고, 사이드바에는 "시장 분석 웹" 링크(`VITE_MARKET_WEB_URL`, 선택)만 남는다.
 
 ### 3-1. 시장 데이터 웹 (market_web)
-관리자 시장 데이터 화면 9개(급등락·테마 분석, AI 심층 분석, 주도주, 5·20 정배열, 조건검색, 차트 패턴, 테마 보정, 데이터 현황, 데이터 검증)를 따로 띄운 웹. 설계 [`docs/superpowers/specs/2026-12-01-market-web-separation-design.md`](docs/superpowers/specs/2026-12-01-market-web-separation-design.md)
+관리자 시장 데이터 화면 10개(급등락·테마 분석, AI 심층 분석, 주도주, 5·20 정배열, 조건검색, 차트 패턴, 신용·자금 현황, 테마 보정, 데이터 현황, 데이터 검증)를 따로 띄운 웹. 설계 [`docs/superpowers/specs/2026-12-01-market-web-separation-design.md`](docs/superpowers/specs/2026-12-01-market-web-separation-design.md)
 ```bash
 cd market_web
 npm ci
@@ -182,6 +182,7 @@ npm test           # vitest
 - 배포: 개발 `https://market.haezean.com`, 상용 `https://market.funnotedaily.com` — 서버 포트 3002(Swarm 서비스 `market_web`, 이미지 `stock-app-market`). compose 빌드 인자는 `MARKET_AUTH_BASE_URL`·`MARKET_STOCK_API_URL`·`MARKET_ADMIN_WEB_URL`(기본 haezean, 상용은 `deploy-prod.yml` 이 넘긴다). 웹 배포(`deploy-web.yml`)가 market_web 테스트도 돌린다.
 - 로그인은 플랫폼 `market` 으로 따로 관리돼 **admin_web 과 같은 계정으로 동시에 로그인**해도 서로 로그아웃시키지 않는다. 상용은 서버 `CORS_ORIGINS` 에 market 도메인을 넣어야 한다([`docs/deploy/owner-todo.md`](docs/deploy/owner-todo.md)).
 - 옛 주소 `/market/…`(admin_web 시절 경로)로 들어오면 새 경로(`/daily-surge`, `/verify` 등)로 자동 이동한다.
+- **신용·자금 현황**(`/credit`, `SCREENER_VIEW`): 금투협 시장 신용융자(전체·코스피·코스닥)·투자자예탁금 KPI·추이와 KIS 종목별 신용잔고 순위(신용비율·금액·5일 급증·급감). 종목 상세(데이터 검증·5·20 정배열·급등락·조건검색)에도 신용잔고 카드. API stock_api `GET /api/v1/admin/market/credit/{overview,ranking,stocks/{ticker}}`(관리자 JWT). 신용잔고는 결제일 기준이라 2거래일 늦은 값. 설계 [`docs/superpowers/specs/2026-12-04-credit-balance-design.md`](docs/superpowers/specs/2026-12-04-credit-balance-design.md)
 
 ### 4. 일반 유저 웹 (web_client)
 일반 사용자(B2C)용 반응형 웹. 블로그/커뮤니티 조회 + SSE 실시간 알림 + **임시 로그인(닉네임)으로 댓글 작성**. 디자인은 **토스(Toss) 라이트 스타일**(`docs/mobile_design_language.md`의 토큰을 Tailwind `theme.extend`로 이식 — brand `#3182f6` 등)로 모바일과 통일.
