@@ -92,4 +92,31 @@ describe('SurgeStockTable', () => {
     expect(within(table).getByText('대장 · 반도체 (동반 묶음)')).toBeTruthy()
     expect(within(table).getByText('업종 전기전자')).toBeTruthy()
   })
+
+  it('원인 키워드 배지(최대 3)와 미국장 표시 — 배지를 누르면 거르기만 하고 종목은 고르지 않는다', () => {
+    const onSelect = vi.fn()
+    const onKeyword = vi.fn()
+    const s = stock({ reason_keywords: ['양자내성암호', 'NSA권고', '사이버보안', '넷째'], reason_us_linked: true })
+    const { container } = render(<SurgeStockTable items={[s]} selected={null} onSelect={onSelect} onKeyword={onKeyword}
+      sort="trading_value" order="desc" onSort={() => {}} />)
+    const table = screen.getByRole('table')
+    expect(within(table).getAllByRole('button', { name: /^키워드 .* 종목만 보기/ })).toHaveLength(3)
+    expect(within(table).getByRole('img', { name: '전날 미국장 연동' })).toBeTruthy()
+    fireEvent.click(within(table).getByRole('button', { name: '키워드 NSA권고 종목만 보기 (삼성전자)' }))
+    expect(onKeyword).toHaveBeenCalledWith('NSA권고')
+    expect(onSelect).not.toHaveBeenCalled()
+    // 카드 목록도 종목 버튼 바깥에 배지(버튼 안에 버튼 금지)
+    const list = container.querySelector('ul')!
+    const chip = within(list).getByRole('button', { name: '키워드 양자내성암호 종목만 보기 (삼성전자)' })
+    expect(chip.closest('button[aria-pressed]')).toBeNull()
+    fireEvent.click(chip)
+    expect(onKeyword).toHaveBeenLastCalledWith('양자내성암호')
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  it('원인 키워드 필드가 없는 옛 응답도 그대로 그린다', () => {
+    render(<SurgeStockTable items={[stock()]} selected={null} onSelect={() => {}}
+      sort="trading_value" order="desc" onSort={() => {}} />)
+    expect(screen.queryByRole('button', { name: /종목만 보기/ })).toBeNull()
+  })
 })

@@ -11,12 +11,28 @@ from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shared.daily_surge_models import DailySurgeNote, DailySurgeStock, DailySurgeThemeGroup
+from shared.daily_surge_models import DailySurgeKeywordOverride, DailySurgeNote, DailySurgeStock, DailySurgeThemeGroup
 from shared.models import StockMeta
 
 
 # ---------------------------------------------------------------- 표시 변환
-def stock_out(s: DailySurgeStock) -> dict:
+def _reason(s: DailySurgeStock, override: DailySurgeKeywordOverride | None) -> dict:
+    """원인 키워드 — 관리자 수정(override)이 있으면 그것, 없으면 자동 수집 값. 관리자 전용 응답에만 실린다."""
+    meta = s.reason_meta if isinstance(s.reason_meta, dict) else None
+    if override is not None:
+        return {"reason_keywords": list(override.keywords or []), "reason_summary": override.summary,
+                "reason_us_linked": bool(override.us_linked), "reason_source": "manual", "reason_meta": meta}
+    mode = meta.get("mode") if meta else None
+    return {"reason_keywords": list(s.reason_keywords or []), "reason_summary": s.reason_summary,
+            "reason_us_linked": bool(s.reason_us_linked),
+            "reason_source": mode if mode in ("hybrid", "rule") else None, "reason_meta": meta}
+
+
+def stock_out(s: DailySurgeStock, override: DailySurgeKeywordOverride | None = None) -> dict:
+    return {**_stock_base(s), **_reason(s, override)}
+
+
+def _stock_base(s: DailySurgeStock) -> dict:
     return {
         "date": s.trade_date.isoformat(), "ticker": s.ticker, "name": s.name, "market": s.market,
         "close": s.close, "prev_close": s.prev_close, "change_price": s.change_price, "change_rate": s.change_rate,
@@ -38,6 +54,21 @@ def group_out(g: DailySurgeThemeGroup, note: str | None) -> dict:
         "members": list(g.members or []), "theme_source": g.theme_source, "note": note,
         "theme_size": g.theme_size,
     }
+
+
+async def _overrides(db: AsyncSession, d: date) -> dict[str, DailySurgeKeywordOverride]:
+    rows = await db.scalars(select(DailySurgeKeywordOverride).where(DailySurgeKeywordOverride.trade_date == d))
+    return {o.ticker: o for o in rows.all()}
+
+
+def norm_keyword(k: str | None) -> str:
+    """비교용 — 앞 '#'·공백 제거, 소문자."""
+    return (k or "").strip().lstrip("#").strip().lower()
+
+
+def _keyword_set(s: DailySurgeStock, override: DailySurgeKeywordOverride | None) -> set[str]:
+    kws = override.keywords if override is not None else s.reason_keywords
+    return {norm_keyword(k) for k in list(kws or []) + list(s.dart_keywords or [])} - {""}
 
 
 async def _notes(db: AsyncSession, d: date) -> dict[tuple[str, str], str]:
@@ -131,7 +162,7 @@ def _sort_stocks(picked: list, key: str, desc: bool) -> list:
 
 async def list_stocks(db: AsyncSession, d: date, *, mode: str, band: str = "all", market: str = "ALL",
                       dart_only: bool = False, sort: str | None = None, order: str | None = None,
-                      page: int = 1, page_size: int = 30) -> dict:
+                      page: int = 1, page_size: int = 30, keyword: str | None = None) -> dict:
     stocks = (await db.scalars(select(DailySurgeStock).where(DailySurgeStock.trade_date == d))).all()
     picked = [s for s in stocks if _in_mode(s, mode)]
     if mode != "value":
@@ -140,6 +171,9 @@ async def list_stocks(db: AsyncSession, d: date, *, mode: str, band: str = "all"
         picked = [s for s in picked if s.market == market]
     if dart_only:
         picked = [s for s in picked if s.dart_items]
+    overrides = await _overrides(db, d)
+    if (kw := norm_keyword(keyword)):  # 쪽 나누기·순위 전에 거른다(노트 19번 ⑤ — 같은 키워드 종목 모아 보기)
+        picked = [s for s in picked if kw in _keyword_set(s, overrides.get(s.ticker))]
     key, default_order = _default_sort(mode)
     if sort is not None:
         key, default_order = sort, ("asc" if sort == "name" else "desc")
@@ -147,7 +181,8 @@ async def list_stocks(db: AsyncSession, d: date, *, mode: str, band: str = "all"
     ranks = {s.ticker: i for i, s in enumerate(picked, 1)}  # 거르기·정렬 뒤 전체 순위(쪽이 바뀌어도 이어짐)
     shown, meta = _page(picked, page, page_size)
     notes = await _notes(db, d)
-    items = [{**stock_out(s), "note": note_for(s, notes), "rank": ranks[s.ticker]} for s in shown]
+    items = [{**stock_out(s, overrides.get(s.ticker)), "note": note_for(s, notes), "rank": ranks[s.ticker]}
+             for s in shown]
     return {"date": d.isoformat(), "theme_source": await _theme_source(db, d) if stocks else None, "items": items,
             **meta}
 
@@ -231,8 +266,10 @@ async def stock_detail(db: AsyncSession, d: date, ticker: str) -> dict | None:
         direction = "up" if s.is_surge else "down"
         group = await db.get(DailySurgeThemeGroup, (d, s.primary_theme_id, direction))
         board = await _board(d, s.primary_theme_id, group)
+    override = await db.scalar(select(DailySurgeKeywordOverride).where(
+        DailySurgeKeywordOverride.trade_date == d, DailySurgeKeywordOverride.ticker == ticker))
     return {
-        "stock": stock_out(s),
+        "stock": stock_out(s, override),
         "notes": {"stock": notes.get(("stock", s.ticker)), "theme": theme_note},
         "group": group_out(group, theme_note) if group else None,
         "board": board,
@@ -263,6 +300,31 @@ async def put_note(db: AsyncSession, d: date, scope: str, target: str, note: str
 async def delete_note(db: AsyncSession, d: date, scope: str, target: str) -> None:
     await db.execute(delete(DailySurgeNote).where(DailySurgeNote.trade_date == d, DailySurgeNote.scope == scope,
                                                   DailySurgeNote.target == target))
+    await db.commit()
+
+
+# ---------------------------------------------------------------- 원인 키워드 수동 수정
+async def put_keywords(db: AsyncSession, d: date, ticker: str, keywords: list[str], summary: str | None,
+                       us_linked: bool, author_id: int | None) -> dict | None:
+    """그날 집계된 종목만(없으면 None → 404). 집계가 종목 행을 바꿔도 이 표는 남는다."""
+    if await db.get(DailySurgeStock, (d, ticker)) is None:
+        return None
+    row = await db.scalar(select(DailySurgeKeywordOverride).where(
+        DailySurgeKeywordOverride.trade_date == d, DailySurgeKeywordOverride.ticker == ticker))
+    if row is None:
+        db.add(DailySurgeKeywordOverride(trade_date=d, ticker=ticker, keywords=list(keywords), summary=summary,
+                                         us_linked=us_linked, author_id=author_id))
+    else:
+        row.keywords, row.summary, row.us_linked, row.author_id = list(keywords), summary, us_linked, author_id
+    await db.commit()
+    return {"date": d.isoformat(), "ticker": ticker, "keywords": list(keywords), "summary": summary,
+            "us_linked": us_linked}
+
+
+async def delete_keywords(db: AsyncSession, d: date, ticker: str) -> None:
+    """수정 삭제 → 자동 수집 값으로 되돌아간다."""
+    await db.execute(delete(DailySurgeKeywordOverride).where(DailySurgeKeywordOverride.trade_date == d,
+                                                             DailySurgeKeywordOverride.ticker == ticker))
     await db.commit()
 
 

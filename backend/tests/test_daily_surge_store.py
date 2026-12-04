@@ -220,3 +220,69 @@ def test_kis_fallback_fills_stocks_without_kiwoom_theme():
     by = {s["ticker"]: s for s in calls[0][1]}
     assert by["A"]["themes"][0]["source"] == "kiwoom"
     assert [(t["name"], t["source"]) for t in by["C"]["themes"]] == [("제약(KIS)", "kis")]
+
+
+# ---------------------------------------------------------------- 원인 키워드(2026-12-04)
+def _kw(rows_by_ticker):
+    """deps.keywords 가짜 — {ticker: reason dict 또는 None(채우지 않음)}."""
+    def fill(p, t, picked):
+        for r in picked:
+            x = rows_by_ticker.get(r["ticker"])
+            if x is not None:
+                r.update(x)
+        return {"targets": len(picked)}
+    return fill
+
+
+def test_reason_saved_kept_on_failure_and_empty_when_new(session_factory):
+    today, prev = _universe(n_filler=20)
+    calls: list = []
+    first = {"A": {"reason_keywords": ["양자내성암호"], "reason_summary": "요약", "reason_us_linked": True,
+                   "reason_meta": {"mode": "hybrid", "first_source": None, "us_note": "PANW"}}}
+    d1 = _deps(calls, today=today, prev=prev)
+    d1.keywords = _kw(first)
+    out1 = run_day(T, d1, min_rows=10, top_n=1)
+    assert out1["keywords"] == {"targets": len(calls[0][1])}
+    d2 = _deps(calls, today=today, prev=prev)
+    d2.keywords = _kw({})  # 이번엔 아무 종목도 못 채움(실패·대상 아님)
+    run_day(T, d2, min_rows=10, top_n=1)
+    with session_factory() as s:
+        repo.replace_day(s, T, *calls[0][1:])
+        a = s.get(DailySurgeStock, (T, "A"))
+        assert a.reason_keywords == ["양자내성암호"] and a.reason_us_linked is True
+        repo.replace_day(s, T, *calls[1][1:])
+        s.expire_all()
+        a = s.get(DailySurgeStock, (T, "A"))
+        assert a.reason_keywords == ["양자내성암호"] and a.reason_summary == "요약"
+        assert a.reason_meta["us_note"] == "PANW"
+        b = s.get(DailySurgeStock, (T, "B"))
+        assert b.reason_keywords == [] and b.reason_summary is None and b.reason_us_linked is False
+        assert b.reason_meta is None
+
+
+def test_reason_overwritten_with_new_value(session_factory):
+    today, prev = _universe(n_filler=20)
+    calls: list = []
+    for kws in (["가"], ["나다"]):
+        d = _deps(calls, today=today, prev=prev)
+        d.keywords = _kw({"A": {"reason_keywords": kws, "reason_summary": None, "reason_us_linked": False,
+                                "reason_meta": {"mode": "rule", "first_source": None, "us_note": None}}})
+        run_day(T, d, min_rows=10, top_n=1)
+    with session_factory() as s:
+        for _d, stocks, groups, source in calls:
+            repo.replace_day(s, T, stocks, groups, source)
+        s.expire_all()
+        assert s.get(DailySurgeStock, (T, "A")).reason_keywords == ["나다"]
+
+
+def test_keyword_failure_is_isolated():
+    today, prev = _universe(n_filler=20)
+    calls: list = []
+    d = _deps(calls, today=today, prev=prev)
+
+    def boom(p, t, picked):
+        raise RuntimeError("rss down")
+
+    d.keywords = boom
+    out = run_day(T, d, min_rows=10, top_n=1)
+    assert "rss down" in out["keywords_error"] and out["saved"] == len(calls[0][1])

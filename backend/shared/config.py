@@ -54,3 +54,18 @@ def krx_credentials() -> tuple[str, str] | None:
     if uid and pw:
         return uid, pw
     return None
+
+
+def _flag(name: str, default: bool) -> bool:
+    v = _env(name)
+    return default if v is None else v.lower() in ("1", "true", "yes", "on")
+
+
+def daily_surge_keywords_enabled() -> bool:
+    """급등락 원인 키워드(공개 RSS·Google News 제목) 수집 — false 면 키워드 단계를 건너뛴다(이전 값 유지)."""
+    return _flag("DAILY_SURGE_KEYWORDS_ENABLED", True)
+
+
+def daily_surge_keywords_gemini_enabled() -> bool:
+    """원인 키워드 Gemini 배치 정제 — false 이거나 GEMINI_API_KEY 가 없으면 1차 규칙 결과만 저장."""
+    return _flag("DAILY_SURGE_KEYWORDS_GEMINI_ENABLED", True)

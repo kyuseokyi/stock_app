@@ -1,4 +1,4 @@
-import type { SortOrder, SurgeSort, TimeSlot } from '../api/dailySurge'
+import type { SortOrder, SurgeSort, SurgeStock, TimeSlot } from '../api/dailySurge'
 
 // 급등락·테마 분석 화면 표시 함수(순수) — 숫자·색·배지 문구.
 
@@ -91,3 +91,21 @@ export const SORT_OPTIONS: { id: SurgeSort; label: string }[] = [
   { id: 'change_price', label: '전일대비' }, { id: 'volume', label: '거래량' },
   { id: 'volume_ratio', label: '거래량 배수' }, { id: 'dart_count', label: '공시 건수' },
 ]
+
+const NAVER_NEWS = 'https://search.naver.com/search.naver?where=news&sort=1&pd=4&query='
+
+/** 네이버 뉴스 최신순·1일 검색 페이지 주소(새 탭 링크용 — API 호출·저장 없음) */
+export const naverNewsSearchUrl = (q: string): string => `${NAVER_NEWS}${encodeURIComponent(q)}`
+
+/** 노트 19번 원인 찾기 검색 루틴 — 키워드가 없으면 '관련주' 검색은 뺀다 */
+export function routineQueries(stock: Pick<SurgeStock, 'name' | 'is_plunge' | 'change_rate' | 'reason_keywords'>): string[] {
+  const down = stock.is_plunge || stock.change_rate < 0
+  const first = stock.reason_keywords?.[0]
+  return [
+    `[특징주] ${stock.name}`,
+    `${stock.name} ${down ? '급락' : '급등'}`,
+    `${stock.name} 왜`,
+    ...(first ? [`"${first}" 관련주`] : []),
+    '미국 증시 마감',
+  ]
+}

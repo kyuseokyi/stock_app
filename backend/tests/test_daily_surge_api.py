@@ -9,7 +9,8 @@ from sqlalchemy import event, func, select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from shared.auth import get_current_user
-from shared.daily_surge_models import DailySurgeNote, DailySurgeStock, DailySurgeThemeGroup
+from shared.daily_surge_models import (DailySurgeKeywordOverride, DailySurgeNote, DailySurgeStock,
+                                       DailySurgeThemeGroup)
 from shared.database import get_db
 from shared.models import Base, MarketType, StockMeta, User, UserRole
 from apps.stock_api.main import app
@@ -439,3 +440,94 @@ async def test_sort_rejects_unknown_key(api, maker):
     state["user"] = await _seed(maker)
     r = await client.get(BASE, params={"date": "2026-11-26", "mode": "surge", "sort": "nope"})
     assert r.status_code == 422
+
+
+# ---------------------------------------------------------------- 원인 키워드(2026-12-04)
+async def _seed_reasons(maker):
+    async with maker() as s:
+        a = await s.get(DailySurgeStock, (T, "A"))
+        a.reason_keywords, a.reason_summary, a.reason_us_linked = ["양자내성암호", "NSA권고"], "미 NSA 권고", True
+        a.reason_meta = {"mode": "hybrid", "us_note": "PANW +14%",
+                         "first_source": {"press": "뉴스핌", "date": "2026-11-26", "time": "09:18", "title": "t",
+                                          "url": "https://news.google.com/rss/articles/x"}}
+        b = await s.get(DailySurgeStock, (T, "B"))
+        b.reason_keywords, b.reason_meta = ["화장품"], {"mode": "rule", "first_source": None, "us_note": None}
+        await s.commit()
+
+
+async def test_reason_fields_and_legacy_fields_kept(api, maker):
+    client, state = api
+    state["user"] = await _seed(maker)
+    await _seed_reasons(maker)
+    items = {i["ticker"]: i for i in (await client.get(BASE, params={"date": "2026-11-26", "mode": "surge"})).json()["items"]}
+    a, f = items["A"], items["F"]
+    assert a["reason_keywords"] == ["양자내성암호", "NSA권고"] and a["reason_summary"] == "미 NSA 권고"
+    assert a["reason_us_linked"] is True and a["reason_source"] == "hybrid"
+    assert a["reason_meta"]["first_source"]["press"] == "뉴스핌"
+    assert items["B"]["reason_source"] == "rule"
+    assert f["reason_keywords"] == [] and f["reason_source"] is None and f["reason_meta"] is None
+    for k in ("dart_keywords", "themes", "sector_name", "note", "rank", "primary_theme_name"):  # 기존 필드 유지
+        assert k in a
+
+
+async def test_keyword_override_put_detail_and_restore(api, maker, board):
+    client, state = api
+    state["user"] = await _seed(maker)
+    await _seed_reasons(maker)
+    body = {"date": "2026-11-26", "ticker": "A", "keywords": [" #보안 ", "보안", "양자", ""],
+            "summary": "  수동 요약 ", "us_linked": False}
+    r = await client.put(f"{BASE}/keywords", json=body)
+    assert r.status_code == 200
+    assert r.json() == {"date": "2026-11-26", "ticker": "A", "keywords": ["보안", "양자"], "summary": "수동 요약",
+                        "us_linked": False}
+    assert (await client.put(f"{BASE}/keywords", json={**body, "keywords": ["다시"]})).status_code == 200
+    async with maker() as s:
+        assert await s.scalar(select(func.count()).select_from(DailySurgeKeywordOverride)) == 1
+        assert (await s.scalar(select(DailySurgeKeywordOverride))).author_id == state["user"].id
+    d = (await client.get(f"{BASE}/2026-11-26/stocks/A")).json()["stock"]
+    assert d["reason_keywords"] == ["다시"] and d["reason_source"] == "manual" and d["reason_us_linked"] is False
+    assert d["reason_meta"]["us_note"] == "PANW +14%"  # 자동 메타(첫 보도 등)는 그대로 보인다
+    r = await client.delete(f"{BASE}/keywords", params={"date": "2026-11-26", "ticker": "A"})
+    assert r.status_code == 204
+    d = (await client.get(f"{BASE}/2026-11-26/stocks/A")).json()["stock"]
+    assert d["reason_keywords"] == ["양자내성암호", "NSA권고"] and d["reason_source"] == "hybrid"
+
+
+async def test_keyword_override_validation_and_404(api, maker):
+    client, state = api
+    state["user"] = await _seed(maker)
+    base = {"date": "2026-11-26", "ticker": "A", "summary": None}
+    assert (await client.put(f"{BASE}/keywords", json={**base, "keywords": list("가나다라마바")})).status_code == 422
+    assert (await client.put(f"{BASE}/keywords", json={**base, "keywords": ["가" * 21]})).status_code == 422
+    # 정리(빈 값·중복 제거) 뒤 5개 이하면 통과
+    ok = await client.put(f"{BASE}/keywords", json={**base, "keywords": ["가", "가", "", "나", "다", "라", "마"]})
+    assert ok.status_code == 200 and ok.json()["keywords"] == ["가", "나", "다", "라", "마"]
+    assert (await client.put(f"{BASE}/keywords", json={**base, "keywords": ["x"], "summary": "가" * 301})).status_code == 422
+    assert (await client.put(f"{BASE}/keywords", json={**base, "ticker": "ZZZ", "keywords": ["x"]})).status_code == 404
+
+
+async def test_keyword_filter_before_paging(api, maker):
+    client, state = api
+    state["user"] = await _seed(maker)
+    await _seed_reasons(maker)
+    params = {"date": "2026-11-26", "mode": "surge", "page_size": 5}
+    body = (await client.get(BASE, params={**params, "keyword": "#양자내성암호"})).json()
+    assert [i["ticker"] for i in body["items"]] == ["A"] and body["total"] == 1 and body["items"][0]["rank"] == 1
+    assert (await client.get(BASE, params={**params, "keyword": "nsa권고"})).json()["total"] == 1  # 대소문자 무시
+    # 공시 키워드로도 걸린다(C 는 #유상증자)
+    plunge = (await client.get(BASE, params={**params, "mode": "plunge", "keyword": "유상증자"})).json()
+    assert [i["ticker"] for i in plunge["items"]] == ["C"]
+    # 수동 수정이 있으면 수정한 키워드로 거른다
+    await client.put(f"{BASE}/keywords", json={"date": "2026-11-26", "ticker": "F", "keywords": ["양자내성암호"]})
+    assert (await client.get(BASE, params={**params, "keyword": "양자내성암호"})).json()["total"] == 2
+    assert (await client.get(BASE, params={**params, "keyword": "   "})).json()["total"] == 3  # 빈 키워드 = 거르지 않음
+
+
+@pytest.mark.parametrize("tier,code", [("EDITOR", 403), ("ANALYST", 200)])
+async def test_keyword_override_permissions(api, maker, tier, code):
+    client, state = api
+    state["user"] = await _seed(maker, tier=tier)
+    r = await client.put(f"{BASE}/keywords", json={"date": "2026-11-26", "ticker": "A", "keywords": ["x"]})
+    assert r.status_code == code
+    r = await client.delete(f"{BASE}/keywords", params={"date": "2026-11-26", "ticker": "A"})
+    assert r.status_code == (204 if code == 200 else 403)

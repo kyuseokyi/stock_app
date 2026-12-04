@@ -5,10 +5,11 @@ import { screenerQueries } from '../../queries/screenerQueries'
 import StockDailyChart from '../../leaders/components/screener/StockDailyChart'
 import StockCreditCard from '../market/StockCreditCard'
 import { fmtDiff, fmtPrice, fmtRate, fmtValue, fmtVolume, rateClass, themeLabel } from '../../lib/dailySurge'
+import KeywordEditor, { SearchRoutineLinks } from './KeywordEditor'
 import NaverNewsList from './NaverNewsList'
 import NoteEditor from './NoteEditor'
 
-// 오른쪽 상세 — 테마 묶음(메모·성적표·테마 뉴스) 또는 종목(시세·공시·메모·대표 테마 성적표·종목 뉴스·일봉 차트).
+// 오른쪽 상세 — 테마 묶음(메모·성적표·테마 뉴스) 또는 종목(시세·원인 키워드·메모·공시·대표 테마 성적표·검색 루틴·종목 뉴스·일봉 차트).
 export type Selection =
   | { kind: 'theme'; themeId: number; direction: Direction }
   | { kind: 'stock'; ticker: string }
@@ -37,8 +38,10 @@ function Board({ title, rows, highlight }: { title: string; rows: BoardRow[]; hi
   )
 }
 
-export default function DetailPanel({ date, selection, onChanged }: {
+export default function DetailPanel({ date, selection, onChanged, onKeyword }: {
   date: string; selection: Selection | null; onChanged: () => void
+  /** 원인 키워드 태그를 누르면 목록을 그 키워드로 거른다 */
+  onKeyword?: (keyword: string) => void
 }) {
   const qc = useQueryClient()
   const detail = screenerQueries.dailySurge.detail(date, selection)
@@ -106,6 +109,7 @@ export default function DetailPanel({ date, selection, onChanged }: {
           </div>
         )}
       </header>
+      <KeywordEditor key={`${date}-${s.ticker}`} date={date} stock={s} onSaved={saved} onKeyword={onKeyword} />
       <NoteEditor date={date} scope="stock" target={s.ticker} value={stock.notes.stock}
         inherited={stock.notes.theme ? { text: stock.notes.theme, themeName: s.primary_theme_name } : null}
         onSaved={saved} />
@@ -129,6 +133,7 @@ export default function DetailPanel({ date, selection, onChanged }: {
       ) : (
         <p className="text-sm text-ink-muted">동반 묶음 없음 — 같은 테마에서 함께 ±10% 넘게 움직인 종목이 없습니다(위 소속 테마 참고).</p>
       )}
+      <SearchRoutineLinks stock={s} />
       <NaverNewsList kind="stock" date={date} target={s.ticker} />
       <StockDailyChart ticker={s.ticker} high52w={null} showMa5Ma20 />
       <StockCreditCard ticker={s.ticker} />

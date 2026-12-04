@@ -48,6 +48,11 @@ class DailySurgeStock(Base):
     dart_keywords: Mapped[list] = mapped_column(_JSON, nullable=False, default=list)
     themes: Mapped[list] = mapped_column(_JSON, nullable=False, default=list)  # 소속 테마 [{id,name,size,moved}] 최대 5
     sector_name: Mapped[str | None] = mapped_column(String(100), nullable=True)  # KIS 마스터 업종 이름
+    # 원인 키워드(공개 RSS·Google News 제목 + Gemini 정제) — 관리자 market_web 전용. 네이버 검색 결과는 쓰지 않는다.
+    reason_keywords: Mapped[list] = mapped_column(_JSON, nullable=False, default=list)  # '#' 없는 문자열 최대 3
+    reason_summary: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    reason_us_linked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    reason_meta: Mapped[dict | None] = mapped_column(_JSON, nullable=True)  # {mode, first_source, us_note}
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
 
@@ -82,6 +87,24 @@ class DailySurgeNote(Base):
     scope: Mapped[str] = mapped_column(String(10), nullable=False)  # theme | stock
     target: Mapped[str] = mapped_column(String(20), nullable=False)  # 테마 id 문자열 | 종목코드
     note: Mapped[str] = mapped_column(String(300), nullable=False)
+    author_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
+class DailySurgeKeywordOverride(Base):
+    """관리자가 고친 원인 키워드·요약 — 집계가 날짜 단위로 종목 행을 바꿔도 남는다(메모와 같은 이유로 따로 둔다)."""
+
+    __tablename__ = "daily_surge_keyword_overrides"
+    __table_args__ = (UniqueConstraint("trade_date", "ticker", name="uq_daily_surge_keyword_overrides_date_ticker"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    trade_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    ticker: Mapped[str] = mapped_column(String(20), nullable=False)
+    keywords: Mapped[list] = mapped_column(_JSON, nullable=False, default=list)  # 최대 5, '#' 없음
+    summary: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    us_linked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     author_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False

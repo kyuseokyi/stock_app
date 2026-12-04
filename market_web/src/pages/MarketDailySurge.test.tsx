@@ -18,6 +18,8 @@ const api = {
   putNote: vi.fn<typeof Api.putNote>(),
   deleteNote: vi.fn<typeof Api.deleteNote>(),
   rebuild: vi.fn<typeof Api.rebuild>(),
+  putKeywords: vi.fn<typeof Api.putKeywords>(),
+  deleteKeywords: vi.fn<typeof Api.deleteKeywords>(),
 }
 vi.mock('../api/dailySurge', () => ({
   listDates: () => api.listDates(),
@@ -29,6 +31,8 @@ vi.mock('../api/dailySurge', () => ({
   putNote: (d: string, s: 'stock' | 'theme', t: string, n: string) => api.putNote(d, s, t, n),
   deleteNote: (d: string, s: 'stock' | 'theme', t: string) => api.deleteNote(d, s, t),
   rebuild: (d: string) => api.rebuild(d),
+  putKeywords: (b: Api.KeywordOverride) => api.putKeywords(b),
+  deleteKeywords: (d: string, t: string) => api.deleteKeywords(d, t),
 }))
 const showToast = vi.fn()
 vi.mock('../lib/toast', () => ({ showToast: (...a: unknown[]) => showToast(...a) }))
@@ -283,5 +287,21 @@ describe('MarketDailySurge', () => {
     expect(within(sheet).getByText('수출 호조')).toBeTruthy()
     expect(screen.queryByText('자료를 불러오지 못했습니다.')).toBeNull()
     expect(within(sheet).queryByText('상세를 불러오지 못했습니다.')).toBeNull()
+  })
+
+  it('원인 키워드 배지를 누르면 그 키워드로 첫 쪽부터 다시 받고, 칩으로 해제한다', async () => {
+    api.listDates.mockResolvedValue([D1])
+    const tagged = { ...stock('204840', '가나보안'), reason_keywords: ['양자내성암호'] }
+    api.listStocks.mockResolvedValue(stocksPage([tagged, stock('005930', '삼성전자')]))
+    api.getStockDetail.mockResolvedValue({ ...stockDetail(null), stock: tagged })
+    renderWithClient(<MarketDailySurge />)
+    const table = await screen.findByRole('table')
+    fireEvent.click(within(table).getByRole('button', { name: '키워드 양자내성암호 종목만 보기 (가나보안)' }))
+    await waitFor(() => expect(api.listStocks).toHaveBeenLastCalledWith(
+      expect.objectContaining({ keyword: '양자내성암호', page: 1 })))
+    const clear = await screen.findByRole('button', { name: '키워드 #양자내성암호 거르기 해제' })
+    fireEvent.click(clear)
+    await waitFor(() => expect(api.listStocks.mock.lastCall?.[0]).not.toHaveProperty('keyword'))
+    expect(screen.queryByRole('button', { name: /거르기 해제/ })).toBeNull()
   })
 })
