@@ -40,6 +40,9 @@ TR_INVESTOR_TRADE_DAILY = "FHPTJ04160001"
 TR_FIN_RATIO = "FHKST66430300"  # 국내주식 재무비율(0:년 1:분기)
 TR_IPO = "HHKDB669108C0"  # 예탁원정보(공모주청약일정)
 TR_FLUCTUATION = "FHPST01700000"  # 국내주식 등락률 순위(최대 30건)
+# 국내주식 신용잔고 일별추이 — 신용 필드는 UN·J 가 같아(2026-12-04 실측) J 만 부른다(UN→J 규칙의 예외,
+# docs/data-collection.md). FID_INPUT_DATE_1 은 결제일 기준 이하, 1회 30행.
+TR_DAILY_CREDIT = "FHPST04760000"
 
 _MAX_RETRIES = 5
 _TIMEOUT = 15
@@ -243,6 +246,13 @@ class KISClient:
             "FID_ETC_CLS_CODE": "",  # 예제: 공란 입력
         }
         return _as_list(self._request_with_retry("get", url, TR_INVESTOR_TRADE_DAILY, params).get("output2"))
+
+    def get_daily_credit_balance(self, ticker: str, settle_yyyymmdd: str) -> list[dict]:
+        """신용잔고 일별추이(output) — 결제일 settle_yyyymmdd 이하 최근 30행. 쪽 넘김은 apps.collector.credit."""
+        url = f"{self.cfg.base_url}/uapi/domestic-stock/v1/quotations/daily-credit-balance"
+        params = {"FID_COND_MRKT_DIV_CODE": KRX_MARKET_CODE, "FID_COND_SCR_DIV_CODE": "20476",
+                  "FID_INPUT_ISCD": ticker, "FID_INPUT_DATE_1": settle_yyyymmdd}
+        return _as_list(self._request_with_retry("get", url, TR_DAILY_CREDIT, params).get("output"))
 
     # --- 재무 ---
     def get_financial_ratio(self, ticker: str, period: str) -> list[dict]:
