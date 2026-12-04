@@ -1,0 +1,136 @@
+"""신용잔고·시장 자금 관리자 조회 — 서비스(가짜 CH·종목 메타)와 REST(권한·입력 검증). 실제 DB 접속 없음."""
+from __future__ import annotations
+
+from datetime import date, timedelta
+
+import pytest
+
+from apps.stock_api.services import credit_query as cq
+
+D = date(2026, 12, 2)
+MISSING = RuntimeError("Code: 60. Unknown table stock_credit_daily (UNKNOWN_TABLE)")
+
+
+class _Q:
+    """SQL 에 든 문자열로 결과를 고른다(먼저 맞는 것). 값이 예외면 던진다."""
+
+    def __init__(self, routes):
+        self.routes, self.calls = routes, []
+
+    def __call__(self, sql, params=None):
+        self.calls.append((sql, params))
+        for key, rows in self.routes:
+            if key in sql:
+                if isinstance(rows, Exception):
+                    raise rows
+                return rows
+        return []
+
+
+@pytest.fixture
+def q(monkeypatch):
+    def use(routes):
+        fake = _Q(routes)
+        monkeypatch.setattr(cq, "_query", fake)
+        return fake
+    monkeypatch.setattr(cq, "_meta", lambda: {"AAA": ("에이", "KOSPI", "반도체"), "BBB": ("비", "KOSDAQ", "제약"),
+                                              "CCC": ("씨", "KOSPI", None), "DDD": ("디", "KOSDAQ", "화학")})
+    return use
+
+
+# ---------------------------------------------------------------- overview
+def test_overview_merges_series_and_summary(q, monkeypatch):
+    monkeypatch.setenv("DATA_GO_KR_API_KEY", "k")
+    p = D - timedelta(days=1)
+    q([(".macro_series", [
+        ("KOFIA:CREDIT_TOTAL", p, 240000.0), ("KOFIA:CREDIT_KOSPI", p, 180000.0),
+        ("KOFIA:CREDIT_KOSDAQ", p, 60000.0), ("KOFIA:DEPOSIT", p, 900000.0),
+        ("KOFIA:CREDIT_TOTAL", D, 245000.5), ("KOFIA:CREDIT_KOSPI", D, 185000.0),
+        ("KOFIA:CREDIT_KOSDAQ", D, 60000.5), ("KOFIA:DEPOSIT", D, 917000.0), ("KOFIA:UNSETTLED", D, 8000.0)])])
+    out = cq.overview(days=180, today=D)
+    assert out["configured"] is True and out["latest_date"] == "2026-12-02"
+    assert out["series"] == [
+        {"date": "2026-12-01", "credit_total": 240000.0, "credit_kospi": 180000.0, "credit_kosdaq": 60000.0,
+         "deposit": 900000.0},
+        {"date": "2026-12-02", "credit_total": 245000.5, "credit_kospi": 185000.0, "credit_kosdaq": 60000.5,
+         "deposit": 917000.0}]
+    s = out["summary"]
+    assert s["credit_total"] == 245000.5 and s["credit_total_diff"] == pytest.approx(5000.5)
+    assert s["credit_kospi_diff"] == pytest.approx(5000.0) and s["deposit_diff"] == pytest.approx(17000.0)
+    assert s["credit_to_deposit_pct"] == pytest.approx(26.72)
+
+
+def test_overview_empty_or_missing_table(q, monkeypatch):
+    monkeypatch.delenv("DATA_GO_KR_API_KEY", raising=False)
+    q([(".macro_series", [])])
+    assert cq.overview(days=90, today=D) == {"configured": False, "latest_date": None, "summary": None, "series": []}
+    q([(".macro_series", MISSING)])
+    assert cq.overview(days=90, today=D)["series"] == []
+
+
+# ---------------------------------------------------------------- ranking
+def _ranking_routes():
+    d5 = D - timedelta(days=7)
+    dates = [(D - timedelta(days=i),) for i in (0, 1, 2, 3, 6, 7)]  # 최신 → 과거, 여섯 번째 = 5거래일 전
+    rows = [("AAA", D, 1000, 50_000_000_000, 1.2), ("AAA", d5, 800, 0, 1.0),
+            ("BBB", D, 500, 90_000_000_000, 6.5), ("BBB", d5, 1000, 0, 7.0),
+            ("CCC", D, 300, 10_000_000_000, 0.4),                      # 5거래일 전 행 없음 → chg5 None
+            ("DDD", D, 100, 20_000_000_000, 2.0), ("DDD", d5, 0, 0, 0.0),  # 5거래일 전 0 → None
+            ("ZZZ", D, 999, 1, 9.9)]                                    # 분석 대상 밖 → 빠짐
+    return [("SELECT DISTINCT date", dates), (".stock_credit_daily FINAL", rows)]
+
+
+def test_ranking_rate_high_default_and_chg5(q):
+    q(_ranking_routes())
+    out = cq.ranking()
+    assert out["date"] == "2026-12-02" and out["total"] == 4 and out["pages"] == 1
+    assert [i["ticker"] for i in out["items"]] == ["BBB", "DDD", "AAA", "CCC"]
+    a = next(i for i in out["items"] if i["ticker"] == "AAA")
+    assert a == {"rank": 3, "ticker": "AAA", "name": "에이", "market": "KOSPI", "sector_name": "반도체",
+                 "loan_bal_rate": 1.2, "loan_bal_amt": 50_000_000_000, "loan_bal_qty": 1000,
+                 "chg5_pct": pytest.approx(25.0)}
+
+
+def test_ranking_surge_drop_require_chg5_and_market_filter(q):
+    q(_ranking_routes())
+    assert [i["ticker"] for i in cq.ranking(mode="surge_5d")["items"]] == ["AAA", "BBB"]
+    assert [i["ticker"] for i in cq.ranking(mode="drop_5d")["items"]] == ["BBB", "AAA"]
+    assert [i["ticker"] for i in cq.ranking(market="KOSDAQ")["items"]] == ["BBB", "DDD"]
+
+
+def test_ranking_sort_override_none_last_and_paging(q):
+    q(_ranking_routes())
+    asc = [i["ticker"] for i in cq.ranking(sort="chg5_pct", order="asc")["items"]]
+    assert asc[:2] == ["BBB", "AAA"] and set(asc[2:]) == {"CCC", "DDD"}  # None 은 방향과 무관하게 맨 뒤
+    desc = [i["ticker"] for i in cq.ranking(sort="chg5_pct", order="desc")["items"]]
+    assert desc[:2] == ["AAA", "BBB"] and set(desc[2:]) == {"CCC", "DDD"}
+    p2 = cq.ranking(mode="amt_high", page=2, page_size=3)
+    assert p2["total"] == 4 and p2["pages"] == 2 and p2["page"] == 2
+    assert [(i["rank"], i["ticker"]) for i in p2["items"]] == [(4, "CCC")]
+    assert [i["ticker"] for i in cq.ranking(sort="name", order="asc")["items"]] == ["DDD", "BBB", "CCC", "AAA"]
+
+
+def test_ranking_missing_table_is_empty(q):
+    q([("SELECT DISTINCT date", MISSING)])
+    assert cq.ranking() == {"date": None, "total": 0, "page": 1, "page_size": 30, "pages": 0, "items": []}
+
+
+# ---------------------------------------------------------------- stock
+def test_stock_oldest_first_and_summary(q):
+    rows = [(D - timedelta(days=i), 10, 5, 1000 - i * 10, 50_000 - i, 1.0 + i / 100, 7, 70_000) for i in range(7)]
+    fake = q([(".stock_credit_daily FINAL", rows)])
+    out = cq.stock("005930", days=120)
+    assert out["ticker"] == "005930" and out["latest_date"] == "2026-12-02"
+    assert out["items"][0]["date"] == (D - timedelta(days=6)).isoformat()
+    assert out["latest_rate"] == 1.0 and out["latest_amt"] == 50_000
+    assert out["chg5_pct"] == pytest.approx((1000 - 950) / 950 * 100)
+    assert out["items"][-1] == {"date": "2026-12-02", "loan_new_qty": 10, "loan_repay_qty": 5, "loan_bal_qty": 1000,
+                                "loan_bal_amt": 50_000, "loan_bal_rate": 1.0, "short_bal_qty": 7,
+                                "short_bal_amt": 70_000}
+    assert fake.calls[0][1] == {"t": "005930", "n": 120}
+
+
+def test_stock_empty_and_missing(q):
+    q([(".stock_credit_daily FINAL", MISSING)])
+    assert cq.stock("005930") == {"ticker": "005930", "latest_date": None, "latest_rate": None, "latest_amt": None,
+                                  "chg5_pct": None, "items": []}
