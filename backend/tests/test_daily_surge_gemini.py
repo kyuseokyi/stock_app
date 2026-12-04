@@ -12,7 +12,7 @@ KST = ZoneInfo("Asia/Seoul")
 T = date(2026, 12, 4)
 
 
-def _art(i: int, title: str = "기사") -> Article:
+def _art(i: int, title: str = "미 NSA권고 양자내성암호 전환에 사이버보안 소식") -> Article:
     return Article(press=f"언론{i}", published=datetime(2026, 12, 4, 9, i, tzinfo=KST), title=f"{title}{i}",
                    url=f"https://news.example/{i}")
 
@@ -64,18 +64,20 @@ def test_validation_rules():
             {"ticker": "ZZZ", "keywords": ["가짜"]},
         ]}
 
-    out = G.refine(T, stocks, arts, rule, {"indices": [], "headlines": []}, FakeClient(respond))
+    out = G.refine(T, stocks, arts, rule, {"indices": [{"name": "S&P500", "change_rate": 1.0}], "headlines": []},
+                   FakeClient(respond))
     a = out["A"]
     assert a["keywords"] == ["양자내성암호", "NSA권고", "사이버보안"]
     assert a["summary"] == "가" * 120
     assert a["us_linked"] is True and a["meta"]["us_note"] == "PANW 급등"
-    assert a["meta"]["first_source"] == {"press": "언론2", "date": "2026-12-04", "time": "09:02", "title": "기사2",
+    assert a["meta"]["first_source"] == {"press": "언론2", "date": "2026-12-04", "time": "09:02",
+                                         "title": "미 NSA권고 양자내성암호 전환에 사이버보안 소식2",
                                          "url": "https://news.example/2"}
     assert a["meta"]["mode"] == "hybrid"
     # B: 기사·공시 모두 없음 → Gemini 무시, 규칙 결과
     assert out["B"]["keywords"] == ["규칙B"] and out["B"]["meta"]["mode"] == "rule" and out["B"]["summary"] is None
-    # C: 공시만 있음 → 받아들임, 기사 번호 범위 밖 → 출처 없음
-    assert out["C"]["keywords"] == ["공급계약", "대형수주"] and out["C"]["meta"]["first_source"] is None
+    # C: 공시만 있음 → 받아들임(근거 없는 '대형수주'는 버림), 기사 번호 범위 밖 → 출처 없음
+    assert out["C"]["keywords"] == ["공급계약"] and out["C"]["meta"]["first_source"] is None
     assert "ZZZ" not in out
 
 
@@ -101,7 +103,7 @@ def test_failed_batch_falls_back_to_rule_only_for_that_batch():
     assert modes[:25] == ["rule"] * 25 and modes[25:] == ["hybrid"] * 5
     first = out[stocks[0]["ticker"]]
     assert first["keywords"] == ["규칙"]
-    assert first["meta"]["first_source"]["title"] == "기사1"  # 규칙 결과도 맨 앞 기사를 첫 보도로
+    assert first["meta"]["first_source"]["title"].endswith("소식1")  # 규칙 결과도 맨 앞 기사를 첫 보도로
 
 
 def test_no_client_is_rule_only():
@@ -117,3 +119,18 @@ def test_client_exception_is_contained():
 
     out = G.refine(T, [_stock("A")], {"A": [_art(1)]}, {"A": ["규칙"]}, {"indices": [], "headlines": []}, Boom())
     assert out["A"]["meta"]["mode"] == "rule"
+
+
+def test_ungrounded_keywords_dropped_and_us_linked_needs_context():
+    stocks = [_stock("A")]
+    arts = {"A": [_art(1, "가나 보안 협약 체결")]}
+
+    def respond(payload):
+        return {"items": [{"ticker": "A", "keywords": ["지어낸테마", "사이버보안", "협약"], "us_linked": True,
+                           "us_note": "x"},
+                          {"ticker": "A", "keywords": ["두번째답"]}]}
+
+    out = G.refine(T, stocks, arts, {"A": ["규칙"]}, {"indices": [], "headlines": []}, FakeClient(respond))
+    # '사이버보안' 은 제목 낱말 '보안' 을 품어 통과, '지어낸테마' 는 버림, 같은 종목 두 번째 답은 무시
+    assert out["A"]["keywords"] == ["사이버보안", "협약"]
+    assert out["A"]["us_linked"] is False and out["A"]["meta"]["us_note"] is None  # 미국 문맥 없음

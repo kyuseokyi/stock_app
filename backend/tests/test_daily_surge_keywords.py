@@ -139,3 +139,27 @@ def test_new_modules_never_import_naver():
                 mods += [a.name for a in node.names]
         bad = [m for m in mods if "naver" in m.lower() or "daily_surge_news" in m]
         assert not bad, f"{name} 이 네이버 모듈을 import 함: {bad}"
+
+
+# ---------------------------------------------------------------- 리뷰 반영(2026-12-04)
+@pytest.mark.parametrize("title,bad,good", [
+    ("52주 신고가 경신", ["신고", "신고가"], []),
+    ("목표가 상향에 원자로 수주", ["목표", "원자"], ["원자로", "수주"]),
+    ("한미 정상회의 앞두고", ["정상회"], ["정상회의"]),
+    ("급등한 반도체주, 하락하며 마감", ["급등한", "하락하며", "반도체주"], ["반도체"]),
+    ("외국인들 순매수 이어가며 강세", ["외국인들", "외국인", "이어가며"], []),
+])
+def test_tokens_review_cases(title, bad, good):
+    toks = K.tokens(title, set())
+    for b in bad:
+        assert b not in toks, (title, toks)
+    for g in good:
+        assert g in toks, (title, toks)
+
+
+def test_names_removed_only_as_whole_words():
+    assert "카카오페이" in K.tokens("카카오페이 결제 확대", {"카카오"})
+    assert "포진" not in K.tokens("대상포진 백신 승인", {"대상"})
+    assert "SK하이닉스" not in K.tokens("SK하이닉스가 HBM 공급", {"SK하이닉스"})
+    assert K.mentions("SK하이닉스가 강세", "SK하이닉스") and not K.mentions("SK하이닉스 강세", "SK")
+    assert not K.mentions("대상포진 백신", "대상")

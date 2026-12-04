@@ -36,13 +36,21 @@ STOPWORDS = frozenset("""
 강보합 보합 시간외 장후반 장전 첫날 이틀째 사흘째 나흘째 연속 수혜 주목 부각 기대감 우려감 소폭 대폭 껑충 뚝 출렁 질주 폭등 폭락
 상한 하한 거래량 거래대금 시가총액 시총 최고 최저 강세장 약세장 장세 랠리 반락 조정 회복 하루 이틀 지난 최근 현재 대해 통해 위한
 있는 없는 되는 하는 이어 이어가 이어져 계속 다시 또 또다시 크게 일제히 동반 나란히 동시 모두 전환 기세 흐름 분위기 국내 해외
-만에 과도 업종 주도 주도주 대장주 수급 프리마켓
+만에 과도 업종 주도 주도주 대장주 수급 프리마켓 목표가 목표주가 신고 앞두고 앞둔 속에 따라 마감시황 시황 외국인들 기관들
 """.split())
 
-_PARTICLES = ("에서", "으로", "에게", "까지", "부터", "보다", "처럼", "에", "의", "로", "와", "과", "은", "는", "이", "가",
-              "을", "를", "도", "만")
-# 조사처럼 보이지만 외래어·고유어 끝인 것(떼면 말이 깨짐)
-_PROTECT_SUFFIXES = ("레이", "데이", "웨이", "파이", "크로", "트로", "프로", "리오", "비오", "하이", "마이")
+# 확실한 조사(남은 말이 2자 이상이면 뗀다)
+_PARTICLES = ("에서", "으로", "에게", "까지", "부터", "보다", "처럼", "에", "와", "과", "은", "는", "을", "를")
+# 낱말 끝과 헷갈리는 조사·접미어(원자로·목표가·회의·자사주) — 남은 말이 3자 이상일 때만 뗀다
+_WEAK_SUFFIXES = ("가", "이", "로", "의", "도", "만", "들", "주")
+# 조사처럼 보이지만 외래어·낱말 끝인 것(떼면 말이 깨짐)
+_PROTECT_SUFFIXES = ("레이", "데이", "웨이", "파이", "페이", "케이", "아이", "바이", "와이", "카이", "크로", "트로", "프로", "리오", "비오", "하이", "마이", "회의", "합의",
+                     "협의", "논의", "동의", "결의", "주의", "정의", "의의")
+# 시세 낱말로 시작하는 짧은 변형(급등세·급등한·하락하며)은 원인이 아니다
+_MOVE_ROOTS = ("급등", "급락", "상승", "하락", "강세", "약세", "상한", "하한", "반등", "폭등", "폭락", "신고가")
+# 서술어 끝
+_VERB_ENDINGS = ("었다", "였다", "했다", "한다", "된다", "는다", "졌다", "왔다", "갔다", "간다", "온다", "친다", "린다",
+                 "킨다", "가며", "오며", "하며", "하고", "하자", "하는", "되며", "되고", "되는", "면서", "이며", "했고", "됐다", "했던")
 
 _BRACKETS = re.compile(r"\[[^\]]*\]|\([^)]*\)|<[^>]*>|【[^】]*】|〈[^〉]*〉")
 _TOKEN = re.compile(r"[A-Za-z]+-[가-힣]+|[A-Za-z][A-Za-z0-9]+|[가-힣]+")
@@ -86,23 +94,47 @@ def _strip_particle(tok: str) -> str:
     for p in _PARTICLES:
         if tok.endswith(p) and len(tok) - len(p) >= TOKEN_MIN:
             return tok[: -len(p)]
+    for p in _WEAK_SUFFIXES:
+        if tok.endswith(p) and len(tok) - len(p) >= 3:
+            return tok[: -len(p)]
     return tok
 
 
+def _is_noise(tok: str) -> bool:
+    if tok in STOPWORDS:
+        return True
+    if tok.endswith(_VERB_ENDINGS) and len(tok) >= 3:
+        return True
+    return any(tok.startswith(r) and len(tok) <= len(r) + 2 for r in _MOVE_ROOTS)
+
+
+_WORD = "가-힣A-Za-z0-9"
+_NAME_TAIL = "(?:이|가|은|는|을|를|의|도|와|과|로|에)?"
+
+
+def name_pattern(name: str) -> re.Pattern:
+    """종목명이 낱말로 나온 곳만(뒤에 조사는 허용) — 'SK' 가 'SK하이닉스', '대상' 이 '대상포진' 에 걸리지 않게."""
+    return re.compile(f"(?<![{_WORD}]){re.escape(name)}{_NAME_TAIL}(?![{_WORD}])")
+
+
+def mentions(title: str, name: str) -> bool:
+    return len(name) >= 2 and bool(name_pattern(name).search(title))
+
+
 def tokens(title: str, names: set[str]) -> list[str]:
-    """제목 → 후보 말(등장 순서, 중복 허용). 말머리·괄호·종목명(긴 것부터)·상투어를 뺀다."""
+    """제목 → 후보 말(등장 순서, 중복 허용). 말머리·괄호·종목명(낱말로 나온 것, 긴 것부터)·상투어를 뺀다."""
     text = _BRACKETS.sub(" ", title)
     for n in sorted((n for n in names if n), key=len, reverse=True):
-        text = text.replace(n, " ")
+        text = name_pattern(n).sub(" ", text)
     out: list[str] = []
     for raw in _TOKEN.findall(text):
+        if raw in STOPWORDS:
+            continue
         tok = _strip_particle(raw) if re.fullmatch(r"[가-힣]+", raw) else raw
-        if not (TOKEN_MIN <= len(tok) <= TOKEN_MAX) or tok in STOPWORDS:
+        if not (TOKEN_MIN <= len(tok) <= TOKEN_MAX) or _is_noise(tok):
             continue
         if re.fullmatch(r"[a-z]+", tok):  # 소문자 영어 낱말(주소 조각 등)은 버린다
             continue
-        if len(tok) >= 3 and tok.endswith(("었다", "였다", "했다", "한다", "된다", "는다", "졌다", "왔다", "갔다")):
-            continue  # 서술어(불붙었다·끌어올렸다 등)
         out.append(tok)
     return out
 
@@ -144,7 +176,7 @@ def rule_keywords(stocks: list[dict], articles: dict[str, list[Article]], names:
                  if s.get("group_key") is not None else [])
         scores = {tok: c * (COMMON_WEIGHT if any(tok in per[p][0] for p in peers) else 1.0)
                   for tok, c in cnt.items()}
-        dart = list(dict.fromkeys(k for k in (clean_keyword(x, max_len=20) for x in s.get("dart_keywords") or [])
+        dart = list(dict.fromkeys(k for k in (clean_keyword(x) for x in s.get("dart_keywords") or [])
                                   if k))
         if not peers:
             rest = sorted((t for t in order if t not in dart), key=lambda t: (-scores[t], order.index(t)))

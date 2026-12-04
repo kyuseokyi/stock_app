@@ -1,7 +1,7 @@
 """급등락 원인 키워드 — 대상 선별 → 기사 수집(국내 피드·Google) → 1차 규칙 → Gemini 정제 → 종목 행에 reason_* 채우기.
 
 run_day 의 `Deps.keywords` 로 주입된다(tasks/daily_surge.py). 종목 행(dict)을 그 자리에서 고친다:
-- 대상이 아니거나 Google 조회가 실패한 종목은 reason_* 를 넣지 않는다 → 저장 때 이전 값 유지(공시와 같은 규칙).
+- 대상이 아니거나 Google 조회가 실패했거나 키워드를 하나도 못 찾은 종목은 reason_* 를 넣지 않는다 → 저장 때 이전 값 유지.
 - 국내 피드는 집계일이 오늘(KST)일 때만 쓴다 — 피드가 '지금부터 하루 남짓'만 주므로 과거 날짜에는 엉뚱한 기사다.
 네이버 검색 결과는 쓰지 않는다(약관). 설계: docs/superpowers/specs/2026-12-04-daily-surge-reason-keywords-design.md
 """
@@ -61,14 +61,16 @@ def build_keywords(*, fetcher_factory: Callable[[], R.RssFetcher], client,
         targets = select_targets(rows)
         if not targets:
             return {"targets": 0}
+        # 보조 출처(국내 피드·미국 마감)와 종목 검색은 수집기를 따로 쓴다 — 보조 출처 실패가 종목 검색을 멈추지 않게
+        side = fetcher_factory()
         fetcher = fetcher_factory()
         names = {r["name"] for r in rows if r.get("name")}
 
         pool: list[R.Article] = []
         if trade_date == today():
             for press, url in R.DOMESTIC_FEEDS:
-                pool += fetcher.fetch(url, press) or []
-        us = _us_context(fetcher, us_indices, prev_date, trade_date)
+                pool += side.fetch(url, press) or []
+        us = _us_context(side, us_indices, prev_date, trade_date)
 
         articles: dict[str, list[R.Article]] = {}
         failed: set[str] = set()
@@ -77,7 +79,7 @@ def build_keywords(*, fetcher_factory: Callable[[], R.RssFetcher], client,
             if got is None:
                 failed.add(r["ticker"])
                 continue
-            own = [a for a in pool if len(r["name"]) >= 2 and r["name"] in a.title]
+            own = [a for a in pool if K.mentions(a.title, r["name"])]
             articles[r["ticker"]] = K.pick_articles(got + own, prev_date, trade_date)
 
         ok = [r for r in targets if r["ticker"] not in failed]
@@ -88,12 +90,17 @@ def build_keywords(*, fetcher_factory: Callable[[], R.RssFetcher], client,
                   for r in ok]
         rule = K.rule_keywords(stocks, articles, names)
         reasons = G.refine(trade_date, stocks, articles, rule, us, client)
+        filled = hybrid = 0
         for r in ok:
             x = reasons[r["ticker"]]
+            if not x["keywords"]:  # 찾은 게 없으면 이전 키워드를 지우지 않는다(자정 넘긴 재집계·일시적 빈 응답)
+                continue
             r["reason_keywords"], r["reason_summary"] = x["keywords"], x["summary"]
             r["reason_us_linked"], r["reason_meta"] = x["us_linked"], x["meta"]
-        hybrid = sum(1 for r in ok if r["reason_meta"]["mode"] == "hybrid")
-        return {"targets": len(targets), "failed": len(failed), "articles": sum(len(v) for v in articles.values()),
-                "hybrid": hybrid, "mode": "hybrid" if hybrid else "rule", "requests": fetcher.requests}
+            filled += 1
+            hybrid += x["meta"]["mode"] == "hybrid"
+        return {"targets": len(targets), "failed": len(failed), "filled": filled,
+                "articles": sum(len(v) for v in articles.values()), "hybrid": hybrid,
+                "mode": "hybrid" if hybrid else "rule", "requests": side.requests + fetcher.requests}
 
     return run

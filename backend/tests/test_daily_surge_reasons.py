@@ -54,7 +54,7 @@ class FakeGet:
             name = q.split('"')[1]
             if name in self.fail_names:
                 raise OSError("down")
-            return _google_xml(f"[특징주] {name}, 양자내성암호 권고에 상한가")
+            return _google_xml(f"[특징주] {name}, 양자내성암호 NSA 권고에 상한가")
         return DOMESTIC
 
 
@@ -82,11 +82,47 @@ def test_fills_reason_fields_for_targets_only():
 
 def test_domestic_feed_assigned_by_name_and_only_today():
     rows = [_row("A", "가나보안", 12, 10, surge=True)]
-    _run(rows)
-    assert "보안" in rows[0]["reason_keywords"] or "협약" in rows[0]["reason_keywords"]
+    _, stats = _run(rows)
+    assert stats["articles"] == 2  # Google 1 + 이름이 낱말로 나온 국내 기사 1('다른 회사 이야기'는 안 붙음)
     rows2 = [_row("A", "가나보안", 12, 10, surge=True)]
-    get, _ = _run(rows2, today=date(2026, 12, 10))  # 과거 날짜 재집계 → 국내 피드 안 부름
-    assert all(u.startswith(R.GOOGLE_NEWS) for u in get.urls)
+    get, stats2 = _run(rows2, today=date(2026, 12, 10))  # 과거 날짜 재집계 → 국내 피드 안 부름
+    assert all(u.startswith(R.GOOGLE_NEWS) for u in get.urls) and stats2["articles"] == 1
+
+
+def test_name_must_be_whole_word_in_domestic_feed():
+    rows = [_row("A", "가나", 12, 10, surge=True)]  # '가나보안' 기사에 '가나' 가 걸리면 안 된다
+    _, stats = _run(rows)
+    assert stats["articles"] == 1
+
+
+def test_empty_result_keeps_previous_and_non_rss_is_failure():
+    class Html(FakeGet):
+        def __call__(self, url):
+            self.urls.append(url)
+            return "<html><body>동의가 필요합니다</body></html>"
+
+    rows = [_row("A", "가나보안", 12, 10, surge=True)]
+    get = Html()
+    fn = RS.build_keywords(fetcher_factory=lambda: R.RssFetcher(get=get, sleep=lambda s: None), client=None,
+                           us_indices=lambda d: [], today=lambda: T)
+    stats = fn(P, T, rows)
+    assert "reason_keywords" not in rows[0] and stats["failed"] == 1
+
+
+def test_side_feed_failures_do_not_stop_stock_search():
+    class SideDown(FakeGet):
+        def __call__(self, url):
+            if not url.startswith(R.GOOGLE_NEWS) or "미국" in url or "%EB%AF%B8%EA%B5%AD" in url:
+                self.urls.append(url)
+                raise OSError("down")
+            return super().__call__(url)
+
+    rows = [_row("A", "가나보안", 12, 10, surge=True)]
+    get = SideDown()
+    fn = RS.build_keywords(fetcher_factory=lambda: R.RssFetcher(get=get, sleep=lambda s: None, max_fail=3),
+                           client=None, us_indices=lambda d: [], today=lambda: T)
+    fn(P, T, rows)
+    assert rows[0]["reason_keywords"]  # 국내 4곳·미국 마감 5번 실패해도 종목 검색은 따로
 
 
 def test_google_failure_keeps_previous_value():

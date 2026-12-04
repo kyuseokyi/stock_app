@@ -70,13 +70,20 @@ def _strip_bom(raw: bytes | str) -> bytes:
 
 def parse_rss(raw: bytes | str, default_press: str) -> list[Article]:
     """RSS 2.0 → 기사 목록. 깨진 XML·DTD 포함·시각 없는 항목은 버린다(예외를 올리지 않음)."""
+    return _parse(raw, default_press) or []
+
+
+def _parse(raw: bytes | str, default_press: str) -> list[Article] | None:
+    """RSS 가 아니면(깨진 XML·동의/차단 HTML·DTD) None — '기사 없음'([])과 구분해 이전 키워드를 지우지 않게."""
     data = _strip_bom(raw).lstrip()
     if not data or b"<!DOCTYPE" in data[:2000] or b"<!ENTITY" in data:
-        return []
+        return None
     try:
         root = ET.fromstring(data)
     except ET.ParseError:
-        return []
+        return None
+    if root.tag != "rss":
+        return None
     out: list[Article] = []
     for item in root.iter("item"):
         title = (item.findtext("title") or "").strip()
@@ -138,5 +145,11 @@ class RssFetcher:
             self.failed += 1
             log.warning("RSS 실패(%s): %s", press, type(e).__name__)
             return None
+        arts = _parse(raw, press)
+        if arts is None:  # 200 이지만 RSS 가 아님(동의·차단 페이지) — 실패로 센다
+            self._streak += 1
+            self.failed += 1
+            log.warning("RSS 형식 아님(%s)", press)
+            return None
         self._streak = 0
-        return parse_rss(raw, press)
+        return arts

@@ -26,6 +26,7 @@ TASK_NAME = "collector.analyze_daily_surge"
 LOCK_PREFIX = "lock:daily_surge:"
 LOCK_TTL = 1800
 KST = ZoneInfo("Asia/Seoul")
+GEMINI_TIMEOUT_MS = 60_000
 
 
 def lock_key(day: str) -> str:
@@ -57,9 +58,19 @@ def _keywords():
         return None
     client = None
     if config.daily_surge_keywords_gemini_enabled() and config.gemini_api_key():
-        from apps.ai_analyst.clients.gemini_client import GeminiClient
+        try:
+            from google import genai
+            from google.genai import types
 
-        client = GeminiClient(config.gemini_api_key())
+            from apps.ai_analyst.clients.gemini_client import GeminiClient
+
+            # 응답이 멈춰도 집계 잠금(30분) 안에 끝나게 호출마다 60초 제한
+            raw = genai.Client(api_key=config.gemini_api_key(),
+                               http_options=types.HttpOptions(timeout=GEMINI_TIMEOUT_MS))
+            client = GeminiClient(config.gemini_api_key(), client=raw)
+        except Exception:  # noqa: BLE001 — Gemini 준비 실패는 1차 규칙 결과로
+            log.exception("원인 키워드: Gemini 준비 실패 — 규칙 결과만 저장")
+            client = None
     return build_keywords(fetcher_factory=RssFetcher, client=client, us_indices=repo.us_index_changes,
                           today=_today_kst)
 
@@ -84,8 +95,16 @@ def build_deps() -> Deps:
         fallback_themes=_with_session(repo.load_fallback_themes),
         dart=_dart_fetcher(),
         store=_with_session(repo.replace_day),
-        keywords=_keywords(),
+        keywords=_safe_keywords(),
     )
+
+
+def _safe_keywords():
+    try:
+        return _keywords()
+    except Exception:  # noqa: BLE001 — 원인 키워드 준비 실패가 급등락 집계를 막지 않게
+        log.exception("원인 키워드 준비 실패 — 이번 집계는 키워드 없이(이전 값 유지)")
+        return None
 
 
 def _today_kst() -> date:

@@ -1,7 +1,7 @@
 """급등락 원인 키워드 — 2차 Gemini 배치 정제(25종목씩, 하루 몇 번). 응답은 믿지 않고 파이썬이 다시 거른다.
 
 - 입력: 종목·방향·등락률·대표 테마·업종·공시 제목·기사(번호·언론사·시각·제목)·1차 후보 + 미국장 문맥. **URL 은 보내지 않는다.**
-- 출력 검증: 입력에 없는 종목 버림 / 키워드 '#'·공백 정리·1~15자·상투어 제거·중복 제거·최대 3 /
+- 출력 검증: 입력에 없는 종목·중복 답 버림 / 키워드 '#'·공백 정리·1~15자·상투어 제거·중복 제거·최대 3·입력 제목에 근거 /
   기사·공시가 모두 없는 종목은 Gemini 응답 무시(지어내기 차단) / 첫 보도는 Gemini 가 고른 '번호'로 파이썬이 입력 기사에서 꺼냄 /
   요약 120자 절단.
 - 배치 하나가 실패(None·예외)하면 그 배치만 1차 규칙 결과(mode=rule). 집계는 멈추지 않는다.
@@ -15,7 +15,7 @@ from datetime import date
 
 from pydantic import BaseModel, Field
 
-from apps.collector.daily_surge.keywords import KEYWORDS_PER_STOCK, clean_keyword
+from apps.collector.daily_surge.keywords import KEYWORDS_PER_STOCK, clean_keyword, tokens
 from apps.collector.daily_surge.rss_fetcher import Article
 
 log = logging.getLogger(__name__)
@@ -74,14 +74,29 @@ def _prompt(trade_date: date, batch: list[dict], articles: dict[str, list[Articl
                       ensure_ascii=False)
 
 
-def _apply(item: ItemOut, stock: dict, arts: list[Article]) -> dict | None:
+def _squash(text: str) -> str:
+    return "".join(text.split()).lower()
+
+
+def _grounded(keyword: str, evidence: str, evidence_tokens: set[str], rule: list[str]) -> bool:
+    """키워드가 입력 제목에 실제로 나오거나(띄어쓰기 무시), 제목의 낱말(2자 이상)을 품거나, 1차 후보에 있으면 근거 있음."""
+    k = _squash(keyword)
+    if k in evidence or k in {_squash(r) for r in rule}:
+        return True
+    return any(len(t) >= 2 and _squash(t) in k for t in evidence_tokens)
+
+
+def _apply(item: ItemOut, stock: dict, arts: list[Article], rule: list[str], has_us: bool) -> dict | None:
     """검증을 통과하면 hybrid 결과, 아니면 None(규칙 결과 유지)."""
-    if not arts and not stock.get("dart_titles"):
+    titles = [a.title for a in arts] + list(stock.get("dart_titles") or [])
+    if not titles:
         return None  # 근거 없음 — 지어내기 차단
+    evidence = _squash(" ".join(titles))
+    evidence_tokens = {t for title in titles for t in tokens(title, {stock.get("name") or ""})}
     kws: list[str] = []
     for raw in item.keywords:
         k = clean_keyword(raw)
-        if k and k not in kws:
+        if k and k not in kws and _grounded(k, evidence, evidence_tokens, rule):
             kws.append(k)
         if len(kws) >= KEYWORDS_PER_STOCK:
             break
@@ -89,8 +104,9 @@ def _apply(item: ItemOut, stock: dict, arts: list[Article]) -> dict | None:
         return None
     first = source_of(arts[item.source_article_idx]) if 0 <= item.source_article_idx < len(arts) else None
     summary = item.summary.strip()[:SUMMARY_MAX] or None
-    note = item.us_note.strip()[:US_NOTE_MAX] if item.us_linked else ""
-    return {"keywords": kws, "summary": summary, "us_linked": bool(item.us_linked),
+    us_linked = bool(item.us_linked) and has_us  # 미국장 문맥을 주지 않았으면 연동 판정도 받지 않는다
+    note = item.us_note.strip()[:US_NOTE_MAX] if us_linked else ""
+    return {"keywords": kws, "summary": summary, "us_linked": us_linked,
             "meta": {"mode": "hybrid", "first_source": first, "us_note": note or None}}
 
 
@@ -111,11 +127,14 @@ def refine(trade_date: date, stocks: list[dict], articles: dict[str, list[Articl
         if res is None:
             continue
         by_ticker = {s["ticker"]: s for s in batch}
+        has_us = bool(us_context.get("indices") or us_context.get("headlines"))
+        done: set[str] = set()
         for item in res.items:
             stock = by_ticker.get(item.ticker)
-            if stock is None:
+            if stock is None or item.ticker in done:  # 입력에 없는 종목·같은 종목 두 번째 답은 버린다
                 continue
-            got = _apply(item, stock, articles.get(item.ticker, []))
+            done.add(item.ticker)
+            got = _apply(item, stock, articles.get(item.ticker, []), rule.get(item.ticker, []), has_us)
             if got is not None:
                 out[item.ticker] = got
     return out
