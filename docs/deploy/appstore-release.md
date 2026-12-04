@@ -1,0 +1,82 @@
+# App Store(iOS) 출시 체크리스트
+
+> 2026-12-04 작성. iOS 만 처음부터 끝까지 순서대로 모은 문서다. 근거·출처와 Play 공통 항목은 [`store-release.md`](store-release.md)(D·R·U 번호), 사용자 할 일 전체는 [`owner-todo.md`](owner-todo.md) 5절.
+> 스토어 정책은 자주 바뀐다. App Store Connect 에서 입력할 때 원문을 다시 확인한다. 끝내면 `[x]` 로 바꾼다.
+
+## 0. 먼저 알아 둘 것
+
+| 항목 | 내용 |
+|---|---|
+| 🚫 확정 반려 | 카카오·네이버 로그인만 있으면 가이드라인 **4.8** 위반 → **애플 로그인**을 같은 위치·크기로 함께 제공해야 한다(D2) |
+| 👤 실명 공개 | 개인 계정이면 판매자 이름에 실명이 나온다. 'FunNote' 로 보이려면 사업자 + D-U-N-S 번호 |
+| 🔒 숨은 기능 금지 | 2.3.1·2.5.19 — 댓글은 꺼진 채 심사받고, **켤 때는 OTA 가 아니라 새 버전 심사**로 |
+| 💼 금융 앱 | 3.2.1(viii)·5.1.1(ix) — 투자 관련 앱은 금융기관이 제출해야 한다는 조항. 앱 안 "정보 제공 전용 · 투자 자문 아님 · 모의투자는 가상 자금" 고지(R1, 완료)와 심사 메모로 대응 |
+| 📱 기기 | **iPhone 전용**(iPad 미지원, 2026-12-02 결정) |
+| 🆔 번들 ID | `com.stocknote`(Android 와 같음). 개발 앱 `com.stockapp.dev` 는 스토어에 올리지 않는다 |
+
+## 1. 사용자: 계정과 키
+
+- [ ] **Apple Developer Program 가입**(U4) — 연 US$99, Apple ID 2단계 인증, 실명
+- [ ] App Store Connect → **새 앱**: 이름 FunNote, 번들 ID `com.stocknote`, 기본 언어 한국어, SKU 임의, **카테고리 금융**, 무료 앱 약관 동의
+- [ ] **EU DSA 상태** — 배포 지역을 한국만으로 하면 비거래자. EU 에도 배포하면 판매자 + 공개 연락처
+- [ ] **키 발급**(U9) — 받으면 Claude 에게 알려 D2·D7 진행(값은 채팅·문서에 적지 않는다)
+  - [ ] 애플 로그인: App ID 에 Sign in with Apple 켜기, **Services ID**(웹 로그인용), **Sign in with Apple 키**(.p8, Key ID, Team ID)
+  - [ ] **APNs 키** → EAS 자격 증명(`eas credentials`)에 등록 — 푸시
+  - [ ] **Google iOS OAuth 클라이언트**(번들 ID `com.stocknote`) → iOS URL 스킴 값 — Drive 백업
+
+## 2. Claude: 코드 작업
+
+- [ ] **D2 애플 로그인**
+  - auth 서버: APPLE 공급자(identity token 검증, 사용자 식별자 저장), 첫 로그인 때만 오는 이름·이메일 처리(이메일은 받지 않는 현재 원칙 유지)
+  - 앱: `expo-apple-authentication` 버튼 — 카카오·네이버와 **같은 위치·크기**, iOS 에서만 표시
+  - 회원 탈퇴 때 Apple REST API 로 **토큰 철회**(5.1.1(v))
+  - 네이티브 모듈이라 **새 빌드 필요**(OTA 불가)
+- [ ] **D7 iOS 설정**(`mobile/app.config.js`)
+  - [ ] `ios.privacyManifests` — Required Reason API(UserDefaults·FileTimestamp·SystemBootTime·DiskSpace)
+  - [ ] `ITSAppUsesNonExemptEncryption: false`(HTTPS 만 사용 → 수출 규정 면제)
+  - [ ] `supportsTablet: false` — Android OTA 지문도 바뀌므로 **iOS 첫 빌드와 같은 네이티브 빌드 때** 적용
+  - [ ] Google 로그인 `iosUrlScheme` 실제 값(지금 `com.googleusercontent.apps.unset` → iOS Drive 백업 안 됨)
+- [ ] 무음 푸시 백그라운드 모드는 **유지**(펀드 공시 알림 깨우기가 실제로 사용, R4) → 심사 메모에 목적 기재
+
+## 3. 빌드와 테스트
+
+- [ ] EAS iOS production 빌드 — 상용 설정이 빠지지 않는지 Android 와 같은 방식으로 확인(D9: 상용 주소·`com.stocknote`·production 채널)
+- [ ] TestFlight 내부 테스트 → 실기기 확인
+  - [ ] 카카오·네이버·**애플** 로그인, 첫 로그인 약관 동의, 탈퇴(애플 토큰 철회 포함)
+  - [ ] 심사 로그인 입구(버전 7번 탭)
+  - [ ] 푸시 수신(APNs), 무음 푸시로 펀드 알림
+  - [ ] Drive 백업·복원
+  - [ ] 정책 링크 4개(`/privacy`·`/terms`·`/support`·`/account-deletion`)
+- [ ] 상용 서버 심사 계정 준비 — `REVIEW_LOGIN_EMAILS` → `seed_reviewer`([`store-release.md`](store-release.md) 1절)
+
+## 4. App Store Connect 입력
+
+| 항목 | 값·초안 |
+|---|---|
+| 스크린샷 | **iPhone 6.9인치 1320×2868** 5장 — [`../brand/store/appstore/`](../brand/store/appstore/README.md). 지금은 Android 캡처 기반 → **TestFlight 빌드로 다시 찍어 교체 권장**(2.3.3) |
+| 앱 아이콘 | 빌드의 1024 아이콘을 그대로 사용(`mobile/assets/images/icon.png`, 알파 없음 확인) |
+| 이름·부제 | 이름 30자, 부제 30자 — "1위·최고" 같은 순위 주장·이모지 금지 |
+| 키워드 | 100바이트(쉼표 구분, 한글은 글자당 3바이트) |
+| 설명 | 4000자 — 정보 제공 전용, 모의투자는 가상 자금임을 포함 |
+| 지원 URL | `https://app.funnotedaily.com/support` |
+| 개인정보처리방침 | `https://app.funnotedaily.com/privacy` |
+| 저작권 | `2026 <판매자 이름>` |
+| 개인정보 라벨(U7) | 추적 없음. 수집: 사용자 ID·닉네임(계정·앱 기능), 기기 ID(푸시), 앱 활동(게임 기록), 사용자 콘텐츠(댓글). 펀드 기록은 서버에 저장하지 않음 — [`store-release.md`](store-release.md) 3절 |
+| 연령 등급 | 4+ 예상(광고·사용자 콘텐츠 있음, 모의 도박 없음) — 설문 답에 따라 달라짐 |
+| 수출 규정 | 면제(표준 HTTPS 만) |
+| 심사 연락처 | 이름·전화(+82)·이메일 |
+
+## 5. 심사 메모(영어, U12)
+
+- 심사 계정 이메일·비밀번호와 진입 방법(로그아웃 상태 My 화면 → 버전 7번 탭)
+- 정보 제공 전용 · 투자 자문 아님 · 모의투자는 가상 자금, 실제 거래·결제 없음
+- 비로그인으로 쓸 수 있는 범위
+- 댓글 기능은 코드에 있으나 현재 꺼져 있음(신고·차단·관리자 처리 구현됨)
+- 백그라운드(무음 푸시) 목적: 사용자가 등록한 펀드 공시 갱신 알림
+- 문구 초안은 Claude 에게 요청
+
+## 6. 출시 뒤
+
+- [ ] 심사가 끝나면 심사 계정을 목록에서 빼거나 비밀번호 변경
+- [ ] OTA(expo-updates)는 **버그 수정 범위로만** — 기능 추가·댓글 켜기는 새 버전 심사
+- [ ] 광고 실광고(AdMob)를 붙이면 ATT·개인정보 라벨·`app-ads.txt` 다시 맞추기([`../ad_monetization_setup_guide.md`](../ad_monetization_setup_guide.md))

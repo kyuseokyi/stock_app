@@ -37,6 +37,8 @@
 
 ## 5. iOS (Android 다음)
 
+> iOS 전체 순서·입력값은 [`appstore-release.md`](appstore-release.md).
+
 - [ ] **Apple Developer Program**(U4, 연 US$99, 실명 공개) → App Store Connect 앱 생성 → EU DSA 상태 신고(배포 지역 한국만이면 비거래자)
 - [ ] 애플 로그인용 Services ID·키, APNs 키(EAS), Google iOS OAuth 클라이언트(U9) — 받으면 Claude 가 D2(애플 로그인)·D7(iOS 설정) 진행
 - [ ] 개인정보 라벨·연령 등급·수출 규정(U7), 심사 메모(U12, 영어)
