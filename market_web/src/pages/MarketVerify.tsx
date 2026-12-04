@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { getVerify } from '../api/marketAdmin'
 import { CanslimCard, ComputedCard, InvestorCard, LinksCard, ProfileCard } from '../components/market/VerifyCards'
+import StockCreditCard from '../components/market/StockCreditCard'
 import VerifyStockPicker from '../components/market/VerifyStockPicker'
 import { BarsCard, FundamentalsCard, MembershipsCard } from '../components/market/VerifyTables'
 import { apiErrorMessage } from '../lib/apiError'
@@ -120,6 +121,8 @@ export default function MarketVerify() {
             <LinksCard links={data.links} />
             <FundamentalsCard rows={data.fundamentals} note={notes.fundamentals} className={WIDE} />
           </div>
+          {/* 데이터 검증은 '없음'도 확인 대상이라 빈 상태를 보인다 */}
+          <StockCreditCard ticker={data.ticker} showEmpty />
         </div>
       )}
     </div>

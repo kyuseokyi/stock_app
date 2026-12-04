@@ -153,6 +153,7 @@ NXT 애프터마켓이 20:00 에 끝나야 통합(UN) 일봉이 확정되므로 
   - 페이징: 다음 쪽 입력 = 가장 오래된 `stlm_date` − 1일(매매일로 옮기면 쪽 경계마다 2거래일 누락).
 - **금투협(공공데이터포털 `GetKofiaStatisticsInfoService`)** `getGrantingOfCreditBalanceInfo`·`getSecuritiesMarketTotalCapitalInfo`, `resultType=json`·`beginBasDt`(이상)·`endBasDt`(미만). 값은 문자열 **원** → `macro_series` 에 억원으로: `KOFIA:CREDIT_TOTAL`(`crdTrFingWhl`)·`CREDIT_KOSPI`(`crdTrFingScrs`)·`CREDIT_KOSDAQ`(`crdTrFingKosdaq`)·`DEPOSIT`(`invrDpsgAmt`)·`UNSETTLED`(`brkTrdUcolMny`). 익영업일 13시 이후 반영(12/04 오전 최신 = 12/02).
 - **수집 태스크**: `collector.collect_credit_daily`(20:30 파이프라인 `credit` 단계, 상용만 — `prod_readonly` 는 건너뜀)·`collector.backfill_credit`(60거래일)·`collector.collect_kofia_market_funds`(평일 14:00·18:30, 처음 730일 이후 30일 겹침, ECOS 처럼 개발 서버는 `CLICKHOUSE_LOCAL_*` 있을 때 로컬 CH). 관리자 수동 실행: '시장 신용·예탁금(금투협) 수집'·'종목별 신용잔고 수집'·'종목별 신용잔고 60일 백필'(KIS 두 작업은 20:20~21:30 차단). 데이터 현황: `credit`(일봉보다 3거래일 넘게 늦으면 늦음)·`kofia_funds`(시리즈별 10일).
+- **조회·화면**: 관리자 REST `/api/v1/admin/market/credit/{overview,ranking,stocks/{ticker}}`(SCREENER_VIEW) → market_web `/credit`·종목 상세 신용잔고 카드. 스크리너 `screener_daily.credit_rate`·`credit_chg5`(허용 지연 3거래일, 백필도 결제일 ≤ 기준일 행만 — 미래 참조 방지), 조건검색 프리셋 `credit_high`(≥5%)·`credit_drop`(≤-15%)·필터 `creditRateMin/Max`.
 - 서버에서 실측 도구 실행: Swarm 이미지는 커밋 태그라 `compose run` 은 옛 `:latest` 를 쓴다 → `docker exec $(docker ps -q -f name=stock_celery_worker | head -1) python -m <모듈>`.
 
 ### 테마 출처 (키움 스냅숏 ↔ KIS 마스터, 2026-11-17)

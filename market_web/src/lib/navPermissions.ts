@@ -24,6 +24,7 @@ export const MARKET_NAV: MarketNavGroup[] = [
       { to: '/ma-screener', label: '5·20 정배열 스크리너', icon: '📈', perms: ['SCREENER_VIEW'] },
       { to: '/finder', label: '조건검색', icon: '🔎', perms: ['SCREENER_VIEW'] },
       { to: '/patterns', label: '차트 패턴', icon: '📐', perms: ['SCREENER_VIEW'] },
+      { to: '/credit', label: '신용·자금 현황', icon: '💳', perms: ['SCREENER_VIEW'] },
     ],
   },
   {

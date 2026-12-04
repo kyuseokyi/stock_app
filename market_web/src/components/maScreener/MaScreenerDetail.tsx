@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import type { MaScreenerItem } from '../../api/maScreener'
 import StockDailyChart from '../../leaders/components/screener/StockDailyChart'
+import StockCreditCard from '../market/StockCreditCard'
 import { formatPct, formatPrice } from '../../leaders/lib/format'
 import { formatEok, formatManShares } from '../../lib/maScreener'
 
@@ -37,6 +38,7 @@ export default function MaScreenerDetail({ item }: { item: MaScreenerItem }) {
         </p>
       </div>
       <StockDailyChart ticker={item.ticker} high52w={null} showMa5Ma20 heightClass="h-72" />
+      <StockCreditCard ticker={item.ticker} />
       <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm sm:grid-cols-3">
         {rows.map(([k, v]) => (
           <div key={k} className="flex justify-between gap-2 border-b border-slate-100 py-1">

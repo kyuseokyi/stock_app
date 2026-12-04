@@ -1,4 +1,4 @@
-// web_client/src/lib/finder.ts 복사본 — 원본과 같이 고칠 것 (변경 없음, 관리자 조건검색 /finder 용)
+// web_client/src/lib/finder.ts 복사본 — 원본과 같이 고칠 것 (변경: 관리자 전용 신용 프리셋 2개·신용비율 칸 — 원본에는 없음, 관리자 조건검색 /finder 용)
 // 조건검색 화면용 순수 함수 — 프리셋·정렬 상수, 기본 필터, 입력 변환, 적용 수, 같은 조건 비교, 배지 글자.
 // 모바일 mobile/src/features/finder/finder.ts 와 같은 규칙이다(모바일 jest 가 고정 — 바꾸면 둘 다 바꿀 것).
 import type {
@@ -24,6 +24,9 @@ export const PRESETS: { key: FinderPreset; label: string; description: string }[
   { key: 'double_buy_new_high', label: '쌍끌이 신고가', description: '오늘 외국인과 기관이 함께 순매수하면서 52주 신고가를 넘긴 종목' },
   { key: 'pension_buy_10d', label: '연기금 10일 연속 매집', description: '연기금이 10거래일 이상 연속으로 순매수(수량)한 종목' },
   { key: 'lending_drop', label: '대차잔고 급감', description: '대차잔고(빌려 간 주식 수)가 5거래일 사이 20% 이상 줄어든 종목' },
+  // 아래 두 개는 관리자 전용(market_web) — web_client 원본에는 없다. 신용잔고는 결제일 기준이라 2거래일 늦은 값
+  { key: 'credit_high', label: '신용비율 과열(5%↑)', description: '상장주식 대비 신용잔고 비율이 5% 이상인 종목(하락 때 반대매매 부담 주의)' },
+  { key: 'credit_drop', label: '신용잔고 급감(-15%↓)', description: '신용잔고(주수)가 5거래일 사이 15% 이상 줄어든 종목(매물 소화·청산)' },
 ]
 
 export const FINDER_SORTS: { key: FinderSort; label: string }[] = [
@@ -40,6 +43,7 @@ export const BB_SIGMAS = [1, 1.5, 2, 2.5, 3]
 export const NUM_KEYS: NumKey[] = [
   'priceMin', 'priceMax', 'mcapMin', 'mcapMax', 'valueMin', 'volRatioMin', 'rsiMin', 'rsiMax', 'bbWidthMax',
   'vpAboveMax', 'roeMin', 'perMin', 'perMax', 'pbrMin', 'pbrMax', 'debtRatioMax', 'salesGrowthMin',
+  'creditRateMin', 'creditRateMax', // 관리자 전용(market_web)
 ]
 
 const EMPTY_NUMS = Object.fromEntries(NUM_KEYS.map((k) => [k, null])) as Record<NumKey, number | null>

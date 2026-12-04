@@ -1,6 +1,8 @@
-// web_client/src/components/finder/FinderDetail.tsx 복사본 — 원본과 같이 고칠 것 (변경: import 경로, 종목 링크 → 관리자 데이터 검증 /verify?ticker=)
+// web_client/src/components/finder/FinderDetail.tsx 복사본 — 원본과 같이 고칠 것 (변경: import 경로, 종목 링크 → 관리자 데이터 검증 /verify?ticker=,
+// 관리자 전용 신용잔고 카드 — KIS 시세 비노출 정책상 web_client 원본에는 넣지 않는다)
 import { Link } from 'react-router-dom'
 import StockDailyChart from '../../leaders/components/screener/StockDailyChart'
+import StockCreditCard from '../market/StockCreditCard'
 import { bbPositionLabel, gcLabel, maOrderLabel, sigmaLabel } from '../../lib/finder'
 import { formatAmount, formatPct, formatPrice, pnlClass } from '../../leaders/lib/format'
 import type { FinderItem } from '../../types/finder'
@@ -39,6 +41,7 @@ export default function FinderDetail({ item, bbSigma, date }: { item: FinderItem
       </div>
 
       <StockDailyChart ticker={item.ticker} high52w={null} />
+      <StockCreditCard ticker={item.ticker} />
 
       <dl className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
         {rows.map(([k, v]) => (

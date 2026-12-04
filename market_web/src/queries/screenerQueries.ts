@@ -1,7 +1,8 @@
-import { queryOptions, skipToken } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions, skipToken } from '@tanstack/react-query'
 import {
   getNews, getStockDetail, getThemeDetail, listDates, listGroups, listStocks, type ListParams,
 } from '../api/dailySurge'
+import { getCreditOverview, getCreditRanking, getCreditStock, type CreditRankingParams } from '../api/credit'
 import { getFinderScreen } from '../api/finder'
 import { getMaScreener, type MaScreenerFilterInput, type MaSort } from '../api/maScreener'
 import { getCanslimScreen } from '../leaders/api/screener'
@@ -83,5 +84,26 @@ export const screenerQueries = {
         queryKey: ['screener', 'dailySurge', 'news', kind, date, target] as const,
         queryFn: () => getNews(kind, date, target),
       }),
+  },
+  /** 신용·자금 현황 — 금투협 시장 자금(억원)·KIS 종목 신용잔고. 키 ['screener', 'credit', ...] */
+  credit: {
+    overview: (days: number) =>
+      // 기간 칩을 바꾸는 동안 이전 기간 자료를 그대로 보여 준다(칩·KPI 가 사라졌다 생기지 않게)
+      queryOptions({ queryKey: ['screener', 'credit', 'overview', days] as const, queryFn: () => getCreditOverview(days),
+        placeholderData: keepPreviousData }),
+    /** 순위 한 쪽 — 같은 조건에서 쪽 번호만 바뀔 때만 이전 쪽을 보여 주며 넘긴다 */
+    ranking: (params: CreditRankingParams) =>
+      queryOptions({
+        queryKey: ['screener', 'credit', 'ranking', params] as const,
+        queryFn: () => getCreditRanking(params),
+        placeholderData: (prev, prevQuery) => {
+          const before = prevQuery?.queryKey[3] as CreditRankingParams | undefined
+          if (!before) return undefined
+          return JSON.stringify({ ...before, page: 0 }) === JSON.stringify({ ...params, page: 0 }) ? prev : undefined
+        },
+      }),
+    /** 종목 신용잔고 추이(최근 120행) — 상세 카드 여러 곳이 같은 키를 나눠 쓴다 */
+    stock: (ticker: string) =>
+      queryOptions({ queryKey: ['screener', 'credit', 'stock', ticker] as const, queryFn: () => getCreditStock(ticker) }),
   },
 }

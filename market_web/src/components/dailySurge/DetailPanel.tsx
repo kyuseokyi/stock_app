@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import type { BoardRow, Direction } from '../../api/dailySurge'
 import { screenerQueries } from '../../queries/screenerQueries'
 import StockDailyChart from '../../leaders/components/screener/StockDailyChart'
+import StockCreditCard from '../market/StockCreditCard'
 import { fmtDiff, fmtPrice, fmtRate, fmtValue, fmtVolume, rateClass, themeLabel } from '../../lib/dailySurge'
 import NaverNewsList from './NaverNewsList'
 import NoteEditor from './NoteEditor'
@@ -130,6 +131,7 @@ export default function DetailPanel({ date, selection, onChanged }: {
       )}
       <NaverNewsList kind="stock" date={date} target={s.ticker} />
       <StockDailyChart ticker={s.ticker} high52w={null} showMa5Ma20 />
+      <StockCreditCard ticker={s.ticker} />
     </div>
   )
 }
