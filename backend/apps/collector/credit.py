@@ -40,38 +40,47 @@ def _int(raw) -> int:
     return int(v) if v is not None else 0
 
 
+def _won(manwon: float | None) -> int:
+    return int(round((manwon or 0) * AMT_TO_WON))
+
+
 def parse_credit(rows) -> list[dict]:
-    """KIS output 행 → stock_credit_daily 행. 날짜나 융자 잔고 주수가 비면 버린다
-    (빈 값을 0 으로 저장하면 그래프가 0 으로 꺼지고 5일 증감이 -100% 가 된다 — 키움 대차 때 겪은 함정)."""
+    """KIS output 행 → stock_credit_daily 행. 날짜·융자 잔고 주수·금액·비율 중 하나라도 비면 버린다
+    (빈 값을 0 으로 저장하면 그래프가 0 으로 꺼지고 5일 증감이 -100% 가 된다 — 키움 대차 때 겪은 함정).
+    대주(공매도) 쪽 빈 값은 실제로 대주가 없는 경우가 많아 0 으로 둔다."""
     out = []
     for r in rows or []:
         d, s = _day(r.get("deal_date")), _day(r.get("stlm_date"))
         bal = _num(r.get("whol_loan_rmnd_stcn"))
-        if d is None or s is None or bal is None:
+        amt = _num(r.get("whol_loan_rmnd_amt"))
+        rate = _num(r.get("whol_loan_rmnd_rate"))
+        if d is None or s is None or bal is None or amt is None or rate is None:
             continue
         out.append({
             "date": d, "settle_date": s,
             "loan_new_qty": _int(r.get("whol_loan_new_stcn")),
             "loan_repay_qty": _int(r.get("whol_loan_rdmp_stcn")),
             "loan_bal_qty": int(bal),
-            "loan_bal_amt": _int(r.get("whol_loan_rmnd_amt")) * AMT_TO_WON,
-            "loan_bal_rate": _num(r.get("whol_loan_rmnd_rate")) or 0.0,
+            "loan_bal_amt": _won(amt),
+            "loan_bal_rate": rate,
             "loan_supply_rate": _num(r.get("whol_loan_gvrt")),
             "short_bal_qty": _int(r.get("whol_stln_rmnd_stcn")),
-            "short_bal_amt": _int(r.get("whol_stln_rmnd_amt")) * AMT_TO_WON,
+            "short_bal_amt": _won(_num(r.get("whol_stln_rmnd_amt"))),
         })
     return out
 
 
 def fetch_credit(client, ticker: str, end: date, days: int = PAGE_ROWS) -> list[dict]:
-    """결제일 end 이하 최근 days 거래일(매매일 오름차순). 30행씩 받아 결제일 기준으로 쪽을 넘긴다."""
+    """결제일 end 이하 최근 days 거래일(매매일 오름차순). 30행씩 받아 결제일 기준으로 쪽을 넘긴다.
+    끝 판단·다음 쪽 기준은 거르기 전 원본 행으로 한다(빈 행 하나 때문에 백필이 1쪽에서 멈추지 않게)."""
     by_date: dict[date, dict] = {}
     settle = end
     for _ in range(MAX_PAGES):
-        rows = parse_credit(client.get_daily_credit_balance(ticker, settle.strftime("%Y%m%d")))
-        for r in rows:
+        raw = client.get_daily_credit_balance(ticker, settle.strftime("%Y%m%d")) or []
+        for r in parse_credit(raw):
             by_date.setdefault(r["date"], r)
-        if len(rows) < PAGE_ROWS or len(by_date) >= days:
+        settles = [d for d in (_day(r.get("stlm_date")) for r in raw) if d is not None]
+        if len(raw) < PAGE_ROWS or not settles or len(by_date) >= days:
             break
-        settle = min(r["settle_date"] for r in rows) - timedelta(days=1)
+        settle = min(settles) - timedelta(days=1)
     return sorted(by_date.values(), key=lambda r: r["date"])[-days:]

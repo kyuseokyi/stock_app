@@ -72,3 +72,28 @@ def test_client_calls_j_market_with_settle_date():
     assert seen["tr"] == "FHPST04760000"
     assert seen["p"] == {"FID_COND_MRKT_DIV_CODE": "J", "FID_COND_SCR_DIV_CODE": "20476",
                          "FID_INPUT_ISCD": "005930", "FID_INPUT_DATE_1": "20261203"}
+
+
+def test_parse_drops_rows_with_blank_amount_or_rate():
+    blank_amt = _raw(date(2026, 12, 1), date(2026, 12, 3), amt="")
+    blank_rate = {**_raw(date(2026, 11, 30), date(2026, 12, 2)), "whol_loan_rmnd_rate": ""}
+    assert credit.parse_credit([blank_amt, blank_rate]) == []
+
+
+def test_parse_keeps_fractional_manwon():
+    [row] = credit.parse_credit([_raw(date(2026, 12, 1), date(2026, 12, 3), amt="12.5")])
+    assert row["loan_bal_amt"] == 125_000
+
+
+class _PagesWithBadRow(_Pages):
+    def get_daily_credit_balance(self, ticker, settle_ymd):
+        rows = super().get_daily_credit_balance(ticker, settle_ymd)
+        if rows:
+            rows[0] = {**rows[0], "whol_loan_rmnd_stcn": ""}  # 원본 30행 중 1행이 비어도 다음 쪽으로 간다
+        return rows
+
+
+def test_fetch_pages_by_raw_row_count_not_parsed_count():
+    c = _PagesWithBadRow(oldest=date(2026, 1, 1))
+    rows = credit.fetch_credit(c, "005930", date(2026, 12, 3), days=50)
+    assert c.calls == ["20261203", "20261103"] and len(rows) == 50
