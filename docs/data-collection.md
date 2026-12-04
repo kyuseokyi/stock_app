@@ -140,6 +140,18 @@ NXT 애프터마켓이 20:00 에 끝나야 통합(UN) 일봉이 확정되므로 
 - **조회**: `GET /api/v1/stocks/{ticker}/lending?days=120`(stock_api 공개) → `[{date, balance_qty, net_qty, balance_amt}]` 오래된 순, 없으면 `[]`. 웹·앱 종목 상세 '대차잔고' 섹션(데이터 없으면 숨김).
 - **수동 백필**: `collector.backfill_lending`(기본 `days=60`, `end` 생략 시 오늘 KST). 끝나면 `collector.backfill_screener` 로 `lending_chg5` 과거 값을 채운다. 초기 데이터 준비(`bootstrap_data`)에도 '대차잔고 60거래일' 단계로 들어 있다.
 
+### 종목별 신용잔고(`stock_credit_daily`, KIS) · 시장 신용융자·예탁금(금투협) — 실측 2026-12-04
+
+설계 `docs/superpowers/specs/2026-12-04-credit-balance-design.md`, 기준 명세 `docs/credit_balance_and_market_funds_spec_and_plan.md`. 실측 도구 `apps.collector.kis.probe_credit`·`apps.collector.kofia.probe`.
+
+- **KIS `FHPST04760000`** `GET /uapi/domestic-stock/v1/quotations/daily-credit-balance`, `FID_COND_SCR_DIV_CODE=20476`, `FID_INPUT_DATE_1`=**결제일** 기준 이하. 응답 `output` 30행/호출.
+  - **시장코드 `J` 만 쓴다(UN→J 규칙의 예외)**: 신용 필드(`whol_loan_*`·`whol_stln_*`)가 UN·J 에서 같고, 다른 것은 저장하지 않는 현재가·거래량뿐(005930·000660·NXT 미상장 293490 실측).
+  - 금액(`whol_loan_rmnd_amt`·`whol_stln_rmnd_amt`) 단위 **만원** → 원(× 10,000). 비율·공여율은 %.
+  - 행마다 `deal_date`(매매일)·`stlm_date`(결제일 = +2영업일). 저장 날짜 = 매매일, 결제일은 `settle_date`. 최신 행은 **항상 2거래일 늦다**(12/03 밤 최신 = 매매일 12/01).
+  - 페이징: 다음 쪽 입력 = 가장 오래된 `stlm_date` − 1일(매매일로 옮기면 쪽 경계마다 2거래일 누락).
+- **금투협(공공데이터포털 `GetKofiaStatisticsInfoService`)** `getGrantingOfCreditBalanceInfo`·`getSecuritiesMarketTotalCapitalInfo`, `resultType=json`·`beginBasDt`(이상)·`endBasDt`(미만). 값은 문자열 **원** → `macro_series` 에 억원으로: `KOFIA:CREDIT_TOTAL`(`crdTrFingWhl`)·`CREDIT_KOSPI`(`crdTrFingScrs`)·`CREDIT_KOSDAQ`(`crdTrFingKosdaq`)·`DEPOSIT`(`invrDpsgAmt`)·`UNSETTLED`(`brkTrdUcolMny`). 익영업일 13시 이후 반영(12/04 오전 최신 = 12/02).
+- 서버에서 실측 도구 실행: Swarm 이미지는 커밋 태그라 `compose run` 은 옛 `:latest` 를 쓴다 → `docker exec $(docker ps -q -f name=stock_celery_worker | head -1) python -m <모듈>`.
+
 ### 테마 출처 (키움 스냅숏 ↔ KIS 마스터, 2026-11-17)
 
 설계: [`docs/superpowers/specs/2026-11-17-kiwoom-themes-design.md`](superpowers/specs/2026-11-17-kiwoom-themes-design.md). KIS `theme_code.mst` 는 2025-11 이후 갱신이 없어 오래된 테마가 섞인다 → 키움 키가 있는 서버(상용)는 키움 테마로 교체.
