@@ -100,14 +100,14 @@ describe('SurgeStockTable', () => {
     const { container } = render(<SurgeStockTable items={[s]} selected={null} onSelect={onSelect} onKeyword={onKeyword}
       sort="trading_value" order="desc" onSort={() => {}} />)
     const table = screen.getByRole('table')
-    expect(within(table).getAllByRole('button', { name: /^키워드 .* 종목만 보기$/ })).toHaveLength(3)
+    expect(within(table).getAllByRole('button', { name: /^키워드 .* 종목만 보기/ })).toHaveLength(3)
     expect(within(table).getByRole('img', { name: '전날 미국장 연동' })).toBeTruthy()
-    fireEvent.click(within(table).getByRole('button', { name: '키워드 NSA권고 종목만 보기' }))
+    fireEvent.click(within(table).getByRole('button', { name: '키워드 NSA권고 종목만 보기 (삼성전자)' }))
     expect(onKeyword).toHaveBeenCalledWith('NSA권고')
     expect(onSelect).not.toHaveBeenCalled()
     // 카드 목록도 종목 버튼 바깥에 배지(버튼 안에 버튼 금지)
     const list = container.querySelector('ul')!
-    const chip = within(list).getByRole('button', { name: '키워드 양자내성암호 종목만 보기' })
+    const chip = within(list).getByRole('button', { name: '키워드 양자내성암호 종목만 보기 (삼성전자)' })
     expect(chip.closest('button[aria-pressed]')).toBeNull()
     fireEvent.click(chip)
     expect(onKeyword).toHaveBeenLastCalledWith('양자내성암호')

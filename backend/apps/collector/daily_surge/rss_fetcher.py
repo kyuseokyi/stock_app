@@ -93,8 +93,11 @@ def _parse(raw: bytes | str, default_press: str) -> list[Article] | None:
         source = (item.findtext("source") or "").strip()
         if source and title.endswith(f" - {source}"):
             title = title[: -len(source) - 3].rstrip()
+        link = (item.findtext("link") or "").strip()
+        if not link.lower().startswith(("http://", "https://")):  # javascript:·data: 등은 저장하지 않는다
+            link = ""
         out.append(Article(press=source or default_press, published=published.astimezone(KST), title=title,
-                           url=(item.findtext("link") or "").strip()))
+                           url=link))
     return out
 
 

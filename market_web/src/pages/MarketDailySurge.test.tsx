@@ -296,7 +296,7 @@ describe('MarketDailySurge', () => {
     api.getStockDetail.mockResolvedValue({ ...stockDetail(null), stock: tagged })
     renderWithClient(<MarketDailySurge />)
     const table = await screen.findByRole('table')
-    fireEvent.click(within(table).getByRole('button', { name: '키워드 양자내성암호 종목만 보기' }))
+    fireEvent.click(within(table).getByRole('button', { name: '키워드 양자내성암호 종목만 보기 (가나보안)' }))
     await waitFor(() => expect(api.listStocks).toHaveBeenLastCalledWith(
       expect.objectContaining({ keyword: '양자내성암호', page: 1 })))
     const clear = await screen.findByRole('button', { name: '키워드 #양자내성암호 거르기 해제' })

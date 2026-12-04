@@ -132,3 +132,10 @@ def test_fetcher_resets_streak_on_success_and_spaces_calls():
     assert len(out[1]) == 1 and len(out[3]) == 1
     assert not f.stopped
     assert len(clock.slept) == 3 and all(abs(s - 0.25) < 1e-9 for s in clock.slept)  # 0.1초 걸렸으니 0.25초 더 쉼
+
+
+def test_non_http_link_is_dropped():
+    xml = ('<rss><channel><item><title>t</title><link>javascript:alert(1)</link>'
+           '<pubDate>Fri, 04 Dec 2026 00:14:00 GMT</pubDate></item></channel></rss>')
+    (a,) = R.parse_rss(xml, "x")
+    assert a.url == ""

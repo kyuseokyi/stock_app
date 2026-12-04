@@ -109,7 +109,7 @@ export default function DetailPanel({ date, selection, onChanged, onKeyword }: {
           </div>
         )}
       </header>
-      <KeywordEditor date={date} stock={s} onSaved={saved} onKeyword={onKeyword} />
+      <KeywordEditor key={`${date}-${s.ticker}`} date={date} stock={s} onSaved={saved} onKeyword={onKeyword} />
       <NoteEditor date={date} scope="stock" target={s.ticker} value={stock.notes.stock}
         inherited={stock.notes.theme ? { text: stock.notes.theme, themeName: s.primary_theme_name } : null}
         onSaved={saved} />

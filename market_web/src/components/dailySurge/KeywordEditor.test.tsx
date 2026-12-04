@@ -103,6 +103,38 @@ describe('KeywordEditor', () => {
   })
 })
 
+describe('KeywordEditor 리뷰 반영', () => {
+  it('한글 조합 중 Enter 는 태그로 넣지 않는다', () => {
+    renderWithClient(<KeywordEditor date="2026-12-04" stock={stock({ reason_keywords: [] })} onSaved={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: '키워드 수정' }))
+    const input = screen.getByLabelText(/키워드 \(쉼표·엔터로 구분/)
+    fireEvent.change(input, { target: { value: '양자내성암' } })
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true })
+    expect(screen.queryByRole('button', { name: /빼기$/ })).toBeNull()
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(screen.getByRole('button', { name: '키워드 양자내성암 빼기' })).toBeTruthy()
+  })
+
+  it('http(s) 가 아닌 첫 보도 주소는 링크로 만들지 않는다', () => {
+    renderWithClient(<KeywordEditor date="2026-12-04" onSaved={() => {}} stock={stock({
+      reason_meta: { mode: 'rule', first_source: { press: 'x', time: '09:00', title: 't', url: 'javascript:alert(1)' } } })} />)
+    expect(screen.queryByRole('link', { name: /첫 보도/ })).toBeNull()
+  })
+
+  it('저장 직후 다시 받기 전에도 저장한 값을 보여 준다', async () => {
+    api.putKeywords.mockResolvedValue({ date: '2026-12-04', ticker: '204840', keywords: ['새말'], summary: null, us_linked: false })
+    renderWithClient(<KeywordEditor date="2026-12-04" stock={stock()} onSaved={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: '키워드 수정' }))
+    fireEvent.click(screen.getByRole('button', { name: '키워드 양자내성암호 빼기' }))
+    fireEvent.click(screen.getByRole('button', { name: '키워드 NSA권고 빼기' }))
+    fireEvent.change(screen.getByLabelText(/키워드 \(쉼표·엔터로 구분/), { target: { value: '새말' } })
+    fireEvent.click(screen.getByRole('button', { name: '키워드 저장' }))
+    expect(await screen.findByText('#새말')).toBeTruthy()
+    expect(screen.queryByText('#양자내성암호')).toBeNull()
+    expect(screen.getByText('수동 수정')).toBeTruthy()
+  })
+})
+
 describe('SearchRoutineLinks', () => {
   it('노트 19번 검색어 5개를 새 탭 네이버 뉴스 검색으로 연다(키워드 없으면 4개)', () => {
     const { unmount } = renderWithClient(<SearchRoutineLinks stock={stock()} />)

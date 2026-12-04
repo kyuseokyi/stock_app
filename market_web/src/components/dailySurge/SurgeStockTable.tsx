@@ -63,15 +63,15 @@ function ReasonChips({ s, onKeyword, className = '' }: { s: SurgeStock; onKeywor
   const kws = (s.reason_keywords ?? []).slice(0, 3)
   if (kws.length === 0 && !s.reason_us_linked) return null
   return (
-    <div className={`flex flex-wrap items-center gap-1 ${className}`} aria-label="원인 키워드">
-      {kws.map((k) => onKeyword ? (
-        <button key={k} type="button" aria-label={`키워드 ${k} 종목만 보기`}
+    <div role="group" className={`flex flex-wrap items-center gap-1 ${className}`} aria-label={`${s.name} 원인 키워드`}>
+      {kws.map((k, i) => onKeyword ? (
+        <button key={`${k}-${i}`} type="button" aria-label={`키워드 ${k} 종목만 보기 (${s.name})`}
           onClick={(e) => { e.stopPropagation(); onKeyword(k) }}
-          className="inline-flex min-h-[32px] items-center rounded-full bg-brand-soft px-2 text-xs text-brand-strong hover:underline">
+          className="inline-flex min-h-[36px] items-center rounded-full bg-brand-soft px-2 text-xs text-brand-strong hover:underline">
           #{k}
         </button>
       ) : (
-        <span key={k} className="rounded-full bg-brand-soft px-2 py-0.5 text-xs text-brand-strong">#{k}</span>
+        <span key={`${k}-${i}`} className="rounded-full bg-brand-soft px-2 py-0.5 text-xs text-brand-strong">#{k}</span>
       ))}
       {s.reason_us_linked && <span role="img" aria-label="전날 미국장 연동" title="전날 미국장 연동" className="text-xs">🇺🇸</span>}
     </div>
