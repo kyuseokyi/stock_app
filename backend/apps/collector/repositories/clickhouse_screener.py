@@ -166,9 +166,9 @@ def load_lending_balances(as_of: date, days: int = 90, client=None, tickers=None
 
 
 def load_credit(as_of: date, days: int = 90, client=None, tickers=None) -> dict[str, dict]:
-    """{ticker: {date: (융자 잔고 주수, 잔고 비율 %)}} — stock_credit_daily(KIS FHPST04760000, 날짜 = 매매일),
+    """{ticker: {date: (융자 잔고 주수, 잔고 비율 %, 결제일)}} — stock_credit_daily(KIS FHPST04760000, 날짜 = 매매일),
     as_of 이하 최근 days(달력일). 빈 tickers 면 조회 없이 {}. 테이블이 아직 없으면(첫 수집 전) {} → credit_* 는 NULL."""
-    sql = (f"SELECT ticker, date, loan_bal_qty, loan_bal_rate FROM {CLICKHOUSE_DB}.stock_credit_daily FINAL "
+    sql = (f"SELECT ticker, date, loan_bal_qty, loan_bal_rate, settle_date FROM {CLICKHOUSE_DB}.stock_credit_daily FINAL "
            "WHERE date <= %(d)s AND date > %(since)s")
     params: dict = {"d": as_of, "since": _since(as_of, days)}
     if tickers is not None:
@@ -183,8 +183,8 @@ def load_credit(as_of: date, days: int = 90, client=None, tickers=None) -> dict[
             return {}
         raise
     out: dict[str, dict] = {}
-    for ticker, d, qty, rate in rows:
-        out.setdefault(ticker, {})[d] = (qty, rate)
+    for ticker, d, qty, rate, settle in rows:
+        out.setdefault(ticker, {})[d] = (qty, rate, settle)
     return out
 
 

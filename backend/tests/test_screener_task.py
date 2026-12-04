@@ -216,8 +216,8 @@ def test_daily_pipeline_screener_failure_is_recorded_not_raised(monkeypatch):
 
 @pytest.mark.parametrize("run", ["compute", "backfill"])
 def test_credit_merged_for_compute_and_backfill(fake, run):
-    fake["credit"] = {"AAA": {D2: (900, 0.3)}, "ZZZ": {D1: (10, 0.1)}}
+    fake["credit"] = {"AAA": {D2: (900, 0.3, D2)}, "ZZZ": {D1: (10, 0.1, D1)}}
     task.compute_screener() if run == "compute" else task.backfill_screener(days=2)
-    assert fake["flows"]["AAA"]["credit"] == {D2: (900, 0.3)}
-    assert fake["flows"]["ZZZ"] == {"frgn": {}, "orgn": {}, "credit": {D1: (10, 0.1)}}
+    assert fake["flows"]["AAA"]["credit"] == {D2: (900, 0.3, D2)}
+    assert fake["flows"]["ZZZ"] == {"frgn": {}, "orgn": {}, "credit": {D1: (10, 0.1, D1)}}
     assert fake["credit_load"][0][1:] == fake["flow_load"][0][1:]

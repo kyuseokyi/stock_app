@@ -160,11 +160,11 @@ def test_load_fundamentals_non_december_settlement():
 
 
 def test_load_credit_final_and_missing_table():
-    ch = _FakeCH([[("AAA", D1, 1000, 0.5), ("AAA", D2, 800, 0.4)]])
+    ch = _FakeCH([[("AAA", D1, 1000, 0.5, D2), ("AAA", D2, 800, 0.4, D2)]])
     out = cs.load_credit(D2, days=90, client=ch, tickers=["AAA"])
-    assert out == {"AAA": {D1: (1000, 0.5), D2: (800, 0.4)}}
+    assert out == {"AAA": {D1: (1000, 0.5, D2), D2: (800, 0.4, D2)}}
     sql, params = ch.queries[0]
-    assert "SELECT ticker, date, loan_bal_qty, loan_bal_rate FROM" in sql and "stock_credit_daily FINAL" in sql
+    assert "SELECT ticker, date, loan_bal_qty, loan_bal_rate, settle_date FROM" in sql and "stock_credit_daily FINAL" in sql
     assert params["tickers"] == ("AAA",) and params["since"] == D2 - timedelta(days=90)
     assert cs.load_credit(D2, client=_FakeCH(), tickers=[]) == {}
 

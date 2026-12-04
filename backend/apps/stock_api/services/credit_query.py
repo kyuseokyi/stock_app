@@ -25,6 +25,8 @@ MODES = {"rate_high": ("loan_bal_rate", "desc", False), "amt_high": ("loan_bal_a
          "surge_5d": ("chg5_pct", "desc", True), "drop_5d": ("chg5_pct", "asc", True)}
 SORT_KEYS = ("loan_bal_rate", "loan_bal_amt", "loan_bal_qty", "chg5_pct", "name")
 DEFAULT_PAGE_SIZE = 30
+DATE_LOOKBACK_DAYS = 60   # 순위 기준 날짜를 고를 최근 범위(테이블 전체를 훑지 않게)
+FULL_DAY_RATIO = 0.5      # 종목 수가 최근 최대치의 이 비율 이상인 날만 — 수집 중·limit 실행으로 덜 찬 날 제외
 STOCK_DEFAULT_DAYS = 120
 
 
@@ -90,6 +92,17 @@ def _chg(cur: int | None, base: int | None) -> float | None:
     return (cur - base) / base * 100
 
 
+def _full_dates(today: date | None = None) -> list[date]:
+    """최근 DATE_LOOKBACK_DAYS 안에서 종목 수가 충분한 매매일(최신 → 과거)."""
+    since = (today or date.today()) - timedelta(days=DATE_LOOKBACK_DAYS)
+    counts = _rows(f"SELECT date, uniqExact(ticker) FROM {CLICKHOUSE_DB}.stock_credit_daily "
+                   "WHERE date >= %(since)s GROUP BY date ORDER BY date DESC", {"since": since})
+    if not counts:
+        return []
+    top = max(int(n) for _d, n in counts)
+    return [d for d, n in counts if int(n) >= top * FULL_DAY_RATIO]
+
+
 def ranking(mode: str = "rate_high", market: str = "ALL", sort: str | None = None, order: str | None = None,
             page: int = 1, page_size: int = DEFAULT_PAGE_SIZE) -> dict:
     """최신 매매일 전 종목 신용잔고 순위. chg5_pct = 최신일 대비 5거래일 전(신용 테이블 날짜 기준) 잔고 주수 증감률."""
@@ -98,8 +111,7 @@ def ranking(mode: str = "rate_high", market: str = "ALL", sort: str | None = Non
     order = order if order in ("asc", "desc") else ("asc" if sort == "name" else default_order)
     page, page_size = max(1, int(page)), max(1, int(page_size))
     empty = {"date": None, "total": 0, "page": page, "page_size": page_size, "pages": 0, "items": []}
-    dates = [r[0] for r in _rows(f"SELECT DISTINCT date FROM {CLICKHOUSE_DB}.stock_credit_daily "
-                                 f"ORDER BY date DESC LIMIT {CHG_DAYS + 1}")]
+    dates = _full_dates()
     if not dates:
         return empty
     latest = dates[0]

@@ -71,13 +71,13 @@ def test_overview_empty_or_missing_table(q, monkeypatch):
 # ---------------------------------------------------------------- ranking
 def _ranking_routes():
     d5 = D - timedelta(days=7)
-    dates = [(D - timedelta(days=i),) for i in (0, 1, 2, 3, 6, 7)]  # 최신 → 과거, 여섯 번째 = 5거래일 전
+    dates = [(D - timedelta(days=i), 2000) for i in (0, 1, 2, 3, 6, 7)]  # 최신 → 과거, 여섯 번째 = 5거래일 전
     rows = [("AAA", D, 1000, 50_000_000_000, 1.2), ("AAA", d5, 800, 0, 1.0),
             ("BBB", D, 500, 90_000_000_000, 6.5), ("BBB", d5, 1000, 0, 7.0),
             ("CCC", D, 300, 10_000_000_000, 0.4),                      # 5거래일 전 행 없음 → chg5 None
             ("DDD", D, 100, 20_000_000_000, 2.0), ("DDD", d5, 0, 0, 0.0),  # 5거래일 전 0 → None
             ("ZZZ", D, 999, 1, 9.9)]                                    # 분석 대상 밖 → 빠짐
-    return [("SELECT DISTINCT date", dates), (".stock_credit_daily FINAL", rows)]
+    return [("uniqExact(ticker)", dates), (".stock_credit_daily FINAL", rows)]
 
 
 def test_ranking_rate_high_default_and_chg5(q):
@@ -111,8 +111,19 @@ def test_ranking_sort_override_none_last_and_paging(q):
 
 
 def test_ranking_missing_table_is_empty(q):
-    q([("SELECT DISTINCT date", MISSING)])
+    q([("uniqExact(ticker)", MISSING)])
     assert cq.ranking() == {"date": None, "total": 0, "page": 1, "page_size": 30, "pages": 0, "items": []}
+
+
+def test_ranking_skips_partially_filled_days(q):
+    """수집 중이거나 limit 실행으로 종목이 덜 찬 날은 최신일·비교일에서 빠진다."""
+    routes = _ranking_routes()
+    partial = [(D + timedelta(days=1), 30)] + routes[0][1]  # 최신처럼 보이지만 30종목뿐
+    fake = q([("uniqExact(ticker)", partial), routes[1]])
+    out = cq.ranking()
+    assert out["date"] == "2026-12-02" and out["total"] == 4
+    ds = next(p for s_, p in fake.calls if ".stock_credit_daily FINAL" in s_)["ds"]
+    assert ds == (D, D - timedelta(days=7))
 
 
 # ---------------------------------------------------------------- stock
