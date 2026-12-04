@@ -22,6 +22,7 @@ from apps.collector import market_parsers as mp
 from apps.collector.celery_app import celery_app
 from apps.collector.kis.client import KRX_MARKET_CODE, KISClient
 from apps.collector.kis.master import MasterStock
+from apps.collector.kofia import client as kofia
 from apps.collector.kiwoom import lending as kiwoom_lending
 from apps.collector.kiwoom import themes as kiwoom_themes
 from apps.collector.market_indices import collect_indices, index_specs
@@ -457,6 +458,55 @@ def collect_ecos_macro(today: date | None = None) -> dict:
             log.warning("ECOS 국내 거시 수집 실패 %s: %s", s.series_id, type(e).__name__)
             failed.append({"series_id": s.series_id, "error": type(e).__name__})
     log.info("ECOS 국내 거시 수집: ok=%d failed=%d inserted=%d", len(ok), len(failed), inserted)
+    return {"ok": ok, "failed": failed, "inserted": inserted}
+
+
+# ---------------------------------------------------------------- 금투협(공공데이터포털) 시장 신용융자·예탁금
+KOFIA_BACKFILL_DAYS = 730  # 첫 수집 약 2년(차트 2년 칩)
+KOFIA_OVERLAP_DAYS = 30
+
+
+@celery_app.task(name="collector.collect_kofia_market_funds")
+def collect_kofia_market_funds(today: date | None = None) -> dict:
+    """신용융자(전체·코스피·코스닥)·투자자예탁금·위탁매매 미수금 → macro_series(KOFIA:*, 억원).
+
+    쓰기 위치·prod_readonly 건너뛰기는 collect_ecos_macro 와 같다. 오퍼레이션 하나 실패가 다른 쪽을 막지 않는다.
+    한 오퍼레이션의 시리즈 중 하나라도 비어 있으면 730일, 아니면 가장 늦은 최신일 − 30일부터 겹쳐 받는다.
+    """
+    key = kofia.api_key()
+    if key is None:
+        log.info("DATA_GO_KR_API_KEY 없음 — 금투협 시장 자금 수집 건너뜀")
+        return {"skipped": "DATA_GO_KR_API_KEY 없음"}
+    if market_data_readonly() and not local_client_configured():
+        return readonly_skip("collector.collect_kofia_market_funds")
+    today = today or date.today()
+    ch = {"client": get_local_client()} if local_client_configured() else {}
+    ok, failed, inserted = [], [], 0
+    try:
+        chm.ensure_market_tables(**ch)
+    except Exception as e:  # noqa: BLE001
+        log.warning("금투협 수집 실패(테이블): %s", type(e).__name__)
+        return {"ok": [], "failed": [{"operation": "*", "error": type(e).__name__}], "inserted": 0}
+    client = kofia.KofiaClient(key)
+    try:
+        for op in kofia.OPERATIONS:
+            try:
+                latests = [chm.latest_macro_date(sid, **ch) for _, sid in kofia.series_for(op)]
+                start = (today - timedelta(days=KOFIA_BACKFILL_DAYS) if any(d is None for d in latests)
+                         else min(latests) - timedelta(days=KOFIA_OVERLAP_DAYS))
+                obs = kofia.to_observations(op, client.items(op, start, today + timedelta(days=1)))
+                for sid, rows in obs.items():
+                    inserted += chm.upsert_macro(sid, rows, **ch)
+                ok.append(op)
+            except kofia.KofiaError as e:
+                log.warning("금투협 수집 실패 %s: %s", op, e)
+                failed.append({"operation": op, "error": str(e)})
+            except Exception as e:  # noqa: BLE001 — CH 오류 등. 원문에 키가 섞일 수 있어 종류만 남긴다
+                log.warning("금투협 수집 실패 %s: %s", op, type(e).__name__)
+                failed.append({"operation": op, "error": type(e).__name__})
+    finally:
+        client.close()
+    log.info("금투협 수집: ok=%d failed=%d inserted=%d", len(ok), len(failed), inserted)
     return {"ok": ok, "failed": failed, "inserted": inserted}
 
 

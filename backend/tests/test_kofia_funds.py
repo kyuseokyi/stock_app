@@ -84,3 +84,81 @@ def test_api_key_trims(monkeypatch):
     assert kofia.api_key() is None
     monkeypatch.setenv("DATA_GO_KR_API_KEY", " k ")
     assert kofia.api_key() == "k"
+
+
+from apps.collector import celery_app as ca  # noqa: E402
+from apps.collector.tasks import market_data as md  # noqa: E402
+
+
+@pytest.fixture
+def task_env(monkeypatch):
+    monkeypatch.delenv("MARKET_DATA_SOURCE", raising=False)
+    monkeypatch.delenv("CLICKHOUSE_LOCAL_HOST", raising=False)
+    monkeypatch.setenv("DATA_GO_KR_API_KEY", KEY)
+    seen = []
+
+    class C:
+        fail: set = set()
+
+        def __init__(self, key):
+            pass
+
+        def items(self, op, begin, end):
+            seen.append(("fetch", op, begin, end))
+            if op in C.fail:
+                raise kofia.KofiaError(f"금투협 {op} 오류 30 x")
+            return [{"basDt": "20261202", "crdTrFingWhl": "100000000", "crdTrFingScrs": "1",
+                     "crdTrFingKosdaq": "1", "invrDpsgAmt": "1", "brkTrdUcolMny": "1"}]
+
+        def close(self):
+            seen.append(("close",))
+
+    monkeypatch.setattr(md.kofia, "KofiaClient", C)
+    monkeypatch.setattr(md.chm, "ensure_market_tables", lambda **kw: None)
+    monkeypatch.setattr(md.chm, "latest_macro_date",
+                        lambda s, **kw: date(2026, 11, 20) if s.startswith("KOFIA:CREDIT") else None)
+    monkeypatch.setattr(md.chm, "upsert_macro", lambda s, obs, **kw: seen.append(("upsert", s, obs)) or len(obs))
+    return seen, C
+
+
+def test_task_skips_without_key(monkeypatch):
+    monkeypatch.delenv("DATA_GO_KR_API_KEY", raising=False)
+    assert md.collect_kofia_market_funds() == {"skipped": "DATA_GO_KR_API_KEY 없음"}
+
+
+def test_task_overlap_backfill_and_eok(task_env):
+    seen, _ = task_env
+    out = md.collect_kofia_market_funds(today=date(2026, 12, 4))
+    fetch = {x[1]: (x[2], x[3]) for x in seen if x[0] == "fetch"}
+    assert fetch[kofia.OP_CREDIT] == (date(2026, 10, 21), date(2026, 12, 5))   # 최신 11-20 − 30일
+    assert fetch[kofia.OP_CAPITAL] == (date(2024, 12, 4), date(2026, 12, 5))   # 비어 있음 → 730일
+    ups = {x[1]: x[2] for x in seen if x[0] == "upsert"}
+    assert ups["KOFIA:CREDIT_TOTAL"] == [(date(2026, 12, 2), 1.0)]
+    assert out == {"ok": [kofia.OP_CREDIT, kofia.OP_CAPITAL], "failed": [], "inserted": 5}
+    assert seen[-1] == ("close",)
+
+
+def test_task_one_operation_failure_isolated(task_env):
+    seen, C = task_env
+    C.fail = {kofia.OP_CREDIT}
+    out = md.collect_kofia_market_funds(today=date(2026, 12, 4))
+    assert out["ok"] == [kofia.OP_CAPITAL] and out["inserted"] == 2
+    assert out["failed"] == [{"operation": kofia.OP_CREDIT, "error": f"금투협 {kofia.OP_CREDIT} 오류 30 x"}]
+    assert KEY not in str(out)
+
+
+def test_task_readonly_without_local_skips(task_env, monkeypatch):
+    seen, _ = task_env
+    monkeypatch.setenv("MARKET_DATA_SOURCE", "prod_readonly")
+    assert md.collect_kofia_market_funds(today=date(2026, 12, 4)) == {"skipped": "prod_readonly"}
+    assert seen == []
+
+
+def test_beats_registered_and_not_readonly_disabled():
+    assert "collector.collect_kofia_market_funds" in ca.celery_app.tasks
+    beats = {n: e for n, e in ca.celery_app.conf.beat_schedule.items()
+             if e["task"] == "collector.collect_kofia_market_funds"}
+    assert sorted(beats) == ["collect-kofia-market-funds", "collect-kofia-market-funds-retry"]
+    assert {(next(iter(e["schedule"].hour)), next(iter(e["schedule"].minute))) for e in beats.values()} == {
+        (14, 0), (18, 30)}
+    assert not set(beats) & ca.READONLY_DISABLED_BEATS
