@@ -134,3 +134,79 @@ def test_stock_empty_and_missing(q):
     q([(".stock_credit_daily FINAL", MISSING)])
     assert cq.stock("005930") == {"ticker": "005930", "latest_date": None, "latest_rate": None, "latest_amt": None,
                                   "chg5_pct": None, "items": []}
+
+
+# ---------------------------------------------------------------- REST
+import asyncio  # noqa: E402
+
+import httpx  # noqa: E402
+
+from apps.stock_api.main import app  # noqa: E402
+from apps.stock_api.routers import credit_admin  # noqa: E402
+from shared.auth import get_current_user  # noqa: E402
+from shared.database import get_db  # noqa: E402
+from shared.models import User, UserRole  # noqa: E402
+
+
+def _get(path: str) -> httpx.Response:
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
+            return await c.get(path)
+    return asyncio.run(go())
+
+
+@pytest.fixture
+def admin(monkeypatch):
+    app.dependency_overrides[credit_admin._view] = lambda: User(nickname="관리자", role=UserRole.ADMIN, is_active=True)
+    seen: dict = {}
+    monkeypatch.setattr(cq, "overview", lambda days: seen.setdefault("overview", days) and {"series": []})
+    monkeypatch.setattr(cq, "ranking", lambda **kw: seen.setdefault("ranking", kw) and {"items": []})
+    monkeypatch.setattr(cq, "stock", lambda t, days: seen.setdefault("stock", (t, days)) and {"items": []})
+    yield seen
+    app.dependency_overrides.clear()
+
+
+def test_routes_pass_params(admin):
+    assert _get("/api/v1/admin/market/credit/overview?days=365").status_code == 200
+    assert admin["overview"] == 365
+    assert _get("/api/v1/admin/market/credit/ranking?mode=drop_5d&market=KOSDAQ&sort=name&order=asc&page=2"
+                "&page_size=50").status_code == 200
+    assert admin["ranking"] == {"mode": "drop_5d", "market": "KOSDAQ", "sort": "name", "order": "asc", "page": 2,
+                                "page_size": 50}
+    assert _get("/api/v1/admin/market/credit/stocks/005930?days=60").status_code == 200
+    assert admin["stock"] == ("005930", 60)
+
+
+def test_route_defaults(admin):
+    _get("/api/v1/admin/market/credit/overview")
+    _get("/api/v1/admin/market/credit/ranking")
+    _get("/api/v1/admin/market/credit/stocks/005930")
+    assert admin["overview"] == 180 and admin["stock"] == ("005930", 120)
+    assert admin["ranking"] == {"mode": "rate_high", "market": "ALL", "sort": None, "order": None, "page": 1,
+                                "page_size": 30}
+
+
+@pytest.mark.parametrize("path", [
+    "/api/v1/admin/market/credit/overview?days=10",
+    "/api/v1/admin/market/credit/overview?days=731",
+    "/api/v1/admin/market/credit/ranking?mode=hot",
+    "/api/v1/admin/market/credit/ranking?page_size=101",
+    "/api/v1/admin/market/credit/ranking?market=NASDAQ",
+    "/api/v1/admin/market/credit/stocks/005930?days=501",
+    "/api/v1/admin/market/credit/stocks/00593%3B",
+])
+def test_invalid_input_422(admin, path):
+    assert _get(path).status_code == 422
+
+
+def test_non_admin_forbidden():
+    async def no_db():
+        yield None
+
+    app.dependency_overrides[get_current_user] = lambda: User(id=9, nickname="일반", role=UserRole.FREE,
+                                                              is_active=True)
+    app.dependency_overrides[get_db] = no_db
+    try:
+        assert _get("/api/v1/admin/market/credit/overview").status_code == 403
+    finally:
+        app.dependency_overrides.clear()
