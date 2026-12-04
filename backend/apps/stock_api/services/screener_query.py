@@ -51,6 +51,9 @@ PRESETS = {
     "credit_high": f"credit_rate >= {CREDIT_HIGH_RATE}",
     "credit_drop": f"credit_chg5 <= {CREDIT_DROP_PCT}",
 }
+# 관리자 전용 조건(KIS 신용잔고 — 시세 비노출 정책). 공개 GraphQL 은 SCREENER_VIEW 관리자가 아니면 거른다(schema.screener_screen)
+ADMIN_PRESETS = frozenset({"credit_high", "credit_drop"})
+ADMIN_FILTERS = ("credit_rate_min", "credit_rate_max")
 SORTS = {
     "value": "value DESC, ticker",
     "volume": "volume DESC, ticker",
