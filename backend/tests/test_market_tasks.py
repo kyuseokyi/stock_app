@@ -234,6 +234,7 @@ def _stub_steps(monkeypatch, daily=None):
     monkeypatch.setattr(md, "collect_investor_daily", lambda: {"ok": 3})
     monkeypatch.setattr(md, "collect_investor_detail_daily", lambda: {"ok": 4})
     monkeypatch.setattr(md, "collect_lending_daily", lambda: {"skipped": "키움 키 없음"})
+    monkeypatch.setattr(md, "collect_credit_daily", lambda: {"ok": 6})
     monkeypatch.setattr(md, "compute_canslim", lambda: {"rows": 10})
     monkeypatch.setattr(md, "collect_themes_kiwoom", lambda: {"skipped": "키움 키 없음"})
     monkeypatch.setattr(md, "compute_market_groups", lambda: {"error": "no bars"})
@@ -251,13 +252,13 @@ def test_daily_pipeline_records_steps(monkeypatch):
 
     _stub_steps(monkeypatch, daily=boom)
     out = md.daily_market_pipeline()
-    assert list(out) == ["daily", "indices_kr", "investor", "investor_detail", "lending", "canslim", "themes_kiwoom",
-                         "market_groups", "screener", "patterns", "featured_highs"]
+    assert list(out) == ["daily", "indices_kr", "investor", "investor_detail", "lending", "credit", "canslim",
+                         "themes_kiwoom", "market_groups", "screener", "patterns", "featured_highs"]
     assert out["investor"] == {"ok": 3} and "error" in out["daily"]
     rec = pipeline_record.load(fake)
     assert [s["name"] for s in rec["steps"]] == list(out)
     # 예외로 끝난 단계와 결과에 error 가 담긴 단계는 실패로 기록
-    assert [s["ok"] for s in rec["steps"]] == [False, True, True, True, True, True, True, False, True, True, True]
+    assert [s["ok"] for s in rec["steps"]] == [False, True, True, True, True, True, True, True, False, True, True, True]
     assert "master down" in rec["steps"][0]["summary"]
     assert all(isinstance(s["seconds"], float) and s["seconds"] >= 0 for s in rec["steps"])
     assert rec["started_at"] <= rec["finished_at"]
@@ -272,7 +273,8 @@ def test_daily_pipeline_result_unchanged_when_redis_down(monkeypatch):
     _stub_steps(monkeypatch)
     out = md.daily_market_pipeline()
     assert out == {"daily": {"ok": 1}, "indices_kr": {"ok": ["KOSPI"]}, "investor": {"ok": 3},
-                   "investor_detail": {"ok": 4}, "lending": {"skipped": "키움 키 없음"}, "canslim": {"rows": 10},
+                   "investor_detail": {"ok": 4}, "lending": {"skipped": "키움 키 없음"}, "credit": {"ok": 6},
+                   "canslim": {"rows": 10},
                    "themes_kiwoom": {"skipped": "키움 키 없음"}, "market_groups": {"error": "no bars"}, "screener": {"rows": 5}, "patterns": {"rows": 9},
                    "featured_highs": {"highs": 2}}
 
@@ -285,7 +287,8 @@ def test_daily_pipeline_result_unchanged_when_redis_client_fails(monkeypatch):
     _stub_steps(monkeypatch)
     out = md.daily_market_pipeline()
     assert out == {"daily": {"ok": 1}, "indices_kr": {"ok": ["KOSPI"]}, "investor": {"ok": 3},
-                   "investor_detail": {"ok": 4}, "lending": {"skipped": "키움 키 없음"}, "canslim": {"rows": 10},
+                   "investor_detail": {"ok": 4}, "lending": {"skipped": "키움 키 없음"}, "credit": {"ok": 6},
+                   "canslim": {"rows": 10},
                    "themes_kiwoom": {"skipped": "키움 키 없음"}, "market_groups": {"error": "no bars"}, "screener": {"rows": 5}, "patterns": {"rows": 9},
                    "featured_highs": {"highs": 2}}
 
@@ -451,3 +454,32 @@ def test_poll_intraday_time_limits_shorter_than_lock_ttl():
     t = md.poll_intraday_indices
     assert t.soft_time_limit == 40 and t.time_limit == 50
     assert t.time_limit < ii.INTRADAY_LOCK_TTL
+
+
+def test_credit_task_uses_analysis_universe_and_days(monkeypatch):
+    from apps.collector import credit as kis_credit
+
+    monkeypatch.setattr(md, "_analysis_tickers", lambda: [MasterStock("005930", "삼성전자", "KOSPI")])
+    monkeypatch.setattr(md.chm, "ensure_market_tables", lambda: None)
+    seen = {}
+
+    def fake_run(collect_one, limit, source, rate, workers, tickers=None):
+        seen["tickers"] = [t.ticker for t in tickers]
+        monkeypatch.setattr(kis_credit, "fetch_credit",
+                            lambda c, t, end, days: seen.update(end=end, days=days) or [])
+        monkeypatch.setattr(md.chm, "upsert_credit_daily", lambda t, rows: len(rows))
+        collect_one("005930", object())
+        return {"ok": 1}
+
+    monkeypatch.setattr(md, "_run_universe", fake_run)
+    out = md.collect_credit_daily(end="20261204")
+    assert seen == {"tickers": ["005930"], "end": md.date(2026, 12, 4), "days": md.CREDIT_DAILY_DAYS}
+    assert out == {"ok": 1, "days": 30, "end": "2026-12-04"}
+    md.backfill_credit(end="20261204")
+    assert seen["days"] == md.CREDIT_BACKFILL_DAYS == 60
+
+
+def test_credit_task_skips_on_readonly(monkeypatch):
+    monkeypatch.setenv("MARKET_DATA_SOURCE", "prod_readonly")
+    monkeypatch.setattr(md, "_run_universe", lambda *a, **k: pytest.fail("KIS 를 부르면 안 됨"))
+    assert md.collect_credit_daily() == {"skipped": "prod_readonly"}

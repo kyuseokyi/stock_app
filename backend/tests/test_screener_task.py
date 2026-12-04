@@ -161,6 +161,7 @@ def test_daily_pipeline_runs_screener_last_even_if_groups_fail(monkeypatch):
     monkeypatch.setattr(md, "collect_investor_daily", lambda: order.append("investor") or {})
     monkeypatch.setattr(md, "collect_investor_detail_daily", lambda: order.append("investor_detail") or {})
     monkeypatch.setattr(md, "collect_lending_daily", lambda: order.append("lending") or {})
+    monkeypatch.setattr(md, "collect_credit_daily", lambda: order.append("credit") or {})
     monkeypatch.setattr(md, "compute_canslim", lambda: order.append("canslim") or {})
     monkeypatch.setattr(md, "collect_themes_kiwoom", lambda: order.append("themes") or {})
 
@@ -173,7 +174,7 @@ def test_daily_pipeline_runs_screener_last_even_if_groups_fail(monkeypatch):
     monkeypatch.setattr(md, "compute_patterns", lambda: order.append("patterns") or {"rows": 3})
     monkeypatch.setattr(md, "compute_featured_highs", lambda: order.append("featured") or {})
     out = md.daily_market_pipeline()
-    assert order == ["daily", "idx", "investor", "investor_detail", "lending", "canslim", "themes", "groups", "screener",
+    assert order == ["daily", "idx", "investor", "investor_detail", "lending", "credit", "canslim", "themes", "groups", "screener",
                      "patterns", "featured"]
     assert "error" in out["market_groups"] and out["screener"] == {"rows": 7}
     assert list(out)[-2:] == ["patterns", "featured_highs"]
@@ -190,6 +191,7 @@ def test_daily_pipeline_screener_failure_is_recorded_not_raised(monkeypatch):
     monkeypatch.setattr(md, "collect_investor_daily", lambda: {})
     monkeypatch.setattr(md, "collect_investor_detail_daily", lambda: {})
     monkeypatch.setattr(md, "collect_lending_daily", lambda: {})
+    monkeypatch.setattr(md, "collect_credit_daily", lambda: {})
     monkeypatch.setattr(md, "compute_canslim", lambda: {})
     monkeypatch.setattr(md, "compute_market_groups", lambda: {})
     monkeypatch.setattr(md, "compute_patterns", lambda: {})
