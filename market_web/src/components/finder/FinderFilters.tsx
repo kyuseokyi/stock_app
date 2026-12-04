@@ -1,4 +1,4 @@
-// web_client/src/components/finder/FinderFilters.tsx 복사본 — 원본과 같이 고칠 것 (변경: import 경로)
+// web_client/src/components/finder/FinderFilters.tsx 복사본 — 원본과 같이 고칠 것 (변경: import 경로, 관리자 전용 '신용잔고 비율' 칸 — 원본에는 없음)
 import { useState, type ReactNode } from 'react'
 import Button from '../../leaders/components/ui/Button'
 import { chipClass } from '../../leaders/components/ui/Chip'
@@ -110,7 +110,8 @@ export default function FinderFilters({ value, onApply }: Props) {
       <Row title="PBR">{num('pbrMin', '최소', '배')}<span className="text-ink-muted">~</span>{num('pbrMax', '최대', '배')}</Row>
       <Row title="부채비율">{num('debtRatioMax', '최대', '% 이하')}</Row>
       <Row title="매출 성장률">{num('salesGrowthMin', '최소', '% 이상')}</Row>
-      <p className="text-xs text-ink-muted">재무(ROE·PER·PBR·부채비율·매출 성장률)는 최신 연간 결산 기준이에요. 빈칸은 조건 없음.</p>
+      <Row title="신용잔고 비율">{num('creditRateMin', '최소', '%')}<span className="text-ink-muted">~</span>{num('creditRateMax', '최대', '%')}</Row>
+      <p className="text-xs text-ink-muted">재무(ROE·PER·PBR·부채비율·매출 성장률)는 최신 연간 결산 기준이에요. 신용잔고 비율은 결제일 기준이라 2거래일 늦은 값이에요. 빈칸은 조건 없음.</p>
       <div className="flex gap-2">
         <Button variant="secondary" onClick={() => setDraft(toDraft(DEFAULT_FINDER_FILTERS))}>초기화</Button>
         <Button onClick={() => onApply(fromDraft(draft))}>적용</Button>

@@ -43,7 +43,7 @@ const RANKING: Api.CreditRanking = {
 }
 const STOCK: Api.CreditStock = { ticker: 'AAA', latest_date: '2026-12-01', latest_rate: 5.5, latest_amt: 9e10, chg5_pct: -4.8, items: [] }
 
-const lastRanking = () => api.getCreditRanking.mock.calls.at(-1)?.[0]
+const lastRanking = () => api.getCreditRanking.mock.calls[api.getCreditRanking.mock.calls.length - 1]?.[0]
 
 describe('MarketCredit', () => {
   beforeEach(() => {

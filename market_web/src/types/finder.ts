@@ -1,10 +1,12 @@
-// web_client/src/types/finder.ts 복사본 — 원본과 같이 고칠 것 (변경: MarketFilter import 경로)
+// web_client/src/types/finder.ts 복사본 — 원본과 같이 고칠 것 (변경: MarketFilter import 경로, 관리자 전용 신용 프리셋·신용비율 키 — 원본에는 없음)
 // 조건검색(stock_api GraphQL screenerScreen) 타입 — 모바일 mobile/src/features/finder/types.ts 와 같다.
 import type { MarketFilter } from '../leaders/types/screener'
 
 export type FinderPreset = 'volume_surge' | 'golden_cross' | 'oversold' | 'new_high' | 'foreign_buy_5d' | 'double_buy_new_high'
   | 'pension_buy_10d'
   | 'lending_drop'
+  | 'credit_high' // 관리자 전용(market_web) — 신용잔고 비율 5% 이상
+  | 'credit_drop' // 관리자 전용(market_web) — 신용잔고 5거래일 -15% 이하
 export type FinderSort = 'value' | 'chg' | 'vol_ratio' | 'rsi' | 'mcap' | 'vp_above'
 export type MaOrderFilter = 'PERFECT' | 'REVERSE'
 export type BbPosition = 'ABOVE' | 'BELOW' | 'INSIDE'
@@ -14,6 +16,7 @@ export type NumKey =
   | 'priceMin' | 'priceMax' | 'mcapMin' | 'mcapMax' | 'valueMin' | 'volRatioMin' | 'rsiMin' | 'rsiMax'
   | 'bbWidthMax' | 'vpAboveMax' | 'roeMin' | 'perMin' | 'perMax' | 'pbrMin' | 'pbrMax' | 'debtRatioMax'
   | 'salesGrowthMin'
+  | 'creditRateMin' | 'creditRateMax' // 관리자 전용(market_web) — 신용잔고 비율(%)
 
 export interface FinderChoices {
   market: MarketFilter

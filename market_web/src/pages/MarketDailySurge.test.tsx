@@ -33,6 +33,7 @@ vi.mock('../api/dailySurge', () => ({
 const showToast = vi.fn()
 vi.mock('../lib/toast', () => ({ showToast: (...a: unknown[]) => showToast(...a) }))
 vi.mock('../leaders/components/screener/StockDailyChart', () => ({ default: () => null }))
+vi.mock('../components/market/StockCreditCard', () => ({ default: () => null })) // 신용잔고 카드는 자기 테스트에서 본다
 
 import MarketDailySurge from './MarketDailySurge'
 
