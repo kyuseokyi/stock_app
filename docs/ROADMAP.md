@@ -268,13 +268,14 @@
 - [ ] **기본적 분석 & 뉴스 중심 간소화 개편 (2026-12-01)**: `/market/ai-lab` 화면에서 SEPA·CANSLIM(RS)·VCP·셋업 백테스트·포지션 사이징은 **코드/API 삭제 없이(Zero Deletion) 추후 별도 기술적 전략 화면용으로 분리·숨김**하고, AI 간략 요약(3줄 요약·가설·DART 촉매) → 네이버 뉴스(AI 미입력·원문 바로보기) → 기본적 분석(업종 PER/PBR/ROE·분기 실적·DART 공시) 순으로 재구성
 
 ### 날짜별 종가 기준 급등주(+10~+30%) · 급락주(-10~-30%) · 거래대금 상위 & 테마·대장주 분석기
-> 원 기획: [`docs/daily_surge_and_trading_value_analysis_spec.md`](daily_surge_and_trading_value_analysis_spec.md) · **구현 설계(우선)**: [`superpowers/specs/2026-11-26-daily-surge-theme-analyzer-design.md`](superpowers/specs/2026-11-26-daily-surge-theme-analyzer-design.md) · **화면 간소화·컬럼 정렬 명세**: [`docs/daily_surge_ui_simplification_and_column_sort_spec.md`](daily_surge_ui_simplification_and_column_sort_spec.md)
+> 원 기획: [`docs/daily_surge_and_trading_value_analysis_spec.md`](daily_surge_and_trading_value_analysis_spec.md) · **구현 설계(우선)**: [`superpowers/specs/2026-11-26-daily-surge-theme-analyzer-design.md`](superpowers/specs/2026-11-26-daily-surge-theme-analyzer-design.md) · **화면 간소화·컬럼 정렬 명세**: [`docs/daily_surge_ui_simplification_and_column_sort_spec.md`](daily_surge_ui_simplification_and_column_sort_spec.md) · **원인 키워드 자동 수집 명세**: [`docs/daily_surge_reason_keywords_spec_and_plan.md`](daily_surge_reason_keywords_spec_and_plan.md)
 > 네이버 뉴스 약관 때문에 원 기획의 뉴스 저장·장전/장중 재배열·제목 요약은 하지 않는다 → 뉴스는 화면에서 바로 보기, 이유는 DART 공시·관리자 메모.
 - [x] Step 1: PG 3표(`daily_surge_stocks`·`daily_surge_theme_groups`·`daily_surge_notes`) + 마이그레이션 `e5a7c9b1d3f6` (2026-11-26, dev 머지 — 배포 전)
 - [x] Step 2: 집계 `collector.analyze_daily_surge`(평일 22:10, 일봉 1,000종목 미만이면 건너뜀) — 급등·급락·거래대금 상위 50, 같은 테마 같은 방향 2종목 이상 묶음·대장주·대표 테마(테마 출처 키움 우선), DART 전일·당일 공시·키워드
 - [x] Step 3: 관리자 API `/api/v1/admin/market/daily-surge*` — 목록(모드·구간·시장·공시만·정렬)·묶음·종목/테마 상세(성적표)·메모·재집계·네이버 뉴스 바로 보기(5분 캐시, 저장 안 함)
 - [x] Step 4: 관리자 웹 `/market/daily-surge` — 테마 묶음 기본 화면, 급등·급락·거래대금·교집합 탭, 상세(메모·공시·성적표·뉴스·일봉 차트)
 - [ ] **Step 5 (`market_web` 탭 간소화 & 컬럼별 정렬, 2026-12-02)**: 테마 묶음·교집합 탭을 숨기고 **3개 탭(`거래대금 상위` 기본 · `급등주` · `급락주`)**으로 단순화(개별 종목 테마·업종·상세 성적표는 100% 유지, 백엔드 Zero Deletion), 백엔드 정렬 키 확장(`name`·`close`·`dart_count` 추가 + `None` 항상 맨 뒤) 및 테이블 컬럼 헤더 클릭 오름/내림차순 정렬 구현
+- [ ] **Step 6 (상승·하락 원인 키워드 자동 수집 & `market_web` 표시, 2026-12-04)**: `Trading_Vault` 19번 루틴 기반 하이브리드 추출(`market_web` 비상업 개인용 한정 — Google News RSS + 국내 증권 공개 RSS + DART 공시 + 전날 미국장 → 1차 규칙 추출 + 2차 Gemini 배치 정제, **네이버 API 완전 격리**), `daily_surge_stocks` 4컬럼·`daily_surge_keyword_overrides` 수동 수정 보존, 목록 키워드 배지·클릭 필터링·상세 편집·1클릭 검색 루틴 구현
 - [ ] 배포 후: 개발 서버 '데이터 현황 › 급등락·테마 분석' 실행으로 첫 집계 확인, 실데이터로 묶음·대장주 확인
 - [ ] 나중: 키움 업종(`ka20002`) 묶음, 개발 서버 키움 키(테마·업종 수집만), AI 관찰 요약(기본 꺼짐, 뉴스 미입력), 사용자 앱·웹 노출
 
@@ -317,6 +318,7 @@
 ---
 
 ## 참고 문서
+- **급등주 상승·하락 원인 키워드 자동 수집(노트 19번 루틴 기반) 명세: `docs/daily_surge_reason_keywords_spec_and_plan.md`**
 - **시장 신용융자·투자자예탁금(금투협) & 종목별 신용잔고(KIS) 수집·표시 명세: `docs/credit_balance_and_market_funds_spec_and_plan.md`**
 - **5·20 정배열 스크리너 종목 차트 개선(240일선·볼린저밴드·기본 줌 확대) 명세: `docs/ma_screener_chart_ma240_bb_zoom_spec.md`**
 - **급등락·거래대금 분석 화면 간소화(3탭) 및 컬럼별 정렬 명세: `docs/daily_surge_ui_simplification_and_column_sort_spec.md`**
