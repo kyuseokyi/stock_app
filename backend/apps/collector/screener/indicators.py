@@ -174,6 +174,18 @@ def lending_chg_pct(dates: Sequence, balances: Mapping, n: int = LENDING_CHG_DAY
     return (balances[dates[i]] - base) / base * 100
 
 
+CREDIT_MAX_LAG = 3  # 신용잔고는 결제일 기준이라 매매일이 2거래일 늦다 — 1일 더 허용(설계 2026-12-04 2-6)
+
+
+def latest_within(dates: Sequence, values: Mapping, max_lag: int):
+    """기준일(dates 마지막)부터 거꾸로 max_lag 거래일 안에서 values 에 있는 가장 최근 날짜의 값. 없으면 None."""
+    last = len(dates) - 1
+    for i in range(last, max(-1, last - max_lag - 1), -1):
+        if dates[i] in values:
+            return values[dates[i]]
+    return None
+
+
 def ratio(price: float, per_share: float | None) -> float | None:
     """PER·PBR = 종가 / 주당 값. 주당 값이 없거나 0 이하면 None(적자·자본잠식은 배수 의미 없음)."""
     if per_share is None or per_share <= 0:
