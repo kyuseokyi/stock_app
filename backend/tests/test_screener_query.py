@@ -77,6 +77,8 @@ def test_latest_date_other_errors_raise(monkeypatch, caplog):
     ("double_buy_new_high", "is_new_high = 1 AND frgn_buy_days >= 1 AND orgn_buy_days >= 1"),
     ("pension_buy_10d", "pension_buy_days >= 10"),
     ("lending_drop", "lending_chg5 <= -20"),
+    ("credit_high", "credit_rate >= 5.0"),
+    ("credit_drop", "credit_chg5 <= -15.0"),
     ("ma5_20", "ma5 IS NOT NULL AND ma20 IS NOT NULL AND round(ma5, 2) > round(ma20, 2)"),
 ])
 def test_preset_adds_condition(ch, preset, cond):
@@ -324,7 +326,7 @@ def test_negative_spread_allowed_and_volume_negative_ignored():
 
 
 @pytest.mark.parametrize("lo, hi", [("value_min", "value_max"), ("volume_min", "volume_max"), ("chg_min", "chg_max"),
-                                    ("spread_5_20_min", "spread_5_20_max")])
+                                    ("spread_5_20_min", "spread_5_20_max"), ("credit_rate_min", "credit_rate_max")])
 def test_new_reversed_pairs_ignored(lo, hi):
     where, params = sq.build_where(None, {lo: 10, hi: 1})
     assert where == ["date = %(d)s", "liquid = 1"] and params == {}
@@ -394,3 +396,31 @@ def test_graphql_old_items_without_new_fields_still_work(monkeypatch):
     assert res.errors is None, res.errors
     assert res.data["screenerScreen"]["items"][0] == {"ticker": "AAA", "volume": None, "ma5": None,
                                                       "ma5Ma20SpreadPct": None}
+
+
+def test_credit_rate_filter_range():
+    where, params = sq.build_where(None, {"credit_rate_min": 3, "credit_rate_max": 8})
+    assert "credit_rate >= %(credit_rate_min)s" in where and "credit_rate <= %(credit_rate_max)s" in where
+    assert params == {"credit_rate_min": 3.0, "credit_rate_max": 8.0}
+
+
+@pytest.mark.parametrize("preset, col", [("credit_high", "credit_rate"), ("credit_drop", "credit_chg5")])
+def test_credit_preset_before_column_exists_is_empty_not_error(ch, preset, col):
+    # 배포 직후 compute_screener 가 신용 컬럼을 더하기 전에 칩을 눌러도 0건(오류 아님)
+    fake = ch([[(D,)]])
+    query = fake.query
+
+    def boom(sql, parameters=None):
+        if col in sql:
+            raise DatabaseError("Code: 47. DB::Exception: Unknown identifier. (UNKNOWN_IDENTIFIER)", code=47)
+        return query(sql, parameters)
+
+    fake.query = boom
+    assert sq.screen(preset=preset) == {"date": D.isoformat(), "total": 0, "bb_sigma": 2.0, "items": []}
+
+
+def test_graphql_filter_input_has_credit_rate_fields():
+    from apps.stock_api.graphql.types import ScreenerFilterInput
+
+    f = ScreenerFilterInput(credit_rate_min=3.0, credit_rate_max=8.0)
+    assert dict(vars(f))["credit_rate_min"] == 3.0 and dict(vars(f))["credit_rate_max"] == 8.0
