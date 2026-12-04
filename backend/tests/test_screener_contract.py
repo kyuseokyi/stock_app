@@ -104,3 +104,53 @@ def test_admin_ma_screener_queries_match_schema(monkeypatch):
     assert res.errors is None, res.errors
     assert res.data["screenerScreen"] == {"date": "2026-10-16", "total": 1}
     assert seen[1]["filters"]["liquid_only"] is False and seen[1]["limit"] == 1
+
+
+# ---------------------------------------------------------------- 관리자 전용 조건(신용잔고 — KIS 시세 비노출 정책)
+CREDIT_QUERY = """query Q($preset: String, $filters: ScreenerFilterInput) {
+  screenerScreen(preset: $preset, filters: $filters, sort: "value") { date total items { ticker } } }"""
+
+
+def _credit_run(monkeypatch, preset, filters, screener_admin):
+    from apps.stock_api.services.market_access import MarketAccess
+
+    seen = {}
+
+    def fake_screen(**kw):
+        seen.update(kw)
+        return {"date": "2026-10-16", "total": 1, "bb_sigma": 2.0, "items": [ITEM]}
+
+    monkeypatch.setattr(sq, "screen", fake_screen)
+    monkeypatch.setattr(sq, "latest_date", lambda: __import__("datetime").date(2026, 10, 16))
+    ctx = {"market_access": MarketAccess(allowed=True, public=True), "screener_admin": screener_admin}
+    res = asyncio.run(schema.execute(CREDIT_QUERY, variable_values={"preset": preset, "filters": filters},
+                                     context_value=ctx))
+    assert res.errors is None, res.errors
+    return res.data["screenerScreen"], seen
+
+
+def test_credit_filters_dropped_for_non_admin(monkeypatch):
+    data, seen = _credit_run(monkeypatch, None, {"creditRateMin": 3, "creditRateMax": 8, "rsiMax": 30}, False)
+    assert data["total"] == 1
+    assert "credit_rate_min" not in seen["filters"] and "credit_rate_max" not in seen["filters"]
+    assert seen["filters"]["rsi_max"] == 30
+
+
+def test_credit_preset_is_empty_for_non_admin(monkeypatch):
+    for preset in ("credit_high", "credit_drop"):
+        data, seen = _credit_run(monkeypatch, preset, None, False)
+        assert data == {"date": "2026-10-16", "total": 0, "items": []} and seen == {}
+
+
+def test_credit_conditions_pass_for_screener_admin(monkeypatch):
+    data, seen = _credit_run(monkeypatch, "credit_high", {"creditRateMin": 3}, True)
+    assert data["total"] == 1 and seen["preset"] == "credit_high" and seen["filters"]["credit_rate_min"] == 3
+
+
+def test_credit_conditions_blocked_without_context(monkeypatch):
+    """context 가 없는 실행(직접 schema.execute)은 관리자가 아닌 것으로 본다."""
+    seen = {}
+    monkeypatch.setattr(sq, "screen", lambda **kw: seen.update(kw) or {"date": "2026-10-16", "total": 1,
+                                                                        "bb_sigma": 2.0, "items": [ITEM]})
+    asyncio.run(schema.execute(CREDIT_QUERY, variable_values={"preset": None, "filters": {"creditRateMin": 3}}))
+    assert "credit_rate_min" not in seen.get("filters", {})

@@ -19,6 +19,7 @@ from apps.ai_analyst.skills.router import router as ai_skills_router
 from apps.stock_api.graphql.schema import schema
 from apps.stock_api.routers import credit_admin, daily_surge_admin, market_admin, screener_admin, stocks, themes_admin
 from apps.stock_api.services.market_access import MarketAccess, market_access
+from apps.stock_api.services.market_access import screener_admin as screener_admin_access
 from shared.cors import build_allowed_origins
 from shared.health import add_health_routes
 
@@ -35,9 +36,11 @@ app.add_middleware(
 
 
 
-async def graphql_context(access: MarketAccess = Depends(market_access)) -> dict:
-    """GraphQL 요청마다 시세 열람 판정을 한 번 — 리졸버는 info.context['market_access'] 를 읽는다(A안 설계 2-2)."""
-    return {"market_access": access}
+async def graphql_context(access: MarketAccess = Depends(market_access),
+                          admin=Depends(screener_admin_access)) -> dict:
+    """GraphQL 요청마다 시세 열람 판정을 한 번 — 리졸버는 info.context['market_access'] 를 읽는다(A안 설계 2-2).
+    screener_admin: SCREENER_VIEW 관리자 — 조건검색의 관리자 전용 조건(신용잔고)을 쓸 수 있는가."""
+    return {"market_access": access, "screener_admin": admin}
 
 
 # GraphQL: searchStocks / getChartData (어드민 차트 삽입 · 클라이언트 차트 조회)

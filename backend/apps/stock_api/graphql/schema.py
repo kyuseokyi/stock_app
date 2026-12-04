@@ -75,6 +75,26 @@ def _lookback_start(start_date: str) -> str:
     return (d - timedelta(days=_LOOKBACK_DAYS)).isoformat()
 
 
+def _screener_screen_result(preset: str | None, f: dict, sort: str, limit: int, offset: int) -> "ScreenerScreen":
+    out = screener_query.screen(preset=preset, filters=f, sort=sort, limit=limit, offset=offset)
+    return ScreenerScreen(date=out["date"], total=out["total"], bb_sigma=out["bb_sigma"],
+                          items=[ScreenerItem(**it) for it in out["items"]])
+
+
+async def _screener_screen_checked(info: strawberry.Info, preset: str | None, f: dict, sort: str, limit: int,
+                                   offset: int) -> "ScreenerScreen":
+    """관리자 전용 조건(신용잔고 — KIS 시세 비노출 정책)이 든 조건검색. SCREENER_VIEW 관리자가 아니면
+    필터는 조용히 빼고, 신용 프리셋은 0건(무시하면 전체 목록이 나가므로)."""
+    if not await market_access.context_screener_admin(info.context):
+        for k in screener_query.ADMIN_FILTERS:
+            f.pop(k, None)
+        if preset in screener_query.ADMIN_PRESETS:
+            d = screener_query.latest_date()
+            return ScreenerScreen(date=d.isoformat() if d else None, total=0, bb_sigma=screener_query.bb_sigma(f),
+                                  items=[])
+    return _screener_screen_result(preset, f, sort, limit, offset)
+
+
 def _market_ok(info: strawberry.Info) -> bool:
     """이 요청이 시세를 볼 수 있는가(라우터 context 의 판정, 없으면 스위치만)."""
     return market_access.context_allowed(info.context)
@@ -256,13 +276,15 @@ class Query:
         limit: int = 50,
         offset: int = 0,
     ) -> ScreenerScreen:
+        f = dict(vars(filters)) if filters else {}
         if not _market_ok(info):
-            return ScreenerScreen(date=None, total=0, bb_sigma=screener_query.bb_sigma(dict(vars(filters)) if filters else {}),
-                                  items=[])
-        out = screener_query.screen(preset=preset, filters=dict(vars(filters)) if filters else {}, sort=sort,
-                                    limit=limit, offset=offset)
-        return ScreenerScreen(date=out["date"], total=out["total"], bb_sigma=out["bb_sigma"],
-                              items=[ScreenerItem(**it) for it in out["items"]])
+            return ScreenerScreen(date=None, total=0, bb_sigma=screener_query.bb_sigma(f), items=[])
+        wants_admin = preset in screener_query.ADMIN_PRESETS or any(f.get(k) is not None for k in screener_query.ADMIN_FILTERS)
+        if wants_admin:
+            # 관리자 전용 조건(신용잔고)을 쓴 요청만 회원·권한을 본다 — 판정이 비동기라 이때만 기다릴 값을 돌려준다
+            # (graphql-core 가 비동기 실행에서 기다린다. 그 밖의 요청은 지금처럼 동기로 바로 끝난다)
+            return _screener_screen_checked(info, preset, f, sort, limit, offset)
+        return _screener_screen_result(preset, f, sort, limit, offset)
 
     # ------------------------------------------------------------ 차트 패턴 (공개)
     @strawberry.field(description="차트 패턴 목록 — report: breakout_today|recent_breakouts|near_pivot|forming, "

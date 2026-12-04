@@ -433,3 +433,104 @@ def test_kr_indices_filters_to_kospi_kosdaq(monkeypatch):
     rows = [{"code": c} for c in ("KR:0001", "KR:1001", "KR:2001", "US:SPX", "FX:USDKRW", "USSTK:AAPL")]
     monkeypatch.setattr(market_query, "_indices", lambda: rows)
     assert [r["code"] for r in market_query.kr_indices()] == ["KR:0001", "KR:1001"]
+
+
+# ---------------------------------------------------------------- 관리자 전용 조건 판정(SCREENER_VIEW)
+def test_screener_admin_allowed(monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+
+    from shared import admin_permissions as ap
+    from shared.models import UserRole
+
+    creds = SimpleNamespace(credentials="t")
+    users = {"admin": SimpleNamespace(role=UserRole.ADMIN), "free": SimpleNamespace(role=UserRole.FREE)}
+    perms = {"admin": frozenset({ap.SCREENER_VIEW})}
+    state = {"who": "admin", "perm": "admin"}
+
+    async def viewer(c):
+        return users.get(state["who"])
+
+    async def permissions_for(db, user):
+        return perms.get(state["perm"], frozenset())
+
+    class _Db:
+        async def __aenter__(self):
+            return None
+
+        async def __aexit__(self, *a):
+            return False
+
+    monkeypatch.setattr(market_access, "load_viewer", viewer)
+    monkeypatch.setattr(market_access.admin_permissions, "permissions_for", permissions_for)
+    monkeypatch.setattr(market_access.database, "AsyncSessionLocal", lambda: _Db())
+    run = lambda c: asyncio.run(market_access.screener_admin_allowed(c))  # noqa: E731
+    assert run(None) is False                       # 토큰 없음 — DB 를 보지 않는다
+    assert run(creds) is True
+    state["perm"] = "none"
+    assert run(creds) is False                      # 관리자지만 SCREENER_VIEW 없음
+    state.update(who="free", perm="admin")
+    assert run(creds) is False                      # 관리자가 아님
+    state["who"] = "nobody"
+    assert run(creds) is False                      # 토큰이 맞지 않음
+    ctx = lambda c: asyncio.run(market_access.context_screener_admin(c))  # noqa: E731
+    assert ctx({"screener_admin": True}) is True and ctx({"screener_admin": "yes"}) is False and ctx(None) is False
+
+    async def yes():
+        return True
+
+    assert ctx({"screener_admin": yes}) is True
+
+
+async def test_credit_conditions_checked_lazily_over_http(client, switch, monkeypatch):
+    """HTTP 경로: 신용 조건이 없는 조건검색은 관리자 판정을 하지 않고, 있으면 한 번만 — 관리자가 아니면 프리셋 0건."""
+    from apps.stock_api.services import screener_query as sq
+
+    switch["on"] = True
+    checks = []
+    admin = {"ok": False}
+
+    async def allowed(creds):
+        checks.append(creds is not None)
+        return admin["ok"]
+
+    monkeypatch.setattr(market_access, "screener_admin_allowed", allowed)
+    monkeypatch.setattr(sq, "screen", lambda **kw: {"date": "2026-10-16", "total": 3, "bb_sigma": 2.0, "items": []})
+    monkeypatch.setattr(sq, "latest_date", lambda: __import__("datetime").date(2026, 10, 16))
+    q = 'query { screenerScreen(preset: %s, filters: %s) { date total } }'
+
+    async def post(preset, filters):
+        r = await client.post("/graphql", json={"query": q % (preset, filters)},
+                              headers={"Authorization": "Bearer t"})
+        assert r.status_code == 200 and r.json().get("errors") is None, r.text
+        return r.json()["data"]["screenerScreen"]
+
+    assert (await post('"golden_cross"', "{rsiMax: 30}"))["total"] == 3
+    assert checks == []                                           # 신용 조건 없음 — 판정 안 함
+    assert await post('"credit_high"', "{creditRateMin: 3}") == {"date": "2026-10-16", "total": 0}
+    assert checks == [True]                                       # 요청당 한 번
+    admin["ok"] = True
+    assert (await post('"credit_high"', "{}"))["total"] == 3
+
+
+async def test_credit_check_shared_across_aliased_fields(client, switch, monkeypatch):
+    """한 요청에 신용 조건 필드를 별칭으로 여럿 보내도 관리자 판정은 한 번."""
+    import asyncio as aio
+
+    from apps.stock_api.services import screener_query as sq
+
+    switch["on"] = True
+    checks = []
+
+    async def allowed(creds):
+        checks.append(1)
+        await aio.sleep(0)  # 다른 필드가 먼저 들어오게
+        return False
+
+    monkeypatch.setattr(market_access, "screener_admin_allowed", allowed)
+    monkeypatch.setattr(sq, "latest_date", lambda: __import__("datetime").date(2026, 10, 16))
+    q = 'query { a: screenerScreen(preset: "credit_high") { total } b: screenerScreen(preset: "credit_drop") { total } }'
+    r = await client.post("/graphql", json={"query": q}, headers={"Authorization": "Bearer t"})
+    assert r.status_code == 200 and r.json().get("errors") is None, r.text
+    assert r.json()["data"] == {"a": {"total": 0}, "b": {"total": 0}}
+    assert checks == [1]

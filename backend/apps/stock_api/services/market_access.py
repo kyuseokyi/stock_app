@@ -15,6 +15,7 @@ can_view = 전체 스위치(screener_features.MARKET_DATA) ON
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 from dataclasses import dataclass
 
@@ -23,7 +24,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPAuthorizationCredentials
 
 from apps.stock_api.services import screener_features
-from shared import database, market_viewer
+from shared import admin_permissions, database, market_viewer
 from shared.auth import bearer_scheme
 from shared.market_viewer import user_can_view  # 회원 판정은 trading_game 과 공유
 from shared.models import User, UserRole
@@ -109,6 +110,52 @@ async def require_market_data(access: MarketAccess = Depends(market_access)) -> 
     if not access.allowed:
         raise HTTPException(status.HTTP_403_FORBIDDEN, DISABLED_DETAIL)
     return access
+
+
+async def screener_admin_allowed(creds: HTTPAuthorizationCredentials | None) -> bool:
+    """토큰 → SCREENER_VIEW 권한이 있는 관리자인가 — 관리자 전용 조건검색 조건(신용잔고 비율 필터·신용 프리셋).
+
+    KIS 신용잔고는 시세 비노출(A안) 정책상 관리자 전용이다. 토큰이 없으면 DB 를 보지 않고, 관리자가 아니면
+    권한 표도 읽지 않는다. 어떤 실패든 닫힘 쪽(False)."""
+    if creds is None:
+        return False
+    user = await load_viewer(creds)
+    if user is None or user.role != UserRole.ADMIN:
+        return False
+    try:
+        async with database.AsyncSessionLocal() as db:
+            return admin_permissions.SCREENER_VIEW in await admin_permissions.permissions_for(db, user)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("관리자 조건 판정 실패: %s", type(exc).__name__)
+        return False
+
+
+async def screener_admin(request: Request,
+                         creds: HTTPAuthorizationCredentials | None = Depends(bearer_scheme)):
+    """FastAPI 의존성 — GraphQL context 의 'screener_admin'. 판정을 바로 하지 않고 '필요할 때 부를 함수'를 준다
+    (관리자 전용 조건을 쓴 요청만 회원·권한을 본다 — 시세 판정 '요청당 한 번'·'스위치 ON 이면 토큰을 보지 않음'을 지킨다).
+    한 요청 안에서는 결과를 request.state 에 두고 다시 쓴다."""
+    async def check() -> bool:
+        # 진행 중인 판정 자체를 공유 — 한 요청에 신용 조건 필드가 여럿(별칭)이어도 판정은 한 번
+        task = getattr(request.state, "screener_admin_task", None)
+        if task is None:
+            task = asyncio.ensure_future(screener_admin_allowed(creds))
+            request.state.screener_admin_task = task
+        return await task
+    return check
+
+
+async def context_screener_admin(context: object) -> bool:
+    """GraphQL 리졸버용 — 관리자 전용 조건을 쓸 수 있는가. context 에 판정 함수(또는 bool)가 없으면(직접
+    schema.execute) 관리자가 아님."""
+    if not isinstance(context, dict):
+        return False
+    v = context.get("screener_admin")
+    if isinstance(v, bool):
+        return v
+    if callable(v):
+        return (await v()) is True
+    return False
 
 
 def cache_control(access: MarketAccess, public_value: str) -> str:
