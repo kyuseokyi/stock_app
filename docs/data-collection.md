@@ -66,6 +66,7 @@ FRED 기본 시리즈: CPI·근원 CPI·근원 PCE·실업률·비농업 고용�
 | 09:10~15:30 10분마다 | `ai.analyze_market_movers` | 급등락 원인 AI 해설 |
 | 15:40 평일 | `collector.collect_market_indices` (KR) | 국내 지수 확정 종가 |
 | 15:45·18:10·22:00 평일 | `ai.collect_investor_flow` | 시장 수급(잠정 → 확정 → 파이프라인 뒤 당일 값) |
+| 14:00·18:30 평일 | `collector.collect_kofia_market_funds` | 금투협 신용융자(전체·코스피·코스닥)·투자자예탁금·미수금 → `macro_series` `KOFIA:*`(억원). 익영업일 13시 이후 반영, 18:30 은 안전망. `DATA_GO_KR_API_KEY` 없으면 건너뜀 |
 | 16:00 평일 | `ai.evaluate_screener_stocks` | 스크리너 통과 종목 정성 평가(DART·뉴스·Gemini) |
 | **20:30 매일** | **`collector.daily_market_pipeline`** | **핵심 — 4장** |
 | 21:30 매일 | `collector.collect_ipo_events` | 공모주 일정 |
@@ -87,6 +88,7 @@ NXT 애프터마켓이 20:00 에 끝나야 통합(UN) 일봉이 확정되므로 
 | 3 | 종목별 투자자 수급 | 분석 대상 보통주, 최근 약 30거래일(UN→J 폴백) | CH `investor_daily` |
 | 4 | 세부 투자자 수급(`investor_detail`) | 같은 분석 대상 보통주의 연기금(기금)·사모·투신·은행·보험·기타금융 순매수 — KIS `FHPTJ04160001`, UN→J 폴백. ⚠️ **KST 00:00~15:40 조회 불가**(rt_cd=2 `TIME LIMIT 00:00 ~ 15:40`, 2026-11-16 상용 실측) — 그 시간엔 호출 없이 건너뛰고(초기 데이터 준비에서는 이 단계만 "건너뜀"), 수동 백필은 15:40 이후에 실행. 매일은 최근 5거래일을 겹쳐 받고(하루 실패가 연속 일수 구멍으로 남지 않게), 30거래일 백필은 매일 단계에서 하지 않고 **수동 `collector.backfill_investor_detail` 또는 관리자 '초기 데이터 준비'**로 낮 시간에 한다(뒤 단계가 밀리지 않게) | CH `investor_detail_daily` |
 | 4-1 | 대차잔고(`lending`, 키움) | 같은 분석 대상 보통주의 종목별 대차잔고 추이 — 키움 `ka20068`, 매일 최근 5거래일 겹침. **키움 키가 있을 때만**(상용) — 없으면 `{"skipped": "키움 키 없음"}`(개발 서버). 60거래일 백필은 수동 `collector.backfill_lending` | CH `stock_lending_daily` |
+| 4-2 | 신용잔고(`credit`, KIS) | 같은 분석 대상 보통주의 신용잔고 일별추이 — KIS `FHPST04760000`(시장코드 J), 종목당 1회 호출(30행) 겹침. 저장 날짜는 매매일이라 **최신 행이 2거래일 늦다**. 60거래일 백필은 수동 `collector.backfill_credit` 뒤 `collector.backfill_screener` | CH `stock_credit_daily` |
 | 5 | CANSLIM | 종목·시장 점수 | CH `canslim_daily`·`canslim_market` |
 | 5-1 | 테마(`themes_kiwoom`, 키움) | 키움 `ka90001`(전체 테마)·`ka90002`(테마별 구성 종목) 스냅숏 교체 — 아래 "테마 출처". **키움 키가 있을 때만**(상용) — 없으면 `{"skipped": "키움 키 없음"}`(개발 서버, KIS 마스터 그대로). 실패하면 지난 스냅숏 유지 | PG `themes`·`theme_stocks`(`source=kiwoom`) |
 | 6 | 시장 그룹 | 업종·테마별 등락률·순위(테마는 "테마 출처"가 고른 멤버십) | CH `market_group_daily`·`market_stock_daily` |
@@ -150,6 +152,7 @@ NXT 애프터마켓이 20:00 에 끝나야 통합(UN) 일봉이 확정되므로 
   - 행마다 `deal_date`(매매일)·`stlm_date`(결제일 = +2영업일). 저장 날짜 = 매매일, 결제일은 `settle_date`. 최신 행은 **항상 2거래일 늦다**(12/03 밤 최신 = 매매일 12/01).
   - 페이징: 다음 쪽 입력 = 가장 오래된 `stlm_date` − 1일(매매일로 옮기면 쪽 경계마다 2거래일 누락).
 - **금투협(공공데이터포털 `GetKofiaStatisticsInfoService`)** `getGrantingOfCreditBalanceInfo`·`getSecuritiesMarketTotalCapitalInfo`, `resultType=json`·`beginBasDt`(이상)·`endBasDt`(미만). 값은 문자열 **원** → `macro_series` 에 억원으로: `KOFIA:CREDIT_TOTAL`(`crdTrFingWhl`)·`CREDIT_KOSPI`(`crdTrFingScrs`)·`CREDIT_KOSDAQ`(`crdTrFingKosdaq`)·`DEPOSIT`(`invrDpsgAmt`)·`UNSETTLED`(`brkTrdUcolMny`). 익영업일 13시 이후 반영(12/04 오전 최신 = 12/02).
+- **수집 태스크**: `collector.collect_credit_daily`(20:30 파이프라인 `credit` 단계, 상용만 — `prod_readonly` 는 건너뜀)·`collector.backfill_credit`(60거래일)·`collector.collect_kofia_market_funds`(평일 14:00·18:30, 처음 730일 이후 30일 겹침, ECOS 처럼 개발 서버는 `CLICKHOUSE_LOCAL_*` 있을 때 로컬 CH). 관리자 수동 실행: '시장 신용·예탁금(금투협) 수집'·'종목별 신용잔고 수집'·'종목별 신용잔고 60일 백필'(KIS 두 작업은 20:20~21:30 차단). 데이터 현황: `credit`(일봉보다 3거래일 넘게 늦으면 늦음)·`kofia_funds`(시리즈별 10일).
 - 서버에서 실측 도구 실행: Swarm 이미지는 커밋 태그라 `compose run` 은 옛 `:latest` 를 쓴다 → `docker exec $(docker ps -q -f name=stock_celery_worker | head -1) python -m <모듈>`.
 
 ### 테마 출처 (키움 스냅숏 ↔ KIS 마스터, 2026-11-17)
