@@ -82,6 +82,12 @@ export default function MarketStatus() {
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
+                  <dt className="text-slate-500">공공데이터포털 API 키</dt>
+                  <dd className={data.settings.data_go_kr_key ? 'text-emerald-600' : 'text-red-600'}>
+                    {data.settings.data_go_kr_key ? '설정됨' : '없음'}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-2">
                   <dt className="text-slate-500">분기 EPS 형식</dt>
                   <dd className="text-right">{Q_LABEL[data.settings.q_cumulative]}</dd>
                 </div>
