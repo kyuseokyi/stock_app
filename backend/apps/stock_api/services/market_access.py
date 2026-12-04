@@ -15,6 +15,7 @@ can_view = 전체 스위치(screener_features.MARKET_DATA) ON
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 from dataclasses import dataclass
 
@@ -135,12 +136,12 @@ async def screener_admin(request: Request,
     (관리자 전용 조건을 쓴 요청만 회원·권한을 본다 — 시세 판정 '요청당 한 번'·'스위치 ON 이면 토큰을 보지 않음'을 지킨다).
     한 요청 안에서는 결과를 request.state 에 두고 다시 쓴다."""
     async def check() -> bool:
-        cached = getattr(request.state, "screener_admin", None)
-        if isinstance(cached, bool):
-            return cached
-        result = await screener_admin_allowed(creds)
-        request.state.screener_admin = result
-        return result
+        # 진행 중인 판정 자체를 공유 — 한 요청에 신용 조건 필드가 여럿(별칭)이어도 판정은 한 번
+        task = getattr(request.state, "screener_admin_task", None)
+        if task is None:
+            task = asyncio.ensure_future(screener_admin_allowed(creds))
+            request.state.screener_admin_task = task
+        return await task
     return check
 
 

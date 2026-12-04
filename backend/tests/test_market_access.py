@@ -511,3 +511,26 @@ async def test_credit_conditions_checked_lazily_over_http(client, switch, monkey
     assert checks == [True]                                       # 요청당 한 번
     admin["ok"] = True
     assert (await post('"credit_high"', "{}"))["total"] == 3
+
+
+async def test_credit_check_shared_across_aliased_fields(client, switch, monkeypatch):
+    """한 요청에 신용 조건 필드를 별칭으로 여럿 보내도 관리자 판정은 한 번."""
+    import asyncio as aio
+
+    from apps.stock_api.services import screener_query as sq
+
+    switch["on"] = True
+    checks = []
+
+    async def allowed(creds):
+        checks.append(1)
+        await aio.sleep(0)  # 다른 필드가 먼저 들어오게
+        return False
+
+    monkeypatch.setattr(market_access, "screener_admin_allowed", allowed)
+    monkeypatch.setattr(sq, "latest_date", lambda: __import__("datetime").date(2026, 10, 16))
+    q = 'query { a: screenerScreen(preset: "credit_high") { total } b: screenerScreen(preset: "credit_drop") { total } }'
+    r = await client.post("/graphql", json={"query": q}, headers={"Authorization": "Bearer t"})
+    assert r.status_code == 200 and r.json().get("errors") is None, r.text
+    assert r.json()["data"] == {"a": {"total": 0}, "b": {"total": 0}}
+    assert checks == [1]
