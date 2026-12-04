@@ -84,7 +84,7 @@ describe('MarketCredit', () => {
     fireEvent.click(screen.getByRole('button', { name: '다음 쪽' }))
     await waitFor(() => expect(lastRanking()?.page).toBe(2))
 
-    fireEvent.click(screen.getByRole('tab', { name: '5일 신용 급감' }))
+    fireEvent.click(screen.getByRole('button', { name: '5일 신용 급감' }))
     await waitFor(() => expect(lastRanking()).toMatchObject({ mode: 'drop_5d', sort: 'chg5_pct', order: 'asc', page: 1 }))
 
     fireEvent.click(screen.getByRole('button', { name: 'KOSDAQ' }))

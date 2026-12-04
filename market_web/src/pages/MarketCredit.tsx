@@ -68,7 +68,12 @@ function MarketFunds() {
         {d?.latest_date && <span className="text-xs text-ink-muted">기준일 {d.latest_date} · 다음 영업일 오후 반영</span>}
       </div>
       {q.isPending && <p className="text-sm text-ink-muted">불러오는 중…</p>}
-      {q.isError && d === undefined && <p className="rounded-card bg-danger-soft p-4 text-sm text-danger">시장 자금을 불러오지 못했습니다.</p>}
+      {q.isError && !q.isFetching && (
+        <p className="flex flex-wrap items-center gap-2 rounded-card bg-danger-soft p-4 text-sm text-danger">
+          시장 자금을 불러오지 못했습니다.
+          <button type="button" onClick={() => void q.refetch()} className="rounded-btn bg-surface px-3 py-1 text-ink">다시 시도</button>
+        </p>
+      )}
       {d && !d.summary && (
         <p className="rounded-card bg-surface p-6 text-center text-sm text-ink-muted">
           {d.configured
@@ -79,7 +84,7 @@ function MarketFunds() {
       {d?.summary && (
         <>
           <Kpis s={d.summary} />
-          <div className="flex flex-col gap-2 rounded-card bg-surface p-4">
+          <div className={`flex flex-col gap-2 rounded-card bg-surface p-4 ${q.isPlaceholderData ? 'opacity-60' : ''}`} aria-busy={q.isPlaceholderData}>
             <div className="flex flex-wrap items-center gap-2">
               {PERIODS.map((p) => (
                 <button key={p.days} type="button" aria-pressed={days === p.days} onClick={() => setDays(p.days)}
@@ -144,7 +149,6 @@ export default function MarketCredit() {
     setSeenData(data)
     setSelected((cur) => (cur && data.items.some((x) => x.ticker === cur.ticker) ? cur : wide ? data.items[0] ?? null : cur))
   }
-  const failed = q.isError && !q.isFetching && data === undefined
 
   const open = (item: CreditRankItem) => {
     setSelected(item)
@@ -164,9 +168,9 @@ export default function MarketCredit() {
           {data?.date && <span className="text-xs text-ink-muted">기준 매매일 {data.date} · {data.total.toLocaleString('ko-KR')}종목</span>}
         </div>
 
-        <div role="tablist" aria-label="분류" className="flex flex-wrap gap-2">
+        <div role="group" aria-label="분류" className="flex flex-wrap gap-2">
           {CREDIT_MODES.map((m) => (
-            <button key={m.id} type="button" role="tab" aria-selected={mode === m.id} title={m.hint}
+            <button key={m.id} type="button" aria-pressed={mode === m.id} title={m.hint}
               onClick={() => { setMode(m.id); setSortState(DEFAULT_CREDIT_SORT[m.id]); setSelected(null) }}
               className={`min-h-[44px] ${chipClass(mode === m.id)}`}>{m.label}</button>
           ))}
@@ -195,7 +199,12 @@ export default function MarketCredit() {
           </div>
         </div>
 
-        {failed && <p className="rounded-card bg-danger-soft p-4 text-sm text-danger">신용잔고 순위를 불러오지 못했습니다.</p>}
+        {q.isError && !q.isFetching && (
+          <p className="flex flex-wrap items-center gap-2 rounded-card bg-danger-soft p-4 text-sm text-danger">
+            신용잔고 순위를 불러오지 못했습니다.
+            <button type="button" onClick={() => void q.refetch()} className="rounded-btn bg-surface px-3 py-1 text-ink">다시 시도</button>
+          </p>
+        )}
         {q.isPending && <p className="text-sm text-ink-muted">불러오는 중…</p>}
         {data && data.date === null && (
           <p className="rounded-card bg-surface p-6 text-center text-sm text-ink-muted">
@@ -204,7 +213,7 @@ export default function MarketCredit() {
         )}
         {data && data.date !== null && (
           <div className="flex flex-wrap items-start gap-4">
-            <div className="min-w-0 flex-[999_1_560px]">
+            <div className={`min-w-0 flex-[999_1_560px] ${q.isPlaceholderData ? 'opacity-60' : ''}`} aria-busy={q.isPlaceholderData}>
               <CreditRankTable items={data.items} selected={selected?.ticker ?? null} onSelect={open}
                 sort={sortState.sort} order={sortState.order} onSort={(k) => setSortState((cur) => nextCreditSort(cur, k))} />
               <Pagination page={data.page} pages={Math.max(1, data.pages)} total={data.total} unit="종목"

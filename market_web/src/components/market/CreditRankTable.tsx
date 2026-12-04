@@ -16,7 +16,8 @@ interface Props extends ListProps {
 function SortButton({ k, sort, order, onSort }: { k: CreditSort } & Pick<Props, 'sort' | 'order' | 'onSort'>) {
   const active = sort === k
   return (
-    <button type="button" aria-label={`${CREDIT_SORT_LABEL[k]} 정렬`} aria-pressed={active} onClick={() => onSort(k)}
+    // 정렬 상태는 <th aria-sort> 가 알린다 — 버튼엔 눌림 상태를 두지 않는다
+    <button type="button" aria-label={`${CREDIT_SORT_LABEL[k]} 정렬`} onClick={() => onSort(k)}
       className={`inline-flex items-center gap-0.5 whitespace-nowrap ${active ? 'font-semibold text-brand-strong' : 'hover:text-ink'}`}>
       {CREDIT_SORT_LABEL[k]}
       <span aria-hidden className={`inline-block w-3 text-center ${active ? '' : 'opacity-40'}`}>{active ? (order === 'desc' ? '▼' : '▲') : '↕'}</span>
@@ -36,24 +37,24 @@ function MobileList({ items, selected, onSelect }: ListProps) {
         <li key={s.ticker} className="border-t border-line first:border-t-0">
           <button type="button" onClick={() => onSelect(s)} aria-pressed={selected === s.ticker}
             className={`flex w-full flex-col gap-1 px-3 py-2.5 text-left ${selected === s.ticker ? 'bg-brand-soft' : ''}`}>
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex min-w-0 items-baseline gap-2">
+            <span className="flex items-start justify-between gap-3">
+              <span className="flex min-w-0 items-baseline gap-2">
                 <span className="shrink-0 text-xs text-ink-muted">{s.rank}</span>
                 <span className="min-w-0">
                   <span className="font-bold text-ink">{s.name}</span>{' '}
                   <span className="whitespace-nowrap text-xs text-ink-muted">{s.ticker} · {s.market}</span>
                 </span>
-              </div>
-              <div className="shrink-0 text-right tabular-nums">
-                <div className="font-bold text-ink">{fmtPct(s.loan_bal_rate)}</div>
-                <div className={`text-xs ${diffClass(s.chg5_pct)}`}>5일 {fmtSignedPct(s.chg5_pct)}</div>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-x-3 text-xs text-ink-muted tabular-nums">
+              </span>
+              <span className="shrink-0 text-right tabular-nums">
+                <span className="block font-bold text-ink">{fmtPct(s.loan_bal_rate)}</span>
+                <span className={`block text-xs ${diffClass(s.chg5_pct)}`}>5일 {fmtSignedPct(s.chg5_pct)}</span>
+              </span>
+            </span>
+            <span className="flex flex-wrap gap-x-3 text-xs text-ink-muted tabular-nums">
               <span>잔고 <strong className="font-medium text-ink">{fmtWonEok(s.loan_bal_amt)}</strong></span>
               <span>{qty(s.loan_bal_qty)}주</span>
               {s.sector_name && <span className="truncate">업종 {s.sector_name}</span>}
-            </div>
+            </span>
           </button>
         </li>
       ))}

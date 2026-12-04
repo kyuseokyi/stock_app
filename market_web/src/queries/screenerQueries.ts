@@ -1,4 +1,4 @@
-import { queryOptions, skipToken } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions, skipToken } from '@tanstack/react-query'
 import {
   getNews, getStockDetail, getThemeDetail, listDates, listGroups, listStocks, type ListParams,
 } from '../api/dailySurge'
@@ -88,7 +88,9 @@ export const screenerQueries = {
   /** 신용·자금 현황 — 금투협 시장 자금(억원)·KIS 종목 신용잔고. 키 ['screener', 'credit', ...] */
   credit: {
     overview: (days: number) =>
-      queryOptions({ queryKey: ['screener', 'credit', 'overview', days] as const, queryFn: () => getCreditOverview(days) }),
+      // 기간 칩을 바꾸는 동안 이전 기간 자료를 그대로 보여 준다(칩·KPI 가 사라졌다 생기지 않게)
+      queryOptions({ queryKey: ['screener', 'credit', 'overview', days] as const, queryFn: () => getCreditOverview(days),
+        placeholderData: keepPreviousData }),
     /** 순위 한 쪽 — 같은 조건에서 쪽 번호만 바뀔 때만 이전 쪽을 보여 주며 넘긴다 */
     ranking: (params: CreditRankingParams) =>
       queryOptions({
