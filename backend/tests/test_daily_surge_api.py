@@ -499,6 +499,9 @@ async def test_keyword_override_validation_and_404(api, maker):
     base = {"date": "2026-11-26", "ticker": "A", "summary": None}
     assert (await client.put(f"{BASE}/keywords", json={**base, "keywords": list("가나다라마바")})).status_code == 422
     assert (await client.put(f"{BASE}/keywords", json={**base, "keywords": ["가" * 21]})).status_code == 422
+    # 정리(빈 값·중복 제거) 뒤 5개 이하면 통과
+    ok = await client.put(f"{BASE}/keywords", json={**base, "keywords": ["가", "가", "", "나", "다", "라", "마"]})
+    assert ok.status_code == 200 and ok.json()["keywords"] == ["가", "나", "다", "라", "마"]
     assert (await client.put(f"{BASE}/keywords", json={**base, "keywords": ["x"], "summary": "가" * 301})).status_code == 422
     assert (await client.put(f"{BASE}/keywords", json={**base, "ticker": "ZZZ", "keywords": ["x"]})).status_code == 404
 

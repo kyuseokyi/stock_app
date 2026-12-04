@@ -70,7 +70,7 @@ KEYWORD_MAX_LEN = 20
 class KeywordOverrideIn(BaseModel):
     date: Date
     ticker: str = Field(min_length=1, max_length=20)
-    keywords: list[str] = Field(default_factory=list, max_length=KEYWORD_MAX)
+    keywords: list[str] = Field(default_factory=list, max_length=20)  # 정리 전 입력 상한(정리 뒤 5개는 아래에서)
     summary: str | None = Field(None, max_length=300)
     us_linked: bool = False
 
@@ -86,6 +86,8 @@ class KeywordOverrideIn(BaseModel):
                 raise ValueError(f"키워드는 {KEYWORD_MAX_LEN}자 이하여야 합니다.")
             if k.lower() not in {x.lower() for x in out}:
                 out.append(k)
+        if len(out) > KEYWORD_MAX:
+            raise ValueError(f"키워드는 {KEYWORD_MAX}개까지입니다.")
         return out
 
     @field_validator("summary")
