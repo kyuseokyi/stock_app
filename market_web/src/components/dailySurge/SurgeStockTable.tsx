@@ -6,6 +6,8 @@ interface ListProps {
   items: SurgeStock[]
   selected: string | null
   onSelect: (s: SurgeStock) => void
+  /** 원인 키워드 배지를 누르면 그 키워드 종목만 거른다 */
+  onKeyword?: (keyword: string) => void
 }
 interface Props extends ListProps {
   sort: SurgeSort
@@ -56,12 +58,32 @@ function Badges({ s }: { s: SurgeStock }) {
   )
 }
 
+// 원인 키워드 배지(최대 3) + 미국장 연동 — 버튼 안에 버튼을 둘 수 없어 종목 버튼 바깥(형제)에 둔다
+function ReasonChips({ s, onKeyword, className = '' }: { s: SurgeStock; onKeyword?: (k: string) => void; className?: string }) {
+  const kws = (s.reason_keywords ?? []).slice(0, 3)
+  if (kws.length === 0 && !s.reason_us_linked) return null
+  return (
+    <div className={`flex flex-wrap items-center gap-1 ${className}`} aria-label="원인 키워드">
+      {kws.map((k) => onKeyword ? (
+        <button key={k} type="button" aria-label={`키워드 ${k} 종목만 보기`}
+          onClick={(e) => { e.stopPropagation(); onKeyword(k) }}
+          className="inline-flex min-h-[32px] items-center rounded-full bg-brand-soft px-2 text-xs text-brand-strong hover:underline">
+          #{k}
+        </button>
+      ) : (
+        <span key={k} className="rounded-full bg-brand-soft px-2 py-0.5 text-xs text-brand-strong">#{k}</span>
+      ))}
+      {s.reason_us_linked && <span role="img" aria-label="전날 미국장 연동" title="전날 미국장 연동" className="text-xs">🇺🇸</span>}
+    </div>
+  )
+}
+
 // 좁은 화면(768px 미만)용 카드 목록 — 7열 표는 최소 760px 이라 휴대폰에서 가로 스크롤이 생긴다.
-function MobileList({ items, selected, onSelect }: ListProps) {
+function MobileList({ items, selected, onSelect, onKeyword }: ListProps) {
   return (
     <ul className="flex flex-col overflow-hidden rounded-card bg-surface md:hidden">
       {items.map((s, i) => (
-        <li key={s.ticker} className="border-t border-line first:border-t-0">
+        <li key={s.ticker} className={`border-t border-line first:border-t-0 ${selected === s.ticker ? 'bg-brand-soft' : ''}`}>
           <button type="button" onClick={() => onSelect(s)} aria-pressed={selected === s.ticker}
             className={`flex w-full flex-col gap-1 px-3 py-2.5 text-left ${selected === s.ticker ? 'bg-brand-soft' : ''}`}>
             <div className="flex items-start justify-between gap-3">
@@ -84,20 +106,21 @@ function MobileList({ items, selected, onSelect }: ListProps) {
               <Badges s={s} />
             </div>
           </button>
+          <ReasonChips s={s} onKeyword={onKeyword} className="px-3 pb-2" />
         </li>
       ))}
     </ul>
   )
 }
 
-export default function SurgeStockTable({ items, selected, onSelect, sort, order, onSort }: Props) {
+export default function SurgeStockTable({ items, selected, onSelect, sort, order, onSort, onKeyword }: Props) {
   const sp = { sort, order, onSort }
   if (items.length === 0) {
     return <p className="rounded-card bg-surface p-6 text-center text-sm text-ink-muted">조건에 맞는 종목이 없습니다.</p>
   }
   return (
     <>
-    <MobileList items={items} selected={selected} onSelect={onSelect} />
+    <MobileList items={items} selected={selected} onSelect={onSelect} onKeyword={onKeyword} />
     <div className="hidden overflow-x-auto rounded-card bg-surface md:block">
       <table className="w-full min-w-[760px] border-collapse text-sm">
         <thead>
@@ -144,6 +167,7 @@ export default function SurgeStockTable({ items, selected, onSelect, sort, order
                   <span className="text-xs text-ink-muted">{themeLine(s)}</span>
                   {s.sector_name && <span className="text-xs text-ink-muted">업종 {s.sector_name}</span>}
                 </button>
+                <ReasonChips s={s} onKeyword={onKeyword} className="pb-1" />
               </td>
               {/* 숫자 칸은 줄바꿈 금지(예: '10.24조' 가 '10.24 / 조' 로 갈라지지 않게) + 자릿수 폭 고정 */}
               <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">

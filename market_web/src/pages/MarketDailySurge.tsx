@@ -19,7 +19,7 @@ import { screenerQueries } from '../queries/screenerQueries'
 import { FullScreenSheet } from '@/components/ui/full-screen-sheet'
 
 // 관리자 '급등락·거래대금 분석' — 날짜별 거래대금 상위·급등·급락 종목(3탭), 머리글·모바일 정렬(8기준 오름·내림),
-// 종목별 테마·공시·이유 메모·네이버 뉴스 바로 보기.
+// 종목별 테마·공시·원인 키워드(배지 → 같은 키워드 거르기)·이유 메모·네이버 뉴스 바로 보기.
 // 설계 docs/superpowers/specs/2026-11-26-daily-surge-theme-analyzer-design.md · docs/superpowers/specs/2026-12-02-daily-surge-sort-design.md
 const STOCK_PAGE_SIZE = 30
 const EMPTY_META: PageMeta = { total: 0, page: 1, page_size: STOCK_PAGE_SIZE, pages: 1 }
@@ -44,6 +44,8 @@ export default function MarketDailySurge() {
   const [view, setView] = useState<SurgeTab>('value')
   const [band, setBand] = useState<SurgeBand>('all')
   const [dartOnly, setDartOnly] = useState(false)
+  // 원인 키워드로 거르기(배지·상세 태그를 누르면) — 노트 19번 ⑤ '같은 키워드로 움직인 종목 모아 보기'
+  const [keyword, setKeyword] = useState<string | null>(null)
   // 정렬 — 탭을 바꾸면 그 탭 기본 정렬로 되돌린다
   const [sortState, setSortState] = useState<SortState>(DEFAULT_SORT.value)
   const [selection, setSelection] = useState<Selection | null>(null)
@@ -65,7 +67,7 @@ export default function MarketDailySurge() {
 
   // 목록 — 고른 탭의 종목 한 쪽(서버 정렬)
   // 날짜·보기·거르기·정렬이 바뀌면 첫 쪽부터 — 렌더 중에 맞춰 옛 쪽 번호로 새 조건을 요청하지 않게 한다
-  const filterKey = [date, view, band, dartOnly, sortState.sort, sortState.order].join('|')
+  const filterKey = [date, view, band, dartOnly, sortState.sort, sortState.order, keyword ?? ''].join('|')
   const [seenFilterKey, setSeenFilterKey] = useState(filterKey)
   if (filterKey !== seenFilterKey) {
     setSeenFilterKey(filterKey)
@@ -73,6 +75,7 @@ export default function MarketDailySurge() {
   }
   const stocksQ = useQuery(screenerQueries.dailySurge.stocks(date ? {
     date, mode: view, band, dart_only: dartOnly, sort: sortState.sort, order: sortState.order, page, page_size: STOCK_PAGE_SIZE,
+    ...(keyword ? { keyword } : {}),
   } : null))
   const listData: ListResult | undefined = stocksQ.data
 
@@ -102,6 +105,11 @@ export default function MarketDailySurge() {
   // 메모 저장·지우기 뒤 — 목록(종목)만 다시 받는다(날짜·뉴스는 그대로)
   const onChanged = () => { void qc.invalidateQueries({ queryKey: ['screener', 'dailySurge', 'list'] }) }
 
+  const filterKeyword = (k: string) => {
+    setKeyword(k)
+    setSheetOpen(false)  // 좁은 화면 상세에서 눌렀으면 목록으로 돌아가 거른 결과를 보여 준다
+  }
+
   const open = (next: Selection) => {
     setSelection(next)
     if (!wide) setSheetOpen(true)
@@ -128,7 +136,7 @@ export default function MarketDailySurge() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="급등락·거래대금 분석"
-        description="장 마감 종가 기준 거래대금 상위·급등·급락 종목을 조회하고, 종목별 테마·공시·이유 메모·네이버 뉴스를 확인합니다." />
+        description="장 마감 종가 기준 거래대금 상위·급등·급락 종목을 조회하고, 종목별 테마·공시·원인 키워드·이유 메모·네이버 뉴스를 확인합니다." />
 
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" aria-label="이전 거래일" disabled={idx < 0 || idx >= dates.length - 1}
@@ -183,6 +191,12 @@ export default function MarketDailySurge() {
         <button type="button" aria-pressed={dartOnly} onClick={() => setDartOnly((x) => !x)} className={chipClass(dartOnly)}>
           공시 있는 종목만
         </button>
+        {keyword && (
+          <button type="button" aria-label={`키워드 #${keyword} 거르기 해제`} onClick={() => setKeyword(null)}
+            className={chipClass(true)}>
+            키워드: #{keyword} <span aria-hidden>×</span>
+          </button>
+        )}
         {/* 좁은 화면 정렬 — 표 머리글이 없는 카드 목록용(넓은 화면은 표 머리글을 누른다) */}
         <div className="flex items-center gap-2 md:hidden">
           <label htmlFor="surge-sort" className="text-xs text-ink-muted">정렬 기준</label>
@@ -218,7 +232,8 @@ export default function MarketDailySurge() {
             {state === 'ok' && (
               <SurgeStockTable items={stocks} selected={selection?.kind === 'stock' ? selection.ticker : null}
                 onSelect={(s) => open({ kind: 'stock', ticker: s.ticker })}
-                sort={sortState.sort} order={sortState.order} onSort={(k) => setSortState((cur) => nextSort(cur, k))} />
+                sort={sortState.sort} order={sortState.order} onSort={(k) => setSortState((cur) => nextSort(cur, k))}
+                onKeyword={filterKeyword} />
             )}
             {state === 'ok' && (
               <Pagination page={meta.page} pages={meta.pages} total={meta.total}
@@ -228,7 +243,7 @@ export default function MarketDailySurge() {
           </div>
           {wide && (
             <aside className="min-w-0 flex-[1_1_420px] rounded-card bg-surface p-4" aria-label="상세">
-              <DetailPanel date={date} selection={selection} onChanged={onChanged} />
+              <DetailPanel date={date} selection={selection} onChanged={onChanged} onKeyword={filterKeyword} />
             </aside>
           )}
         </div>
@@ -236,7 +251,7 @@ export default function MarketDailySurge() {
 
       {!wide && sheetOpen && date && (
         <FullScreenSheet title="상세" onClose={() => setSheetOpen(false)}>
-          <DetailPanel date={date} selection={selection} onChanged={onChanged} />
+          <DetailPanel date={date} selection={selection} onChanged={onChanged} onKeyword={filterKeyword} />
         </FullScreenSheet>
       )}
     </div>

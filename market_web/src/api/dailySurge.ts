@@ -46,6 +46,26 @@ export interface SurgeNote {
   theme_name: string | null
 }
 
+/** 원인 키워드 출처 — manual(관리자 수정) · hybrid(AI 정제) · rule(자동 추출) */
+export type ReasonSource = 'manual' | 'hybrid' | 'rule'
+
+/** 첫 핵심 보도(출처 확인용 — 제목·언론사·시각·링크만) */
+export interface ReasonArticle {
+  press: string
+  /** 보도 날짜 YYYY-MM-DD(KST) */
+  date?: string
+  /** HH:MM(KST) */
+  time: string
+  title: string
+  url: string
+}
+
+export interface ReasonMeta {
+  mode?: 'hybrid' | 'rule'
+  first_source?: ReasonArticle | null
+  us_note?: string | null
+}
+
 export interface SurgeStock {
   date: string
   ticker: string
@@ -76,6 +96,13 @@ export interface SurgeStock {
   note?: SurgeNote | null
   /** 거르기·정렬 뒤 전체 순위(쪽이 바뀌어도 이어짐) */
   rank?: number
+  /** 상승·하락 원인 키워드('#' 없음, 자동 최대 3 · 수정 최대 5). 2026-12-04 이전 서버 응답에는 없다 */
+  reason_keywords?: string[]
+  reason_summary?: string | null
+  /** 전날 미국장 연동 */
+  reason_us_linked?: boolean
+  reason_source?: ReasonSource | null
+  reason_meta?: ReasonMeta | null
 }
 
 export interface ThemeGroup {
@@ -143,6 +170,8 @@ export interface ListParams {
   order?: SortOrder
   page?: number
   page_size?: number
+  /** 원인 키워드·공시 키워드로 거르기('#' 있어도 됨, 대소문자 무시) */
+  keyword?: string
 }
 
 /** 서버 쪽 나누기 정보(1부터) */
@@ -192,3 +221,20 @@ export const deleteNote = async (date: string, scope: 'stock' | 'theme', target:
 
 export const rebuild = async (date: string): Promise<{ task_id: string; date: string }> =>
   (await http.post<{ task_id: string; date: string }>(`${BASE}/rebuild`, null, { params: { date } })).data
+
+export interface KeywordOverride {
+  date: string
+  ticker: string
+  keywords: string[]
+  summary: string | null
+  us_linked: boolean
+}
+
+/** 원인 키워드 수동 수정(최대 5개·각 20자). 다음 자동 집계가 덮어쓰지 않는다 */
+export const putKeywords = async (body: KeywordOverride): Promise<KeywordOverride> =>
+  (await http.put<KeywordOverride>(`${BASE}/keywords`, body)).data
+
+/** 수동 수정 삭제 → 자동 수집 값으로 되돌림 */
+export const deleteKeywords = async (date: string, ticker: string): Promise<void> => {
+  await http.delete(`${BASE}/keywords`, { params: { date, ticker } })
+}
