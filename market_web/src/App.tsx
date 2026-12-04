@@ -16,6 +16,7 @@ const MarketLeaders = lazy(() => import('./pages/MarketLeaders'))
 const MarketMaScreener = lazy(() => import('./pages/MarketMaScreener'))
 const MarketFinder = lazy(() => import('./pages/MarketFinder'))
 const MarketPatterns = lazy(() => import('./pages/MarketPatterns'))
+const MarketCredit = lazy(() => import('./pages/MarketCredit'))
 const MarketThemes = lazy(() => import('./pages/MarketThemes'))
 const MarketStatus = lazy(() => import('./pages/MarketStatus'))
 const MarketVerify = lazy(() => import('./pages/MarketVerify'))
@@ -54,6 +55,7 @@ export default function App() {
         <Route path="ma-screener" element={guard('/ma-screener', <MarketMaScreener />)} />
         <Route path="finder" element={guard('/finder', <MarketFinder />)} />
         <Route path="patterns" element={guard('/patterns', <MarketPatterns />)} />
+        <Route path="credit" element={guard('/credit', <MarketCredit />)} />
         <Route path="themes" element={guard('/themes', <MarketThemes />)} />
         <Route path="status" element={guard('/status', <MarketStatus />)} />
         <Route path="verify" element={guard('/verify', <MarketVerify />)} />
