@@ -13,6 +13,7 @@ from typing import Callable
 from sqlalchemy import func, select
 
 from apps.collector import ecos, fred
+from apps.collector.kofia import client as kofia
 from apps.collector.market_indices import index_specs
 from apps.collector.tasks.canslim import q_cumulative_setting
 from shared import pipeline_record
@@ -37,6 +38,11 @@ ECOS_LABELS = {"ECOS:USDKRW": "원/달러", "ECOS:BASE_RATE": "기준금리", "E
 IPO_STALE_DAYS = 3
 IPO_AHEAD_DAYS = 60
 LATE = "최신 거래일보다 늦어요"
+KOFIA_STALE_DAYS = 10  # 익영업일 반영 + 연휴
+KOFIA_LABELS = {"KOFIA:CREDIT_TOTAL": "신용융자 전체", "KOFIA:CREDIT_KOSPI": "신용융자 코스피",
+                "KOFIA:CREDIT_KOSDAQ": "신용융자 코스닥", "KOFIA:DEPOSIT": "투자자예탁금",
+                "KOFIA:UNSETTLED": "위탁매매 미수금"}
+CREDIT_MAX_LAG = 3  # 신용잔고는 결제일 기준이라 매매일이 2거래일 늦은 게 정상 — 3거래일까지 허용
 
 
 # ---------------------------------------------------------------- 저장소 접근(테스트에서 바꿔 끼운다)
@@ -218,6 +224,36 @@ def _ecos_macro(today: date) -> dict:
     return out
 
 
+def _credit(ref: date | None) -> dict:
+    label = "종목별 신용잔고(KIS)"
+    rows = _query(f"SELECT date, uniqExact(ticker) FROM {DB}.stock_credit_daily "
+                  f"WHERE date = (SELECT max(date) FROM {DB}.stock_credit_daily) GROUP BY date")
+    d = _day(rows[0][0]) if rows else None
+    if d is None:
+        return _item("credit", label, unit="종목", status="empty", note="데이터가 없어요")
+    lag = 0
+    if ref is not None and d < ref:
+        lag_rows = _query(f"SELECT uniqExact(date) FROM {DB}.daily_prices WHERE date > %(d)s AND date <= %(ref)s",
+                          {"d": d, "ref": ref})
+        lag = int(lag_rows[0][0]) if lag_rows else 0
+    late = lag > CREDIT_MAX_LAG
+    note = (f"기준 매매일 — 일봉보다 {lag}거래일 늦어요"
+            + (f"({CREDIT_MAX_LAG}거래일 초과)" if late else "(결제일 기준이라 2거래일 늦는 게 정상)"))
+    return _item("credit", label, d, int(rows[0][1]), "종목", "stale" if late else "ok", note)
+
+
+def _kofia(today: date) -> dict:
+    label = "시장 신용·예탁금(금투협)"
+    specs = [(sid, KOFIA_LABELS[sid], KOFIA_STALE_DAYS) for sid in kofia.series_ids()]
+    if kofia.api_key() is None:
+        return _item("kofia_funds", label, None, len(specs), "시리즈", "off",
+                     "DATA_GO_KR_API_KEY 가 없어 수집하지 않아요")
+    out = _series_item("kofia_funds", label, today, specs)
+    if out["status"] == "stale":
+        out["note"] += f"({KOFIA_STALE_DAYS}일 기준)"
+    return out
+
+
 def _ipo(today: date) -> dict:
     last, upcoming = _ipo_stats(today)
     d = _day(last)
@@ -249,10 +285,11 @@ def _settings() -> dict:
     try:
         q = q_cumulative_setting()
         return {"fred_key": fred.api_key() is not None, "ecos_key": ecos.api_key() is not None,
+                "data_go_kr_key": kofia.api_key() is not None,
                 "q_cumulative": "unset" if q is None else ("true" if q else "false")}
     except Exception as exc:  # noqa: BLE001
         log.warning("설정 상태 조회 실패: %s", exc)
-        return {"fred_key": False, "ecos_key": False, "q_cumulative": "unset"}
+        return {"fred_key": False, "ecos_key": False, "data_go_kr_key": False, "q_cumulative": "unset"}
 
 
 def _pipeline() -> dict | None:
@@ -283,9 +320,11 @@ def build_status() -> dict:
         _safe("indices_kr", "국내 지수", lambda: _indices("KR", ref)),
         _safe("indices_us", "미국 지수·환율·대표 종목", lambda: _indices("US", ref)),
         _safe("investor", "투자자 순매수", lambda: _latest("investor_daily", "investor", "투자자 순매수", ref)),
+        _safe("credit", "종목별 신용잔고(KIS)", lambda: _credit(ref)),
         _safe("fundamentals", "재무(분기·연간)", lambda: _fundamentals(today)),
         _safe("macro", "FRED 거시 지표", lambda: _macro(today)),
         _safe("macro_kr", "국내 경제지표·원달러(ECOS)", lambda: _ecos_macro(today)),
+        _safe("kofia_funds", "시장 신용·예탁금(금투협)", lambda: _kofia(today)),
         _safe("ipo", "공모주 일정", lambda: _ipo(today)),
         _safe("canslim", "CANSLIM", lambda: _latest("canslim_daily", "canslim", "CANSLIM", ref)),
         _safe("market_groups", "시장 그룹(테마·업종)", lambda: _market_groups(ref)),
