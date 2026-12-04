@@ -1,6 +1,6 @@
 """급등락·테마 분석 관리자 REST — 관리자 웹 '급등락·테마 분석'(/market/daily-surge) 화면이 쓴다.
 
-권한: 조회·메모·뉴스 = SCREENER_VIEW, 재집계 = DATA_PIPELINE.
+권한: 조회·메모·뉴스·원인 키워드 수정 = SCREENER_VIEW, 재집계 = DATA_PIPELINE.
 설계: docs/superpowers/specs/2026-11-26-daily-surge-theme-analyzer-design.md 4·5절
 """
 from __future__ import annotations
@@ -63,6 +63,37 @@ class NoteIn(BaseModel):
         return self
 
 
+KEYWORD_MAX = 5
+KEYWORD_MAX_LEN = 20
+
+
+class KeywordOverrideIn(BaseModel):
+    date: Date
+    ticker: str = Field(min_length=1, max_length=20)
+    keywords: list[str] = Field(default_factory=list, max_length=KEYWORD_MAX)
+    summary: str | None = Field(None, max_length=300)
+    us_linked: bool = False
+
+    @field_validator("keywords")
+    @classmethod
+    def _clean_keywords(cls, v: list[str]) -> list[str]:
+        out: list[str] = []
+        for raw in v:
+            k = raw.strip().lstrip("#").strip()
+            if not k:
+                continue
+            if len(k) > KEYWORD_MAX_LEN:
+                raise ValueError(f"키워드는 {KEYWORD_MAX_LEN}자 이하여야 합니다.")
+            if k.lower() not in {x.lower() for x in out}:
+                out.append(k)
+        return out
+
+    @field_validator("summary")
+    @classmethod
+    def _strip_summary(cls, v: str | None) -> str | None:
+        return (v or "").strip() or None
+
+
 @router.get("/dates")
 async def list_dates(limit: int = Query(60, ge=1, le=250), _a: User = Depends(_view),
                      db: AsyncSession = Depends(get_db)):
@@ -74,9 +105,10 @@ async def list_stocks(date: Date, mode: Mode = "surge", band: Band = "all",
                       market: Literal["ALL", "KOSPI", "KOSDAQ"] = "ALL", dart_only: bool = False,
                       sort: Sort | None = None, order: Literal["asc", "desc"] | None = None,
                       page: int = Query(1, ge=1), page_size: int = Query(30, ge=5, le=100),
+                      keyword: str | None = Query(None, max_length=40),
                       _a: User = Depends(_view), db: AsyncSession = Depends(get_db)):
     return await svc.list_stocks(db, date, mode=mode, band=band, market=market, dart_only=dart_only,
-                                 sort=sort, order=order, page=page, page_size=page_size)
+                                 sort=sort, order=order, page=page, page_size=page_size, keyword=keyword)
 
 
 @router.get("/groups")
@@ -107,6 +139,22 @@ async def put_note(body: NoteIn, admin: User = Depends(_view), db: AsyncSession 
 async def delete_note(date: Date, scope: Literal["theme", "stock"], target: str = Query(min_length=1, max_length=20),
                       _a: User = Depends(_view), db: AsyncSession = Depends(get_db)):
     await svc.delete_note(db, date, scope, target)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.put("/keywords")
+async def put_keywords(body: KeywordOverrideIn, admin: User = Depends(_view), db: AsyncSession = Depends(get_db)):
+    out = await svc.put_keywords(db, body.date, body.ticker, body.keywords, body.summary, body.us_linked,
+                                 getattr(admin, "id", None))
+    if out is None:
+        raise _404()
+    return out
+
+
+@router.delete("/keywords", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_keywords(date: Date, ticker: str = Query(min_length=1, max_length=20), _a: User = Depends(_view),
+                          db: AsyncSession = Depends(get_db)):
+    await svc.delete_keywords(db, date, ticker)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
