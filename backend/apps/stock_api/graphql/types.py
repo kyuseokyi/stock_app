@@ -182,6 +182,8 @@ class ScreenerFilterInput:
     # 5·20 이격도(%) — 기본 변환(spread520Min)이 읽기 어려워 이름을 정해 둔다
     spread_5_20_min: float | None = strawberry.field(default=None, name="ma5Ma20SpreadMin")
     spread_5_20_max: float | None = strawberry.field(default=None, name="ma5Ma20SpreadMax")
+    credit_rate_min: float | None = None  # 신용잔고 비율 최소(%, KIS — 2거래일 늦은 값)
+    credit_rate_max: float | None = None  # 신용잔고 비율 최대(%)
 
 
 @strawberry.type

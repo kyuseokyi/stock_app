@@ -41,7 +41,9 @@ def test_ensure_table_adds_flow_columns_to_existing_table():
     assert [a.split("IF NOT EXISTS ")[1] for a in alters] == ["frgn_buy_days Nullable(Int16)",
                                                               "orgn_buy_days Nullable(Int16)",
                                                               "pension_buy_days Nullable(Int16)",
-                                                              "lending_chg5 Nullable(Float64)"]
+                                                              "lending_chg5 Nullable(Float64)",
+                                                              "credit_rate Nullable(Float64)",
+                                                              "credit_chg5 Nullable(Float64)"]
     assert all(".screener_daily ADD COLUMN IF NOT EXISTS" in a for a in alters)
 
 
@@ -63,7 +65,7 @@ def test_load_pension_flows_quantity_final_and_ticker_filter():
     assert "investor_detail_daily FINAL" in sql and params["tickers"] == ("AAA", "BBB")
     assert params["d"] == D2 and params["since"] == D2 - timedelta(days=90)
     assert cs.load_pension_flows(D2, client=_FakeCH(), tickers=[]) == {}
-    assert cs.ROW_COLUMNS[-2:] == ["pension_buy_days", "lending_chg5"]  # 새 컬럼은 맨 끝(기존 컬럼 순서 보존)
+    assert cs.ROW_COLUMNS[-4:] == ["pension_buy_days", "lending_chg5", "credit_rate", "credit_chg5"]  # 새 컬럼은 맨 끝
 
 
 def test_load_lending_balances_final_and_ticker_filter():
@@ -155,3 +157,19 @@ def test_load_fundamentals_non_december_settlement():
                    ("BBB", "202509", 7.0, 120.0, 3.0, 9.0, 9.0, 60.0)]])
     out = cs.load_fundamentals(ch)["BBB"]
     assert (out["yymm"], out["eps"], out["roe"], out["bps"], out["debt_ratio"]) == ("202503", 12.0, 6.0, 120.0, 60.0)
+
+
+def test_load_credit_final_and_missing_table():
+    ch = _FakeCH([[("AAA", D1, 1000, 0.5, D2), ("AAA", D2, 800, 0.4, D2)]])
+    out = cs.load_credit(D2, days=90, client=ch, tickers=["AAA"])
+    assert out == {"AAA": {D1: (1000, 0.5, D2), D2: (800, 0.4, D2)}}
+    sql, params = ch.queries[0]
+    assert "SELECT ticker, date, loan_bal_qty, loan_bal_rate, settle_date FROM" in sql and "stock_credit_daily FINAL" in sql
+    assert params["tickers"] == ("AAA",) and params["since"] == D2 - timedelta(days=90)
+    assert cs.load_credit(D2, client=_FakeCH(), tickers=[]) == {}
+
+    class Missing(_FakeCH):
+        def query(self, sql, parameters=None):
+            raise RuntimeError("Code: 60. Unknown table stock.stock_credit_daily (UNKNOWN_TABLE)")
+
+    assert cs.load_credit(D2, client=Missing()) == {}

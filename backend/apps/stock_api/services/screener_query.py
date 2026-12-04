@@ -29,6 +29,8 @@ DEFAULT_BB_SIGMA = 2.0
 FOREIGN_BUY_DAYS = 5         # 외국인 연속 순매수 프리셋 기준(거래일)
 PENSION_BUY_DAYS = 10        # 연기금 연속 순매수(수량) 프리셋 기준(거래일)
 LENDING_DROP_PCT = -20       # 대차잔고 5거래일 증감률(%) 급감 프리셋 기준(키움 ka20068 — 상용에서만 데이터)
+CREDIT_HIGH_RATE = 5.0      # 신용잔고 비율(%) 과열 프리셋 기준(KIS FHPST04760000, 결제일 기준이라 2거래일 늦은 값)
+CREDIT_DROP_PCT = -15.0     # 신용잔고 5거래일 증감률(%) 급감 프리셋 기준(매물 소화·청산)
 
 # 5일선 > 20일선(소수 둘째 자리 반올림 비교 — indicators.ma_order_code 와 같은 방식)
 _MA5_GT_MA20 = "ma5 IS NOT NULL AND ma20 IS NOT NULL AND round(ma5, 2) > round(ma20, 2)"
@@ -46,6 +48,8 @@ PRESETS = {
     "double_buy_new_high": "is_new_high = 1 AND frgn_buy_days >= 1 AND orgn_buy_days >= 1",
     "pension_buy_10d": f"pension_buy_days >= {PENSION_BUY_DAYS}",
     "lending_drop": f"lending_chg5 <= {LENDING_DROP_PCT}",
+    "credit_high": f"credit_rate >= {CREDIT_HIGH_RATE}",
+    "credit_drop": f"credit_chg5 <= {CREDIT_DROP_PCT}",
 }
 SORTS = {
     "value": "value DESC, ticker",
@@ -74,10 +78,11 @@ _RANGES = (
     ("pbr_min", "pbr", ">=", 1, False), ("pbr_max", "pbr", "<=", 1, False),
     ("debt_ratio_max", "debt_ratio", "<=", 1, False),
     ("sales_growth_min", "sales_growth", ">=", 1, True),
+    ("credit_rate_min", "credit_rate", ">=", 1, False), ("credit_rate_max", "credit_rate", "<=", 1, False),
 )
 _PAIRS = (("price_min", "price_max"), ("mcap_min", "mcap_max"), ("rsi_min", "rsi_max"), ("per_min", "per_max"),
           ("pbr_min", "pbr_max"), ("value_min", "value_max"), ("volume_min", "volume_max"), ("chg_min", "chg_max"),
-          ("spread_5_20_min", "spread_5_20_max"))
+          ("spread_5_20_min", "spread_5_20_max"), ("credit_rate_min", "credit_rate_max"))
 _MA_ORDERS = {"PERFECT": 1, "REVERSE": -1}  # ma_order 컬럼 값(바인딩)
 # 5·20 정배열 모드 — 서버 상수 조건(화이트리스트). PERFECT·REVERSE 는 위 _MA_ORDERS 그대로
 _MA_ORDER_SQL = {

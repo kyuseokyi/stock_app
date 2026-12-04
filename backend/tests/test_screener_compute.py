@@ -146,3 +146,41 @@ def test_lending_chg_pct_short_history():
     assert ind.lending_chg_pct(d, {5: 10, 1: 20}) is None  # 5거래일 전 봉이 없음
     assert ind.lending_chg_pct([], {}) is None
     assert ind.lending_chg_pct([1, 2, 3, 4, 5, 6], {1: 20, 6: 10}) == pytest.approx(-50.0)
+
+
+def test_stock_row_credit_rate_and_chg5_with_settlement_lag():
+    bars = _bars(12)
+    dates = [b[0] for b in bars]
+    last = dates[-1]
+    row = lambda credit: compute.stock_row(last, "AAA", "KOSPI", "", bars, None, None,  # noqa: E731
+                                           {"frgn": {}, "orgn": {}, "credit": credit})
+    # 결제일 기준이라 2거래일 늦은 행이 최신 — 그 행 기준으로 비율·5거래일 증감
+    r = row({dates[-8]: (1000, 0.4, dates[-6]), dates[-3]: (850, 0.35, last)})
+    assert r["credit_rate"] == pytest.approx(0.35) and r["credit_chg5"] == pytest.approx(-15.0)
+    r = row({dates[-9]: (1000, 0.4, dates[-7]), dates[-4]: (1200, 0.5, dates[-2])})   # 3거래일 지연까지 허용
+    assert r["credit_rate"] == pytest.approx(0.5) and r["credit_chg5"] == pytest.approx(20.0)
+    r = row({dates[-10]: (1000, 0.4, dates[-8]), dates[-5]: (1200, 0.5, dates[-3])})  # 4거래일 지연은 버림
+    assert r["credit_rate"] is None and r["credit_chg5"] is None
+    assert row({})["credit_rate"] is None and row({})["credit_chg5"] is None
+    assert row({dates[-3]: (850, 0.35, last)})["credit_chg5"] is None        # 5거래일 전 행 없음
+    assert compute.stock_row(last, "AAA", "KOSPI", "", bars, None, None)["credit_rate"] is None
+
+
+def test_stock_row_credit_ignores_rows_settled_after_as_of():
+    """백필: 과거 기준일에는 결제일이 그 뒤인 행(그날 20:30 엔 없던 행)을 쓰지 않는다 — 미래 참조 방지."""
+    bars = _bars(12)
+    dates = [b[0] for b in bars]
+    as_of = dates[-3]
+    later = dates[-1]
+    credit = {dates[-8]: (1000, 0.4, dates[-6]), dates[-5]: (900, 0.38, as_of),
+              dates[-3]: (500, 0.2, later)}  # 매매일 = as_of 지만 결제일이 나중 → 안 보여야 함
+    r = compute.stock_row(as_of, "AAA", "KOSPI", "", bars[:-2], None, None,
+                          {"frgn": {}, "orgn": {}, "credit": credit})
+    assert r["credit_rate"] == pytest.approx(0.38)
+
+
+def test_latest_within():
+    from apps.collector.screener import indicators as ind
+    assert ind.latest_within([1, 2, 3, 4], {2: "b"}, 2) == "b"
+    assert ind.latest_within([1, 2, 3, 4], {1: "a"}, 2) is None
+    assert ind.latest_within([], {1: "a"}, 3) is None
