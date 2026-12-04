@@ -1,4 +1,4 @@
-"""시장 데이터 수집 Celery 태스크 — 지수·투자자별 순매수·대차잔고(키움)·테마 스냅숏(키움)·재무비율·공모주 일정·FRED 거시 지표.
+"""시장 데이터 수집 Celery 태스크 — 지수·투자자별 순매수·대차잔고(키움)·신용잔고(KIS)·테마 스냅숏(키움)·재무비율·공모주 일정·FRED 거시 지표.
 
 일봉(20:30) 뒤 국내 지수·투자자 수집은 daily_market_pipeline 이 같은 작업 안에서 차례로 돌린다
 (KIS 초당 상한을 두 작업이 동시에 나눠 쓰지 않게, 앞 단계 예외와 무관하게 다음 단계 진행).
@@ -12,6 +12,7 @@ from datetime import date, datetime, time as dtime, timedelta, timezone
 
 import requests
 
+from apps.collector import credit as kis_credit
 from apps.collector import ecos
 from apps.collector import fred
 from apps.collector import investor_detail as idt
@@ -21,6 +22,7 @@ from apps.collector import market_parsers as mp
 from apps.collector.celery_app import celery_app
 from apps.collector.kis.client import KRX_MARKET_CODE, KISClient
 from apps.collector.kis.master import MasterStock
+from apps.collector.kofia import client as kofia
 from apps.collector.kiwoom import lending as kiwoom_lending
 from apps.collector.kiwoom import themes as kiwoom_themes
 from apps.collector.market_indices import collect_indices, index_specs
@@ -60,6 +62,9 @@ DETAIL_TIME_LIMIT_MSG = "KIS 세부 수급은 15:40 이후에만 조회돼요 �
 LENDING_DAILY_DAYS = 5
 LENDING_BACKFILL_DAYS = 60
 LENDING_NOT_CONFIGURED = "키움 키 없음"
+# 신용잔고(KIS FHPST04760000) — 매일 1회 호출(30행)로 겹쳐 받아 늦게 올라온 날도 채운다. 수동 백필 60거래일(2~3쪽).
+CREDIT_DAILY_DAYS = 30
+CREDIT_BACKFILL_DAYS = 60
 
 
 def _kis_client():
@@ -241,6 +246,36 @@ def collect_lending_daily(days: int | None = None, end: str | None = None, limit
 def backfill_lending(days: int = LENDING_BACKFILL_DAYS, end: str | None = None, limit: int | None = None) -> dict:
     """수동 백필 — 최근 days 거래일(기본 60). 다시 돌려도 멱등(FINAL 기준 날짜당 1행). 키움 키 없으면 skipped."""
     return collect_lending_daily(days=days, end=end, limit=limit)
+
+
+# ---------------------------------------------------------------- 신용잔고(KIS FHPST04760000)
+def _credit_one(ticker: str, client, end: date, days: int) -> int:
+    return chm.upsert_credit_daily(ticker, kis_credit.fetch_credit(client, ticker, end, days))
+
+
+@celery_app.task(name="collector.collect_credit_daily")
+def collect_credit_daily(end: str | None = None, limit: int | None = None, rate_per_sec: float | None = None,
+                         workers: int | None = None, days: int | None = None) -> dict:
+    """분석 대상 종목(보통주 — investor 단계와 같은 대상)의 신용잔고 일별추이 → stock_credit_daily.
+
+    end: 결제일 기준일(기본 오늘 KST) — 최신 행은 매매일로 2거래일 늦다. days 기본 CREDIT_DAILY_DAYS(1쪽).
+    공유 RateLimiter·실패 격리·2차 재시도는 _run_universe.
+    """
+    if (skip := readonly_skip("collector.collect_credit_daily")) is not None:
+        return skip
+    chm.ensure_market_tables()
+    n_days = max(1, int(days if days is not None else CREDIT_DAILY_DAYS))
+    d_end = idt.to_date(end, trading_day.now_kst().date())
+    out = _run_universe(lambda t, c: _credit_one(t, c, d_end, n_days), limit, None, rate_per_sec, workers,
+                        tickers=_analysis_tickers())
+    return {**out, "days": n_days, "end": d_end.isoformat()} if isinstance(out, dict) else out
+
+
+@celery_app.task(name="collector.backfill_credit")
+def backfill_credit(days: int = CREDIT_BACKFILL_DAYS, end: str | None = None, limit: int | None = None,
+                    rate_per_sec: float | None = None, workers: int | None = None) -> dict:
+    """수동 백필 — 최근 days 거래일(기본 60, 결제일 기준 쪽 넘김). 끝나면 backfill_screener 로 credit_chg5 를 채운다."""
+    return collect_credit_daily(end=end, limit=limit, rate_per_sec=rate_per_sec, workers=workers, days=days)
 
 
 # ---------------------------------------------------------------- 테마(키움 ka90001·ka90002)
@@ -426,6 +461,55 @@ def collect_ecos_macro(today: date | None = None) -> dict:
     return {"ok": ok, "failed": failed, "inserted": inserted}
 
 
+# ---------------------------------------------------------------- 금투협(공공데이터포털) 시장 신용융자·예탁금
+KOFIA_BACKFILL_DAYS = 730  # 첫 수집 약 2년(차트 2년 칩)
+KOFIA_OVERLAP_DAYS = 30
+
+
+@celery_app.task(name="collector.collect_kofia_market_funds")
+def collect_kofia_market_funds(today: date | None = None) -> dict:
+    """신용융자(전체·코스피·코스닥)·투자자예탁금·위탁매매 미수금 → macro_series(KOFIA:*, 억원).
+
+    쓰기 위치·prod_readonly 건너뛰기는 collect_ecos_macro 와 같다. 오퍼레이션 하나 실패가 다른 쪽을 막지 않는다.
+    한 오퍼레이션의 시리즈 중 하나라도 비어 있으면 730일, 아니면 가장 늦은 최신일 − 30일부터 겹쳐 받는다.
+    """
+    key = kofia.api_key()
+    if key is None:
+        log.info("DATA_GO_KR_API_KEY 없음 — 금투협 시장 자금 수집 건너뜀")
+        return {"skipped": "DATA_GO_KR_API_KEY 없음"}
+    if market_data_readonly() and not local_client_configured():
+        return readonly_skip("collector.collect_kofia_market_funds")
+    today = today or date.today()
+    ch = {"client": get_local_client()} if local_client_configured() else {}
+    ok, failed, inserted = [], [], 0
+    try:
+        chm.ensure_market_tables(**ch)
+    except Exception as e:  # noqa: BLE001
+        log.warning("금투협 수집 실패(테이블): %s", type(e).__name__)
+        return {"ok": [], "failed": [{"operation": "*", "error": type(e).__name__}], "inserted": 0}
+    client = kofia.KofiaClient(key)
+    try:
+        for op in kofia.OPERATIONS:
+            try:
+                latests = [chm.latest_macro_date(sid, **ch) for _, sid in kofia.series_for(op)]
+                start = (today - timedelta(days=KOFIA_BACKFILL_DAYS) if any(d is None for d in latests)
+                         else min(latests) - timedelta(days=KOFIA_OVERLAP_DAYS))
+                obs = kofia.to_observations(op, client.items(op, start, today + timedelta(days=1)))
+                for sid, rows in obs.items():
+                    inserted += chm.upsert_macro(sid, rows, **ch)
+                ok.append(op)
+            except kofia.KofiaError as e:
+                log.warning("금투협 수집 실패 %s: %s", op, e)
+                failed.append({"operation": op, "error": str(e)})
+            except Exception as e:  # noqa: BLE001 — CH 오류 등. 원문에 키가 섞일 수 있어 종류만 남긴다
+                log.warning("금투협 수집 실패 %s: %s", op, type(e).__name__)
+                failed.append({"operation": op, "error": type(e).__name__})
+    finally:
+        client.close()
+    log.info("금투협 수집: ok=%d failed=%d inserted=%d", len(ok), len(failed), inserted)
+    return {"ok": ok, "failed": failed, "inserted": inserted}
+
+
 # ---------------------------------------------------------------- 일일 파이프라인
 def _daily_ohlcv() -> dict:
     return collect_all_daily()
@@ -433,7 +517,7 @@ def _daily_ohlcv() -> dict:
 
 @celery_app.task(name="collector.daily_market_pipeline")
 def daily_market_pipeline() -> dict:
-    """20:30 — 전종목 일봉 → 국내 지수 → 투자자별 순매수 → 세부 투자자(연기금 등) → 대차잔고(키움, 키 없으면 skipped) → CANSLIM → 테마(키움, 키 없으면 skipped) → 시장 그룹 → 스크리너 → 차트 패턴 → 신고저가(오늘 특징주)(차례로, 앞 단계 예외와 무관하게 진행).
+    """20:30 — 전종목 일봉 → 국내 지수 → 투자자별 순매수 → 세부 투자자(연기금 등) → 대차잔고(키움, 키 없으면 skipped) → 신용잔고(KIS) → CANSLIM → 테마(키움, 키 없으면 skipped) → 시장 그룹 → 스크리너 → 차트 패턴 → 신고저가(오늘 특징주)(차례로, 앞 단계 예외와 무관하게 진행).
 
     끝나면 단계별 성공·걸린 시간·요약을 Redis 에 남긴다(관리자 데이터 현황). 기록 실패는 결과에 영향 없음.
     """
@@ -445,7 +529,8 @@ def daily_market_pipeline() -> dict:
     steps = (("daily", _daily_ohlcv), ("indices_kr", lambda: collect_market_indices("KR")),
              ("investor", lambda: collect_investor_daily()),
              ("investor_detail", lambda: collect_investor_detail_daily()),
-             ("lending", lambda: collect_lending_daily()), ("canslim", lambda: compute_canslim()),
+             ("lending", lambda: collect_lending_daily()), ("credit", lambda: collect_credit_daily()),
+             ("canslim", lambda: compute_canslim()),
              ("themes_kiwoom", lambda: collect_themes_kiwoom()),
              ("market_groups", lambda: compute_market_groups()), ("screener", lambda: compute_screener()),
              ("patterns", lambda: compute_patterns()), ("featured_highs", lambda: compute_featured_highs()))

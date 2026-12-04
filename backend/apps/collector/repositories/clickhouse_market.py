@@ -1,4 +1,4 @@
-"""ClickHouse 시장 테이블 — 지수·투자자별 순매수(3분류·세부 분류)·재무비율·거시 지표·종목별 대차잔고.
+"""ClickHouse 시장 테이블 — 지수·투자자별 순매수(3분류·세부 분류)·재무비율·거시 지표·종목별 대차잔고·종목별 신용잔고.
 
 모두 ReplacingMergeTree(ingested_at): 같은 키를 다시 넣으면 최신 행이 남는다(겹침 재수집 멱등). 조회는 FINAL.
 """
@@ -116,7 +116,32 @@ PARTITION BY toYYYYMM(date)
 ORDER BY (ticker, date)
 """
 
-ALL_DDL = (INDEX_DDL, INVESTOR_DDL, FUNDAMENTALS_PERIODIC_DDL, MACRO_DDL, INVESTOR_DETAIL_DDL, LENDING_DDL)
+# 종목별 신용잔고 일별추이(KIS FHPST04760000) — date=매매일, settle_date=결제일(+2영업일, 최신 행은 2거래일 늦다).
+# 금액=원(KIS 만원 × 1e4), 비율·공여율=%. 설계 docs/superpowers/specs/2026-12-04-credit-balance-design.md
+CREDIT_COLUMNS = ("settle_date", "loan_new_qty", "loan_repay_qty", "loan_bal_qty", "loan_bal_amt", "loan_bal_rate",
+                  "loan_supply_rate", "short_bal_qty", "short_bal_amt")
+CREDIT_DDL = f"""
+CREATE TABLE IF NOT EXISTS {CLICKHOUSE_DB}.stock_credit_daily
+(
+    ticker            String,
+    date              Date,
+    settle_date       Date,
+    loan_new_qty      Int64,
+    loan_repay_qty    Int64,
+    loan_bal_qty      Int64,
+    loan_bal_amt      Int64,
+    loan_bal_rate     Float64,
+    loan_supply_rate  Nullable(Float64),
+    short_bal_qty     Int64,
+    short_bal_amt     Int64,
+    ingested_at       DateTime64(3) DEFAULT now64(3)
+)
+ENGINE = ReplacingMergeTree(ingested_at)
+PARTITION BY toYYYYMM(date)
+ORDER BY (ticker, date)
+"""
+
+ALL_DDL = (INDEX_DDL, INVESTOR_DDL, FUNDAMENTALS_PERIODIC_DDL, MACRO_DDL, INVESTOR_DETAIL_DDL, LENDING_DDL, CREDIT_DDL)
 
 
 def ensure_market_tables(client=None) -> None:
@@ -155,6 +180,12 @@ def upsert_lending_daily(ticker: str, records: list[dict], client=None) -> int:
     cols = ["ticker", "date", *LENDING_COLUMNS]
     rows = [[ticker, r["date"], *(r[c] for c in LENDING_COLUMNS)] for r in records]
     return _insert("stock_lending_daily", rows, cols, client)
+
+
+def upsert_credit_daily(ticker: str, records: list[dict], client=None) -> int:
+    cols = ["ticker", "date", *CREDIT_COLUMNS]
+    rows = [[ticker, r["date"], *(r[c] for c in CREDIT_COLUMNS)] for r in records]
+    return _insert("stock_credit_daily", rows, cols, client)
 
 
 def upsert_fundamentals(ticker: str, period: str, records: list[dict], client=None) -> int:

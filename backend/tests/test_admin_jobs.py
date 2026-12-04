@@ -42,7 +42,8 @@ def test_run_sends_whitelisted_task_and_records(env):
     assert 0 < env.redis.ttl("admin:job:backfill_market_groups") <= 3600
     ov = aj.overview()
     assert [j["key"] for j in ov["jobs"]] == ["canslim", "market_groups", "backfill_canslim", "backfill_market_groups",
-                                         "screener", "backfill_screener", "patterns", "daily_surge", "bootstrap"]
+                                         "screener", "backfill_screener", "patterns", "daily_surge", "kofia_funds",
+                                         "credit", "backfill_credit", "bootstrap"]
     job = _job(ov, "backfill_market_groups")
     assert job["status"] == "queued" and job["task_id"] == out["task_id"]
     assert _job(ov, "canslim")["status"] == "idle"
@@ -177,12 +178,25 @@ def test_bootstrap_window_block(env, monkeypatch, h, m, blocked):
         assert 3600 < env.redis.ttl("admin:job:bootstrap") <= 4 * 3600
 
 
+BLOCKED = {"bootstrap", "credit", "backfill_credit"}  # 정기 수집 시간과 KIS 초당 상한을 나눠 쓰지 않게 막는 작업
+
+
 def test_window_block_does_not_affect_other_jobs(env, monkeypatch):
     _at(monkeypatch, 20, 30)
-    for key in [k for k in aj.JOBS if k != "bootstrap"]:
+    for key in [k for k in aj.JOBS if k not in BLOCKED]:
         aj.run(key, "관리자")
-    assert len(env.sent) == len(aj.JOBS) - 1
-    assert all(aj.JOBS[k].window_block is None and aj.JOBS[k].confirm is None for k in aj.JOBS if k != "bootstrap")
+    assert len(env.sent) == len(aj.JOBS) - len(BLOCKED)
+    assert all(aj.JOBS[k].window_block is None and aj.JOBS[k].confirm is None for k in aj.JOBS if k not in BLOCKED)
+
+
+def test_credit_and_kofia_jobs_registered():
+    k = aj.JOBS["kofia_funds"]
+    assert k.task == "collector.collect_kofia_market_funds" and k.writes_market_data is False and not k.uses_kis
+    c = aj.JOBS["credit"]
+    assert c.task == "collector.collect_credit_daily" and c.uses_kis and c.window_block == ("20:20", "21:30")
+    b = aj.JOBS["backfill_credit"]
+    assert b.task == "collector.backfill_credit" and b.kwargs == {"days": 60} and b.uses_kis
+    assert b.window_block == ("20:20", "21:30") and "조건검색 60일 백필" in b.description
 
 
 def test_window_block_uses_kst_from_aware_utc(env, monkeypatch):

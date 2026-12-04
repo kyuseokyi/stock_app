@@ -9,6 +9,7 @@ const STEP_LABEL: Record<string, string> = {
   investor: '투자자 순매수',
   investor_detail: '연기금 등 세부 수급',
   lending: '대차잔고(키움)',
+  credit: '신용잔고(KIS)',
   canslim: 'CANSLIM',
   themes_kiwoom: '테마(키움)',
   market_groups: '시장 그룹',

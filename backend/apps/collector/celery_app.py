@@ -127,6 +127,17 @@ celery_app.conf.beat_schedule = {
         "task": "collector.collect_ecos_macro",
         "schedule": crontab(hour=18, minute=10, day_of_week="mon-fri"),
     },
+    # 시장 신용융자·투자자예탁금(금투협, 공공데이터포털) — DATA_GO_KR_API_KEY 없으면 건너뜀.
+    # 기준일 다음 영업일 13시 이후 반영 → 14:00 수집, 늦게 오르는 날은 18:30 안전망. 30일 겹쳐 받아 멱등.
+    # READONLY_DISABLED_BEATS 에 넣지 않는다(ECOS 와 같이 개발 서버도 로컬 CH 에 수집).
+    "collect-kofia-market-funds": {
+        "task": "collector.collect_kofia_market_funds",
+        "schedule": crontab(hour=14, minute=0, day_of_week="mon-fri"),
+    },
+    "collect-kofia-market-funds-retry": {
+        "task": "collector.collect_kofia_market_funds",
+        "schedule": crontab(hour=18, minute=30, day_of_week="mon-fri"),
+    },
     "collect-ipo-events": {
         "task": "collector.collect_ipo_events",
         "schedule": crontab(hour=21, minute=30),

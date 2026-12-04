@@ -20,15 +20,29 @@ class _FakeCH:
         return type("R", (), {"result_rows": self._rows})()
 
 
-def test_ensure_creates_six_replacing_tables():
+def test_ensure_creates_seven_replacing_tables():
     ch = _FakeCH()
     chm.ensure_market_tables(ch)
     joined = "\n".join(ch.commands)
     for t in ("market_index_daily", "investor_daily", "fundamentals_periodic", "macro_series", "investor_detail_daily",
-              "stock_lending_daily"):
+              "stock_lending_daily", "stock_credit_daily"):
         assert f".{t}" in joined
-    assert joined.count("ReplacingMergeTree(ingested_at)") == 6
-    assert joined.count("CREATE TABLE IF NOT EXISTS") == 6
+    assert joined.count("ReplacingMergeTree(ingested_at)") == 7
+    assert joined.count("CREATE TABLE IF NOT EXISTS") == 7
+    assert "settle_date       Date" in joined and "loan_supply_rate  Nullable(Float64)" in joined
+
+
+def test_upsert_credit_rows():
+    ch = _FakeCH()
+    rec = {"date": date(2026, 12, 1), "settle_date": date(2026, 12, 3), "loan_new_qty": 1, "loan_repay_qty": 2,
+           "loan_bal_qty": 3, "loan_bal_amt": 40000, "loan_bal_rate": 0.27, "loan_supply_rate": None,
+           "short_bal_qty": 5, "short_bal_amt": 60000}
+    assert chm.upsert_credit_daily("005930", [rec], client=ch) == 1
+    table, rows, cols = ch.inserts[0]
+    assert table.endswith(".stock_credit_daily")
+    assert cols == ["ticker", "date", "settle_date", "loan_new_qty", "loan_repay_qty", "loan_bal_qty", "loan_bal_amt",
+                    "loan_bal_rate", "loan_supply_rate", "short_bal_qty", "short_bal_amt"]
+    assert rows[0] == ["005930", date(2026, 12, 1), date(2026, 12, 3), 1, 2, 3, 40000, 0.27, None, 5, 60000]
 
 
 def test_upsert_index_rows():

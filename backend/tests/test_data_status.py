@@ -15,10 +15,13 @@ from shared.clickhouse_schema import CLICKHOUSE_DB as DB
 D = date(2026, 10, 16)  # 금요일 = 기준 거래일
 SECRET = "fred-secret-value"
 ECOS_SECRET = "ecos-secret-value"
+KOFIA_SECRET = "kofia-secret-value"
 # 일별(원/달러·기준금리·국고채)은 기준일 그대로, 월별은 그달 1일 저장 + 발표 시차(경상수지는 두 달 늦게)
 ECOS_ROWS = [["ECOS:USDKRW", D], ["ECOS:BASE_RATE", D], ["ECOS:KTB3Y", D], ["ECOS:KTB10Y", D],
              ["ECOS:CPI", date(2026, 9, 1)], ["ECOS:UNEMP", date(2026, 9, 1)],
              ["ECOS:CURRENT_ACCOUNT", date(2026, 8, 1)]]
+KOFIA_ROWS = [["KOFIA:CREDIT_TOTAL", D], ["KOFIA:CREDIT_KOSPI", D], ["KOFIA:CREDIT_KOSDAQ", D],
+              ["KOFIA:DEPOSIT", D], ["KOFIA:UNSETTLED", D]]
 
 
 class _CH:
@@ -38,6 +41,8 @@ class _CH:
 
 def _routes(**over):
     base = {
+        "credit_lag": (f"uniqExact(date) FROM {DB}.daily_prices", [[2]]),
+        "credit": (f"FROM {DB}.stock_credit_daily", [[D - timedelta(days=4), 2350]]),
         "ref": (f"max(date) FROM {DB}.daily_prices", [[D]]),
         "daily": (f"uniqExact(ticker) FROM {DB}.daily_prices", [[D, 2400], [D - timedelta(days=1), 2500]]),
         "index": (f"FROM {DB}.market_index_daily", [["KR:0001", D], ["KR:1001", D], ["US:SPX", D - timedelta(days=1)]]),
@@ -45,7 +50,7 @@ def _routes(**over):
         "fund": (f"FROM {DB}.fundamentals_periodic", [[datetime(2026, 10, 10, 10, 30), 2500]]),
         # FRED·ECOS 가 같은 macro_series 에 있다 — 각 묶음은 자기 시리즈만 골라 본다
         "macro": (f"FROM {DB}.macro_series", [["CPIAUCSL", date(2026, 8, 15)], ["DGS10", D - timedelta(days=1)],
-                                               *ECOS_ROWS]),
+                                               *ECOS_ROWS, *KOFIA_ROWS]),
         "canslim": (f"FROM {DB}.canslim_daily", [[D, 2100]]),
         "groups": (f"FROM {DB}.market_group_daily", [[D, "sector", 40], [D, "theme", 150]]),
     }
@@ -67,6 +72,7 @@ def env(monkeypatch):
     monkeypatch.setattr(ds, "get_sync_redis", lambda: fake)
     monkeypatch.setenv("FRED_API_KEY", SECRET)
     monkeypatch.setenv("ECOS_API_KEY", ECOS_SECRET)
+    monkeypatch.setenv("DATA_GO_KR_API_KEY", KOFIA_SECRET)
     monkeypatch.setenv("FUNDAMENTALS_Q_CUMULATIVE", "true")
 
     def use(**over):
@@ -85,11 +91,11 @@ def test_all_ok(env):
     out = ds.build_status()
     got = _by_key(out)
     assert out["ref_date"] == "2026-10-16"
-    assert list(got) == ["daily", "indices_kr", "indices_us", "investor", "fundamentals", "macro", "macro_kr",
-                         "ipo", "canslim", "market_groups"]
+    assert list(got) == ["daily", "indices_kr", "indices_us", "investor", "credit", "fundamentals", "macro",
+                         "macro_kr", "kofia_funds", "ipo", "canslim", "market_groups"]
     assert {k: v["status"] for k, v in got.items()} == {
-        "daily": "ok", "indices_kr": "ok", "indices_us": "ok", "investor": "ok", "fundamentals": "ok",
-        "macro": "stale", "macro_kr": "ok", "ipo": "ok", "canslim": "ok",
+        "daily": "ok", "indices_kr": "ok", "indices_us": "ok", "investor": "ok", "credit": "ok", "fundamentals": "ok",
+        "macro": "stale", "macro_kr": "ok", "kofia_funds": "ok", "ipo": "ok", "canslim": "ok",
         "market_groups": "ok"}  # CPIAUCSL 45일 초과
     assert got["daily"]["count"] == 2400 and got["daily"]["unit"] == "종목"
     assert got["market_groups"]["count"] == 190 and "테마 150" in got["market_groups"]["note"]
@@ -100,10 +106,12 @@ def test_all_ok(env):
     assert [i["code"] for i in kr["items"]][:2] == ["ECOS:USDKRW", "ECOS:BASE_RATE"]
     assert kr["items"][0]["name"] == "원/달러"
     assert got["ipo"]["count"] == 4
-    assert out["settings"] == {"fred_key": True, "ecos_key": True, "q_cumulative": "true"}
+    assert got["credit"]["count"] == 2350 and "2거래일" in got["credit"]["note"]
+    assert got["kofia_funds"]["count"] == 5 and got["kofia_funds"]["items"][0]["name"] == "신용융자 전체"
+    assert out["settings"] == {"fred_key": True, "ecos_key": True, "data_go_kr_key": True, "q_cumulative": "true"}
     assert out["pipeline"]["steps"][0]["name"] == "daily"
     dumped = json.dumps(out, ensure_ascii=False)
-    assert SECRET not in dumped and ECOS_SECRET not in dumped
+    assert SECRET not in dumped and ECOS_SECRET not in dumped and KOFIA_SECRET not in dumped
 
 
 def test_stale_warn_and_off(env, monkeypatch):
@@ -114,11 +122,13 @@ def test_stale_warn_and_off(env, monkeypatch):
             fund=(f"FROM {DB}.fundamentals_periodic", [[datetime(2026, 10, 3, 10, 30), 2500]]))
     monkeypatch.delenv("FRED_API_KEY")
     monkeypatch.delenv("ECOS_API_KEY")
+    monkeypatch.delenv("DATA_GO_KR_API_KEY")
     monkeypatch.delenv("FUNDAMENTALS_Q_CUMULATIVE")
     monkeypatch.setattr(ds, "_ipo_stats", lambda today: (None, 0))
     out = ds.build_status()
     got = _by_key(out)
     assert got["macro_kr"]["status"] == "off" and "ECOS_API_KEY" in got["macro_kr"]["note"]
+    assert got["kofia_funds"]["status"] == "off" and "DATA_GO_KR_API_KEY" in got["kofia_funds"]["note"]
     assert got["daily"]["status"] == "warn" and "20%" in got["daily"]["note"]
     assert got["indices_kr"]["status"] == "stale"
     assert [i["status"] for i in got["indices_kr"]["items"]] == ["ok", "stale"]
@@ -127,7 +137,7 @@ def test_stale_warn_and_off(env, monkeypatch):
     assert got["fundamentals"]["status"] == "stale"
     assert got["macro"]["status"] == "off"
     assert got["ipo"]["status"] == "empty"
-    assert out["settings"] == {"fred_key": False, "ecos_key": False, "q_cumulative": "unset"}
+    assert out["settings"] == {"fred_key": False, "ecos_key": False, "data_go_kr_key": False, "q_cumulative": "unset"}
     assert out["pipeline"] is None
 
 
@@ -199,7 +209,7 @@ def test_pipeline_client_failure_is_ignored(env, monkeypatch):
     monkeypatch.setattr(ds, "get_sync_redis", boom)
     out = ds.build_status()
     assert out["pipeline"] is None
-    assert len(out["datasets"]) == 10
+    assert len(out["datasets"]) == 12
 
 
 def test_market_groups_latest_date_ignores_tombstones(env, monkeypatch):
@@ -214,3 +224,24 @@ def test_market_groups_latest_date_ignores_tombstones(env, monkeypatch):
     ds.build_status()
     sql = next(q for q in seen if "market_group_daily" in q)
     assert "max(date) FROM" in sql and "market_group_daily WHERE members > 0)" in sql
+
+
+def test_credit_lag_over_three_trading_days_is_stale(env):
+    env.use(credit_lag=(f"uniqExact(date) FROM {DB}.daily_prices", [[4]]))
+    cr = _by_key(ds.build_status())["credit"]
+    assert cr["status"] == "stale" and "4거래일" in cr["note"]
+
+
+def test_credit_missing_table_is_empty(env):
+    env.use(credit=(f"FROM {DB}.stock_credit_daily",
+                    RuntimeError("Code: 60. Unknown table stock.stock_credit_daily (UNKNOWN_TABLE)")))
+    assert _by_key(ds.build_status())["credit"]["status"] == "empty"
+
+
+def test_kofia_stale_after_ten_days(env):
+    env.use(macro=(f"FROM {DB}.macro_series", [*ECOS_ROWS, ["KOFIA:CREDIT_TOTAL", D - timedelta(days=11)],
+                                               ["KOFIA:DEPOSIT", D]]))
+    k = _by_key(ds.build_status())["kofia_funds"]
+    status = {i["code"]: i["status"] for i in k["items"]}
+    assert status["KOFIA:CREDIT_TOTAL"] == "stale" and status["KOFIA:DEPOSIT"] == "ok"
+    assert status["KOFIA:UNSETTLED"] == "stale" and k["status"] == "stale" and "10일" in k["note"]
