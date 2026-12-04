@@ -82,3 +82,20 @@ def test_retry_beat_registered():
     entry = ca.celery_app.conf.beat_schedule["analyze-daily-surge-retry"]
     assert entry["kwargs"] == {"scheduled": True, "only_if_missing": True}
     assert ca.celery_app.conf.beat_schedule["analyze-daily-surge"]["kwargs"] == {"scheduled": True}
+
+
+# ---------------------------------------------------------------- 원인 키워드 스위치(2026-12-04)
+def test_keywords_switches(monkeypatch):
+    import apps.collector.daily_surge.reasons as reasons
+
+    captured = {}
+    monkeypatch.setattr(reasons, "build_keywords", lambda **kw: captured.update(kw) or "fn")
+    monkeypatch.setenv("DAILY_SURGE_KEYWORDS_ENABLED", "false")
+    assert task._keywords() is None
+    monkeypatch.setenv("DAILY_SURGE_KEYWORDS_ENABLED", "true")
+    monkeypatch.setenv("DAILY_SURGE_KEYWORDS_GEMINI_ENABLED", "false")
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    assert task._keywords() == "fn" and captured["client"] is None
+    monkeypatch.delenv("DAILY_SURGE_KEYWORDS_GEMINI_ENABLED")
+    monkeypatch.delenv("GEMINI_API_KEY")
+    assert task._keywords() == "fn" and captured["client"] is None  # 키 없음 → 규칙만

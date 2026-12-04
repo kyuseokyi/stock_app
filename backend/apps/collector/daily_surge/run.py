@@ -1,7 +1,8 @@
 """급등락·테마 분석 — 한 거래일 집계 실행(입출력은 Deps 로 주입 → 가짜로 시험 가능).
 
 순서: 기준일·직전 거래일 결정 → 일봉 확정 확인(종목 수 < min_rows 면 건너뜀) → 종목 행·분류
-→ 테마 묶음·대표 테마(테마 조회 실패면 묶음 없이) → 대상 종목 공시(종목별 실패 격리) → 저장(날짜 단위 교체).
+→ 테마 묶음·대표 테마(테마 조회 실패면 묶음 없이) → 대상 종목 공시(종목별 실패 격리)
+→ 원인 키워드(선택, 실패 격리) → 저장(날짜 단위 교체).
 """
 from __future__ import annotations
 
@@ -33,6 +34,8 @@ class Deps:
     store: Callable[[date, list[dict], list[dict], str], int]
     # 주 출처가 키움일 때 소속 테마가 없는 종목에 채울 KIS 테마(주 출처가 KIS 면 빈 dict)
     fallback_themes: Callable[[], dict[int, tuple[str, list[str]]]] = lambda: {}  # noqa: E731
+    # 원인 키워드(직전 거래일, 기준일, 저장 대상 행) — 행에 reason_* 를 채운다. None = 끔(이전 값 유지)
+    keywords: Callable[[date, date, list[dict]], dict] | None = None
 
 
 def _as_date(value: date | str | None) -> date | None:
@@ -110,6 +113,12 @@ def run_day(trade_date: date | str | None, deps: Deps, *, min_rows: int = MIN_RO
         r["dart_keywords"] = C.dart_keywords([d[2] for d in disclosures])
     if deps.dart is None:
         out["dart"] = "키 없음"
+    if deps.keywords is not None:
+        try:
+            out["keywords"] = deps.keywords(p, t, picked)
+        except Exception as e:  # noqa: BLE001 — 원인 키워드는 보조 정보(실패해도 집계는 저장, 이전 키워드 유지)
+            log.exception("급등락 분석: 원인 키워드 실패")
+            out["keywords_error"] = repr(e)[:200]
 
     saved = deps.store(t, picked, groups, source)
     out.update({

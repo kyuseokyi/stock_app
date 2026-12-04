@@ -62,6 +62,26 @@ def load_day(d: date, client=None) -> dict[str, tuple[float, float]]:
     return {str(t): (float(c), float(v)) for t, c, v in rows}
 
 
+US_INDEX_CODES: tuple[tuple[str, str], ...] = (("US:SPX", "S&P500"), ("US:COMP", "나스닥 종합"), ("US:SOX", "필라델피아 반도체"))
+
+
+def us_index_changes(d: date, client=None) -> list[tuple[str, float]]:
+    """기준일 전 미국 지수 마지막 등락률 [(이름, %)] — 원인 키워드의 '전날 미국장' 문맥(노트 19번 ②)."""
+    rows = _ch_rows(
+        f"SELECT code, date, close FROM {CLICKHOUSE_DB}.market_index_daily FINAL "
+        "WHERE code IN %(codes)s AND date < %(d)s AND date >= %(since)s",
+        {"codes": [c for c, _n in US_INDEX_CODES], "d": d, "since": d - timedelta(days=10)}, client)
+    series: dict[str, list[tuple[date, float]]] = {}
+    for code, day, close in rows:
+        series.setdefault(str(code), []).append((day, float(close)))
+    out: list[tuple[str, float]] = []
+    for code, name in US_INDEX_CODES:
+        pts = sorted(series.get(code) or [], reverse=True)[:2]  # 최근 두 날(기준일 전)
+        if len(pts) == 2 and pts[1][1]:
+            out.append((name, round((pts[0][1] / pts[1][1] - 1) * 100, 2)))
+    return out
+
+
 # ---------------------------------------------------------------- PG 참조
 def load_profiles(session: Session) -> dict[str, tuple[str, bool]]:
     """{ticker: (시장, 보통주 여부)} — ETF·ETN·SPAC·우선주는 보통주 아님.
@@ -119,9 +139,13 @@ def replace_day(session: Session, trade_date: date, stocks: list[dict], groups: 
     """그 날짜의 종목·묶음 행을 지우고 다시 넣는다(한 트랜잭션). 메모 표는 건드리지 않는다.
 
     dart_items 가 None 인 행(이번에 공시 조회 실패)은 예전에 저장한 공시를 그대로 이어 쓴다(빈 값으로 덮지 않게).
+    reason_keywords 가 없는(None) 행도 같다 — 원인 키워드 대상 아님·조회 실패·스위치 끔이면 예전 키워드를 이어 쓴다.
     """
-    keep = {s.ticker: (s.dart_items, s.dart_keywords) for s in session.scalars(
+    old_rows = {s.ticker: s for s in session.scalars(
         select(DailySurgeStock).where(DailySurgeStock.trade_date == trade_date))}
+    keep = {t: (s.dart_items, s.dart_keywords) for t, s in old_rows.items()}
+    keep_reason = {t: (list(s.reason_keywords or []), s.reason_summary, bool(s.reason_us_linked), s.reason_meta)
+                   for t, s in old_rows.items()}
     session.execute(delete(DailySurgeStock).where(DailySurgeStock.trade_date == trade_date))
     session.execute(delete(DailySurgeThemeGroup).where(DailySurgeThemeGroup.trade_date == trade_date))
     for r in stocks:
@@ -130,6 +154,14 @@ def replace_day(session: Session, trade_date: date, stocks: list[dict], groups: 
         if values["dart_items"] is None:
             old_items, old_keywords = keep.get(r["ticker"], ([], []))
             values["dart_items"], values["dart_keywords"] = list(old_items or []), list(old_keywords or [])
+        if r.get("reason_keywords") is None:  # 원인 키워드 대상 아님·조회 실패·스위치 끔 → 이전 값(없으면 빈 값)
+            (values["reason_keywords"], values["reason_summary"], values["reason_us_linked"],
+             values["reason_meta"]) = keep_reason.get(r["ticker"], ([], None, False, None))
+        else:
+            values["reason_keywords"] = list(r["reason_keywords"])
+            values["reason_summary"] = r.get("reason_summary")
+            values["reason_us_linked"] = bool(r.get("reason_us_linked"))
+            values["reason_meta"] = r.get("reason_meta")
         session.add(DailySurgeStock(trade_date=trade_date, ticker=r["ticker"], **values))
     for g in groups:
         session.add(DailySurgeThemeGroup(

@@ -47,6 +47,23 @@ def _dart_fetcher():
     return fetch
 
 
+def _keywords():
+    """원인 키워드 단계 — 스위치 꺼짐이면 None(이전 값 유지). Gemini 스위치 꺼짐·키 없음이면 1차 규칙만."""
+    from apps.collector.daily_surge.reasons import build_keywords
+    from apps.collector.daily_surge.rss_fetcher import RssFetcher
+    from shared import config
+
+    if not config.daily_surge_keywords_enabled():
+        return None
+    client = None
+    if config.daily_surge_keywords_gemini_enabled() and config.gemini_api_key():
+        from apps.ai_analyst.clients.gemini_client import GeminiClient
+
+        client = GeminiClient(config.gemini_api_key())
+    return build_keywords(fetcher_factory=RssFetcher, client=client, us_indices=repo.us_index_changes,
+                          today=_today_kst)
+
+
 def _with_session(fn):
     def call(*args):
         with SyncSessionLocal() as db:
@@ -67,6 +84,7 @@ def build_deps() -> Deps:
         fallback_themes=_with_session(repo.load_fallback_themes),
         dart=_dart_fetcher(),
         store=_with_session(repo.replace_day),
+        keywords=_keywords(),
     )
 
 
