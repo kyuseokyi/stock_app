@@ -56,6 +56,16 @@ JOBS: dict[str, Job] = {j.key: j for j in (
     # 급등락·테마 분석 — 일봉 읽기 → PG 저장(CH 쓰기 없음) → prod_readonly 개발 서버에서도 실행 가능
     Job("daily_surge", "급등락·테마 분석", "최신 거래일 급등·급락·거래대금 상위와 테마 묶음·공시를 다시 집계해요",
         "collector.analyze_daily_surge", "1~2분", 900, writes_market_data=False),
+    # 금투협은 ECOS 처럼 개발 서버도 자기 CH 에 쓴다 → prod_readonly 에서도 실행 가능
+    Job("kofia_funds", "시장 신용·예탁금(금투협) 수집",
+        "금융투자협회 신용융자(전체·코스피·코스닥)·투자자예탁금·미수금을 받아요(처음이면 2년치)",
+        "collector.collect_kofia_market_funds", "수 초", 600, writes_market_data=False),
+    # 20:30 파이프라인과 KIS 초당 상한을 나눠 쓰지 않게 20:20~21:30 에는 막는다
+    Job("credit", "종목별 신용잔고 수집", "분석 대상 종목의 최근 30거래일 신용잔고를 KIS 에서 받아요",
+        "collector.collect_credit_daily", "2~3분", 1800, window_block=("20:20", "21:30"), uses_kis=True),
+    Job("backfill_credit", "종목별 신용잔고 60일 백필",
+        "최근 60거래일 신용잔고를 받아요. 끝나면 '조건검색 60일 백필'로 신용 지표를 채우세요",
+        "collector.backfill_credit", "5~8분", 3600, {"days": 60}, window_block=("20:20", "21:30"), uses_kis=True),
     Job("bootstrap", "초기 데이터 준비",
         "새 서버에 일봉 3년·지수·수급·재무를 받고 지표를 모두 계산해요(KIS 대량 호출, 1~2시간)",
         "collector.bootstrap_data", "1~2시간", 4 * 3600, {"months": 37},
