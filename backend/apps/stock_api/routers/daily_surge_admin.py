@@ -102,6 +102,19 @@ async def list_dates(limit: int = Query(60, ge=1, le=250), _a: User = Depends(_v
     return await svc.dates(db, limit)
 
 
+@router.get("/premarket/dates")
+async def list_premarket_dates(limit: int = Query(60, ge=1, le=250), _a: User = Depends(_view),
+                               db: AsyncSession = Depends(get_db)):
+    """장전(NXT 프리마켓 08:32 집계) 날짜와 종목 수 — 최신 날짜부터."""
+    return await svc.premarket_dates(db, limit)
+
+
+@router.get("/premarket")
+async def list_premarket(date: Date, _a: User = Depends(_view), db: AsyncSession = Depends(get_db)):
+    """그날 장전 변동 종목(거래대금 큰 순, 최대 50) — 시세·공시·원인 키워드."""
+    return await svc.premarket_list(db, date)
+
+
 @router.get("")
 async def list_stocks(date: Date, mode: Mode = "surge", band: Band = "all",
                       market: Literal["ALL", "KOSPI", "KOSDAQ"] = "ALL", dart_only: bool = False,

@@ -531,3 +531,43 @@ async def test_keyword_override_permissions(api, maker, tier, code):
     assert r.status_code == code
     r = await client.delete(f"{BASE}/keywords", params={"date": "2026-11-26", "ticker": "A"})
     assert r.status_code == (204 if code == 200 else 403)
+
+
+# ---------------------------------------------------------------- 장전(NXT 프리마켓)
+def _pm(ticker, rate, value, *, d=T, keywords=None, meta=None):
+    from datetime import datetime, timezone
+
+    from shared.daily_surge_models import PremarketMover
+
+    return PremarketMover(
+        trade_date=d, ticker=ticker, name=f"이름{ticker}", market="KOSPI", price=1000.0, prev_close=950.0,
+        change_rate=rate, volume=10, trading_value=value, is_up=rate > 0, is_down=rate < 0, is_top_value=True,
+        dart_items=[], dart_keywords=[], reason_keywords=keywords or [], reason_meta=meta, source="multi",
+        captured_at=datetime(2026, 11, 25, 23, 32, tzinfo=timezone.utc),
+    )
+
+
+async def test_premarket_list_and_dates(api, maker):
+    client, state = api
+    state["user"] = await _seed(maker)
+    async with maker() as s:
+        s.add_all([_pm("A", 5.0, 9e8, keywords=["실적"], meta={"mode": "hybrid"}), _pm("B", -4.0, 2e9),
+                   _pm("A", 3.0, 1e9, d=P)])
+        await s.commit()
+    dates = (await client.get(f"{BASE}/premarket/dates")).json()
+    assert dates == [{"date": T.isoformat(), "count": 2}, {"date": P.isoformat(), "count": 1}]
+    body = (await client.get(f"{BASE}/premarket", params={"date": T.isoformat()})).json()
+    assert [i["ticker"] for i in body["items"]] == ["B", "A"]  # 거래대금 큰 순
+    a = body["items"][1]
+    assert a["reason_keywords"] == ["실적"] and a["reason_source"] == "hybrid" and a["is_up"]
+    assert body["source"] == "multi" and body["captured_at"].startswith("2026-11-25T23:32")
+    empty = (await client.get(f"{BASE}/premarket", params={"date": "2026-01-02"})).json()
+    assert empty == {"date": "2026-01-02", "items": [], "captured_at": None, "source": None}
+
+
+@pytest.mark.parametrize("tier,code", [("EDITOR", 403), ("ANALYST", 200)])
+async def test_premarket_permissions(api, maker, tier, code):
+    client, state = api
+    state["user"] = await _seed(maker, tier=tier)
+    assert (await client.get(f"{BASE}/premarket/dates")).status_code == code
+    assert (await client.get(f"{BASE}/premarket", params={"date": T.isoformat()})).status_code == code
