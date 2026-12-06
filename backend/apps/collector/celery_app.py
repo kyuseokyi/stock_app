@@ -43,6 +43,7 @@ celery_app = Celery(
         "apps.collector.tasks.push_sends",
         "apps.collector.tasks.bootstrap",
         "apps.collector.tasks.daily_surge",
+        "apps.collector.tasks.premarket",
         "apps.ai_analyst.tasks",
     ],
 )
@@ -154,6 +155,14 @@ celery_app.conf.beat_schedule = {
     },
     # 급등락·테마 분석 — 상용 20:30 일봉 파이프라인이 끝난 뒤. 상용 일봉 읽기 → PG 저장(개발 prod_readonly 에서도 유지)
     # 일봉이 덜 쌓였으면(1,000종목 미만) 건너뛴다. 설계 docs/superpowers/specs/2026-11-26-daily-surge-theme-analyzer-design.md
+    # 장전(NXT 프리마켓 08:00~08:50) 변동 종목 — 30분치 체결 + 밤사이 기사·공시로 원인 정리. 동시호가는 쓰지 않는다
+    # 설계 docs/superpowers/specs/2026-12-07-premarket-movers-design.md
+    "analyze-premarket": {
+        "task": "collector.analyze_premarket",
+        "schedule": crontab(hour=8, minute=32, day_of_week="mon-fri"),
+        "kwargs": {"scheduled": True},
+        "options": {"expires": 900},
+    },
     "analyze-daily-surge": {
         "task": "collector.analyze_daily_surge",
         "schedule": crontab(hour=22, minute=10, day_of_week="mon-fri"),

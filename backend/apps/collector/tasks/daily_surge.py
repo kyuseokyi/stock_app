@@ -48,8 +48,11 @@ def _dart_fetcher():
     return fetch
 
 
-def _keywords():
-    """원인 키워드 단계 — 스위치 꺼짐이면 None(이전 값 유지). Gemini 스위치 꺼짐·키 없음이면 1차 규칙만."""
+def _keywords(**opts):
+    """원인 키워드 단계 — 스위치 꺼짐이면 None(이전 값 유지). Gemini 스위치 꺼짐·키 없음이면 1차 규칙만.
+
+    opts(select·until)는 장전 분석(tasks/premarket.py)이 대상 선별·기사 시각 창을 바꿀 때만 넘긴다.
+    """
     from apps.collector.daily_surge.reasons import build_keywords
     from apps.collector.daily_surge.rss_fetcher import RssFetcher
     from shared import config
@@ -72,7 +75,7 @@ def _keywords():
             log.exception("원인 키워드: Gemini 준비 실패 — 규칙 결과만 저장")
             client = None
     return build_keywords(fetcher_factory=RssFetcher, client=client, us_indices=repo.us_index_changes,
-                          today=_today_kst)
+                          today=_today_kst, **opts)
 
 
 def _with_session(fn):

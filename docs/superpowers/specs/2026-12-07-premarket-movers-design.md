@@ -13,7 +13,10 @@
 | `rank` | 거래량 순위 `volume-rank`(FHPST01710000, 거래금액순) + 등락률 순위 `fluctuation`(FHPST01700000, 상승·하락) — 시장코드 `NX` | 3 | 각 최대 30건 |
 | `multi` | 관심종목(멀티종목) 시세 `intstock-multprice`(FHKST11300006) — 종목마다 `NX`, 30종목/호출 | 보통주 수/30 (약 85) | 직접 정렬. 거래 없는 종목(거래량 0)은 버린다 |
 
-- 환경변수 `PREMARKET_SOURCE=auto|rank|multi`(기본 auto). auto = rank 를 먼저, 결과가 비면 multi.
+- 환경변수 `PREMARKET_SOURCE=auto|rank|multi`(기본 auto). auto = **multi 를 먼저**, 결과가 비면 rank.
+- 실측(2026-12-07 08:2x, 상용): NX 거래대금 순위 30행 정상(SK하이닉스 2,982억 등), NX 등락률 순위는 정렬이 어긋남
+  (3.05% → 0.54% → 11.85%, 거래량 수백 주 포함), 멀티종목 NX 정상(삼성전자 192,100 / 전일 188,800 / +1.75%),
+  NXT 미상장(293490)은 값이 모두 0 인 행 → 거래량 0 으로 버린다. 그래서 기본은 multi(전 보통주 직접 정렬).
 - 출처는 `() -> list[Quote]` 함수 하나로 추상화한다 — 테스트는 가짜 출처로 KIS 없이 검증.
 - `Quote`: ticker, name, price, prev_close, change_rate(%), volume, trading_value(원).
 
@@ -62,4 +65,4 @@
 
 ## 7. 실측 뒤 정할 것
 
-- 기본 출처(rank/multi), 등락률 기준(전일 KRX 종가 vs NXT 종가 — `inter2_prdy_clpr` 로 판정), 문턱값.
+- 등락률 기준(전일 KRX 종가 vs NXT 종가 — 삼성전자 12-04 전일 종가 188,800 을 MTS KRX 종가와 대조), 문턱값.

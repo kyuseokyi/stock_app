@@ -1,0 +1,119 @@
+"""장전(NXT 프리마켓) 변동 종목 분석 — 시세 → 보통주·문턱 거르기 → DART → 원인 키워드 → 저장.
+
+KIS·PG·RSS 는 Deps 로 주입한다(tasks/premarket.py). 원인 키워드는 장 마감 급등락의 파이프라인을 그대로 쓰고,
+기사 시각 창만 직전 거래일 15:30 ~ 오늘 08:30 으로 바꾼다(reasons.build_keywords(until=...)).
+설계: docs/superpowers/specs/2026-12-07-premarket-movers-design.md
+"""
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import date, datetime, time
+
+from apps.collector.daily_surge import compute as C
+from apps.collector.premarket.sources import Quote
+
+log = logging.getLogger(__name__)
+
+UNTIL = time(8, 30)  # 기사 시각 창의 끝(오늘)
+TOP_VALUE_N = 20
+DART_MAX_CONSECUTIVE_FAIL = 5
+
+
+@dataclass
+class Deps:
+    today: Callable[[], date]
+    prev_date: Callable[[date], date | None]  # 오늘 전 마지막 거래일(CH 일봉)
+    quotes: Callable[[], tuple[list[Quote], str]]  # (시세, 출처 rank|multi)
+    profiles: Callable[[], dict[str, tuple[str, bool]]]  # {ticker: (시장, 보통주 여부)}
+    sectors: Callable[[], dict[str, str]]
+    dart: Callable[[str, date, date], list[tuple[str, str, str]]] | None
+    store: Callable[[date, list[dict], str, datetime], int]
+    now: Callable[[], datetime]
+    keywords: Callable[[date, date, list[dict]], dict] | None = None
+
+
+def select_rows(quotes: list[Quote], profiles: dict[str, tuple[str, bool]], *, min_value: float,
+                min_move: float, limit: int, top_n: int = TOP_VALUE_N) -> list[dict]:
+    """보통주 중 거래대금 ≥ min_value 이고 |등락률| ≥ min_move 인 종목을 거래대금 큰 순으로 최대 limit.
+
+    is_surge/is_plunge 는 원인 키워드 파이프라인(방향 판단)이 읽는 이름이라 is_up/is_down 과 함께 채운다.
+    """
+    picked = [q for q in quotes
+              if profiles.get(q.ticker, ("", False))[1]
+              and q.trading_value >= min_value and abs(q.change_rate) >= min_move]
+    picked.sort(key=lambda q: -q.trading_value)
+    rows: list[dict] = []
+    for i, q in enumerate(picked[:limit]):
+        up, down = q.change_rate > 0, q.change_rate < 0
+        rows.append({
+            "ticker": q.ticker, "name": q.name or q.ticker, "market": profiles[q.ticker][0],
+            "price": q.price, "prev_close": q.prev_close, "change_rate": round(q.change_rate, 2),
+            "volume": q.volume, "trading_value": q.trading_value,
+            "is_up": up, "is_down": down, "is_top_value": i < top_n,
+            "is_surge": up, "is_plunge": down,
+        })
+    return rows
+
+
+def keyword_targets(rows: list[dict]) -> list[dict]:
+    """장전은 저장 대상이 이미 50개 안팎이라 전부 원인 찾기 대상(거래대금 큰 순 그대로)."""
+    return list(rows)
+
+
+def _attach_dart(rows: list[dict], dart, p: date, t: date) -> int:
+    failed = streak = 0
+    for r in rows:
+        r["dart_items"], r["dart_keywords"] = [], []
+        if dart is None:
+            continue
+        if streak >= DART_MAX_CONSECUTIVE_FAIL:
+            failed += 1
+            continue
+        try:
+            disclosures = dart(r["ticker"], p, t)
+        except Exception:  # noqa: BLE001 — 한 종목 실패가 전체를 막지 않게
+            failed += 1
+            streak += 1
+            continue
+        streak = 0
+        r["dart_items"] = C.dart_items(disclosures, t)
+        r["dart_keywords"] = C.dart_keywords([d[2] for d in disclosures])
+    return failed
+
+
+def run_premarket(deps: Deps, *, min_value: float, min_move: float, limit: int) -> dict:
+    t = deps.today()
+    p = deps.prev_date(t)
+    if p is None:
+        return {"skipped": f"직전 거래일 없음({t.isoformat()})"}
+    quotes, source = deps.quotes()
+    if not quotes:
+        return {"skipped": f"장전 시세 없음({source})", "date": t.isoformat()}
+    rows = select_rows(quotes, deps.profiles(), min_value=min_value, min_move=min_move, limit=limit)
+    out: dict = {"date": t.isoformat(), "prev_date": p.isoformat(), "source": source,
+                 "quotes": len(quotes), "picked": len(rows)}
+    if not rows:
+        out["skipped"] = "문턱을 넘은 종목 없음"
+        return out
+    try:
+        sectors = deps.sectors()
+    except Exception:  # noqa: BLE001 — 업종 이름은 보조 정보
+        log.exception("장전 분석: 업종 조회 실패")
+        sectors = {}
+    for r in rows:
+        r["sector_name"] = sectors.get(r["ticker"]) or None
+    out["dart_failed"] = _attach_dart(rows, deps.dart, p, t)
+    if deps.dart is None:
+        out["dart"] = "키 없음"
+    if deps.keywords is not None:
+        try:
+            out["keywords"] = deps.keywords(p, t, rows)
+        except Exception as e:  # noqa: BLE001 — 원인 키워드는 보조 정보(실패해도 시세는 저장, 이전 키워드 유지)
+            log.exception("장전 분석: 원인 키워드 실패")
+            out["keywords_error"] = repr(e)[:200]
+    out["saved"] = deps.store(t, rows, source, deps.now())
+    out["up"] = sum(1 for r in rows if r["is_up"])
+    out["down"] = sum(1 for r in rows if r["is_down"])
+    return out

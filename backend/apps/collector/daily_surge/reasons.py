@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from datetime import date
+from datetime import date, time
 
 from apps.collector.daily_surge import gemini_refiner as G
 from apps.collector.daily_surge import keywords as K
@@ -41,24 +41,29 @@ def group_key(r: dict):
 
 
 def _us_context(fetcher: R.RssFetcher, us_indices: Callable[[date], list[tuple[str, float]]],
-                prev_date: date, trade_date: date) -> dict:
+                prev_date: date, trade_date: date, until: time = K.CLOSE_UNTIL) -> dict:
     try:
         indices = [{"name": n, "change_rate": round(float(c), 2)} for n, c in us_indices(trade_date)]
     except Exception:  # noqa: BLE001 — 미국 지수는 보조 정보
         log.exception("원인 키워드: 미국 지수 조회 실패")
         indices = []
     arts = fetcher.fetch(R.us_close_url(prev_date, trade_date), "Google") or []
-    heads = [a.title for a in K.pick_articles(arts, prev_date, trade_date, limit=US_HEADLINES)]
+    heads = [a.title for a in K.pick_articles(arts, prev_date, trade_date, limit=US_HEADLINES, until=until)]
     return {"indices": indices, "headlines": heads}
 
 
 def build_keywords(*, fetcher_factory: Callable[[], R.RssFetcher], client,
                    us_indices: Callable[[date], list[tuple[str, float]]],
-                   today: Callable[[], date]) -> Callable[[date, date, list[dict]], dict]:
-    """client: GeminiClient 또는 None(규칙만). 반환 함수는 (직전 거래일, 기준일, 저장 대상 행) → 요약 통계."""
+                   today: Callable[[], date],
+                   select: Callable[[list[dict]], list[dict]] = select_targets,
+                   until: time = K.CLOSE_UNTIL) -> Callable[[date, date, list[dict]], dict]:
+    """client: GeminiClient 또는 None(규칙만). 반환 함수는 (직전 거래일, 기준일, 저장 대상 행) → 요약 통계.
+
+    select·until 은 장전 분석(apps.collector.premarket)용 — 대상 선별과 기사 시각 창의 끝(기본 20:00).
+    """
 
     def run(prev_date: date, trade_date: date, rows: list[dict]) -> dict:
-        targets = select_targets(rows)
+        targets = select(rows)
         if not targets:
             return {"targets": 0}
         # 보조 출처(국내 피드·미국 마감)와 종목 검색은 수집기를 따로 쓴다 — 보조 출처 실패가 종목 검색을 멈추지 않게
@@ -70,7 +75,7 @@ def build_keywords(*, fetcher_factory: Callable[[], R.RssFetcher], client,
         if trade_date == today():
             for press, url in R.DOMESTIC_FEEDS:
                 pool += side.fetch(url, press) or []
-        us = _us_context(side, us_indices, prev_date, trade_date)
+        us = _us_context(side, us_indices, prev_date, trade_date, until)
 
         articles: dict[str, list[R.Article]] = {}
         failed: set[str] = set()
@@ -80,7 +85,7 @@ def build_keywords(*, fetcher_factory: Callable[[], R.RssFetcher], client,
                 failed.add(r["ticker"])
                 continue
             own = [a for a in pool if K.mentions(a.title, r["name"])]
-            articles[r["ticker"]] = K.pick_articles(got + own, prev_date, trade_date)
+            articles[r["ticker"]] = K.pick_articles(got + own, prev_date, trade_date, until=until)
 
         ok = [r for r in targets if r["ticker"] not in failed]
         stocks = [{"ticker": r["ticker"], "name": r["name"], "direction": direction(r), "group_key": group_key(r),

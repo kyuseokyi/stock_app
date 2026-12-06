@@ -58,9 +58,12 @@ _FEATURE = re.compile(r"특징주|종목\s*NOW", re.IGNORECASE)
 
 
 # ---------------------------------------------------------------- 기사
-def in_window(a: Article, prev_date: date, trade_date: date) -> bool:
+CLOSE_UNTIL = time(20, 0)  # 장 마감 집계: 기준일 20:00 까지의 기사(장전 분석은 08:30 — apps.collector.premarket)
+
+
+def in_window(a: Article, prev_date: date, trade_date: date, until: time = CLOSE_UNTIL) -> bool:
     start = datetime.combine(prev_date, time(15, 30), KST)
-    end = datetime.combine(trade_date, time(20, 0), KST)
+    end = datetime.combine(trade_date, until, KST)
     return start <= a.published <= end
 
 
@@ -75,11 +78,11 @@ def article_score(a: Article) -> int:
 
 
 def pick_articles(arts: list[Article], prev_date: date, trade_date: date,
-                  limit: int = ARTICLES_PER_STOCK) -> list[Article]:
+                  limit: int = ARTICLES_PER_STOCK, until: time = CLOSE_UNTIL) -> list[Article]:
     seen: set[str] = set()
     ok: list[Article] = []
     for a in arts:
-        if a.title in seen or not in_window(a, prev_date, trade_date):
+        if a.title in seen or not in_window(a, prev_date, trade_date, until):
             continue
         seen.add(a.title)
         ok.append(a)
