@@ -238,3 +238,47 @@ export const putKeywords = async (body: KeywordOverride): Promise<KeywordOverrid
 export const deleteKeywords = async (date: string, ticker: string): Promise<void> => {
   await http.delete(`${BASE}/keywords`, { params: { date, ticker } })
 }
+
+// ---- 장전(NXT 프리마켓 08:32 집계) — 설계 docs/superpowers/specs/2026-12-07-premarket-movers-design.md
+export interface PremarketDate {
+  date: string
+  count: number
+}
+
+export interface PremarketStock {
+  ticker: string
+  name: string
+  market: string
+  /** 08:30 무렵 NXT 프리마켓 현재가 */
+  price: number
+  prev_close: number
+  change_rate: number
+  volume: number
+  /** 프리마켓 누적 거래대금(원) */
+  trading_value: number
+  is_up: boolean
+  is_down: boolean
+  is_top_value: boolean
+  sector_name: string | null
+  dart_items: DartItem[]
+  dart_keywords: string[]
+  reason_keywords: string[]
+  reason_summary: string | null
+  reason_us_linked: boolean
+  reason_source: ReasonSource | null
+  reason_meta: ReasonMeta | null
+}
+
+export interface PremarketResult {
+  date: string
+  items: PremarketStock[]
+  /** 수집 시각(ISO) — 없으면 그날 집계 없음 */
+  captured_at: string | null
+  /** multi(멀티종목 시세 직접 정렬) · rank(순위 API) */
+  source: string | null
+}
+
+export const listPremarketDates = async (): Promise<PremarketDate[]> =>
+  (await http.get<PremarketDate[]>(`${BASE}/premarket/dates`)).data
+export const getPremarket = async (date: string): Promise<PremarketResult> =>
+  (await http.get<PremarketResult>(`${BASE}/premarket`, { params: { date } })).data

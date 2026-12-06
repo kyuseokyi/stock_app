@@ -6,6 +6,7 @@ import {
 } from '../api/dailySurge'
 import Pagination from '../components/Pagination'
 import DetailPanel, { type Selection } from '../components/dailySurge/DetailPanel'
+import PremarketView from '../components/dailySurge/PremarketView'
 import SurgeStockTable from '../components/dailySurge/SurgeStockTable'
 import PageHeader from '../leaders/components/ui/PageHeader'
 import { useMediaQuery } from '../leaders/hooks/useMediaQuery'
@@ -29,6 +30,9 @@ const VIEWS: { id: SurgeTab; label: string; count: (d: SurgeDate) => number }[] 
   { id: 'surge', label: '급등주 +10~+30%', count: (d) => d.surge_count },
   { id: 'plunge', label: '급락주 -10~-30%', count: (d) => d.plunge_count },
 ]
+// 시간대 — 장 마감(22:10 집계, 기본) · 장전(NXT 프리마켓 08:32 집계, docs/superpowers/specs/2026-12-07-premarket-movers-design.md)
+type Session = 'close' | 'pre'
+const SESSIONS: { id: Session; label: string }[] = [{ id: 'close', label: '장 마감' }, { id: 'pre', label: '장전(NXT 프리마켓)' }]
 const BANDS: { id: SurgeBand; label: string }[] = [
   { id: 'all', label: '전체 10~30%' }, { id: '25_30', label: '±25~30% 상·하한가' },
   { id: '15_25', label: '±15~25%' }, { id: '10_15', label: '±10~15%' },
@@ -39,6 +43,7 @@ export default function MarketDailySurge() {
   // 넓은 화면은 오른쪽 상세 패널, 좁은 화면(모바일·태블릿)은 누를 때만 전체 화면 상세(목록 위치·거르기 유지)
   const wide = useMediaQuery('(min-width: 1024px)')
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [session, setSession] = useState<Session>('close')
   const [page, setPage] = useState(1)
   const [date, setDate] = useState<string | null>(null)
   const [view, setView] = useState<SurgeTab>('value')
@@ -136,8 +141,19 @@ export default function MarketDailySurge() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="급등락·거래대금 분석"
-        description="장 마감 종가 기준 거래대금 상위·급등·급락 종목을 조회하고, 종목별 테마·공시·원인 키워드·이유 메모·네이버 뉴스를 확인합니다." />
+        description="장 마감 종가 기준 거래대금 상위·급등·급락 종목을 조회하고, 종목별 테마·공시·원인 키워드·이유 메모·네이버 뉴스를 확인합니다. '장전'은 NXT 프리마켓(08:30 무렵) 변동 종목입니다." />
 
+      {/* 시간대 전환 — 아래 '보기' 탭(거래대금·급등·급락)과 겹치지 않게 탭이 아닌 눌림 버튼 묶음 */}
+      <div role="group" aria-label="시간대" className="flex gap-2">
+        {SESSIONS.map((s) => (
+          <button key={s.id} type="button" aria-pressed={session === s.id}
+            onClick={() => setSession(s.id)} className={`min-h-[44px] ${chipClass(session === s.id)}`}>
+            {s.label}
+          </button>
+        ))}
+      </div>
+
+      {session === 'pre' ? <PremarketView /> : (<>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" aria-label="이전 거래일" disabled={idx < 0 || idx >= dates.length - 1}
           onClick={() => go(dates[idx + 1].date)}
@@ -254,6 +270,7 @@ export default function MarketDailySurge() {
           <DetailPanel date={date} selection={selection} onChanged={onChanged} onKeyword={filterKeyword} />
         </FullScreenSheet>
       )}
+      </>)}
     </div>
   )
 }

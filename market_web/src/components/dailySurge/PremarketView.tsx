@@ -1,0 +1,163 @@
+import { useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { getPremarket, listPremarketDates, type PremarketStock } from '../../api/dailySurge'
+import Pagination from '../Pagination'
+import { chipClass } from '../../leaders/components/ui/Chip'
+import { fmtPrice, fmtRate, fmtValue, fmtVolume, rateClass, weekday } from '../../lib/dailySurge'
+
+// 장전(NXT 프리마켓) 변동 종목 — 평일 08:32 집계. 거래대금 5억·등락 3% 이상 보통주(최대 50), 거래대금 큰 순.
+// 원인 키워드 배지를 누르면 같은 키워드 종목만 본다(이 화면 안에서). 키워드 수정은 1차 범위 밖.
+// 설계 docs/superpowers/specs/2026-12-07-premarket-movers-design.md
+const PAGE_SIZE = 20
+type Dir = 'all' | 'up' | 'down'
+const DIRS: { id: Dir; label: string }[] = [
+  { id: 'all', label: '전체' }, { id: 'up', label: '상승' }, { id: 'down', label: '하락' },
+]
+
+const httpOnly = (u: string | undefined | null): string | null => (u && /^https?:\/\//i.test(u) ? u : null)
+
+function capturedLabel(iso: string | null): string {
+  if (!iso) return '-'
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? '-'
+    : d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Seoul' })
+}
+
+function Row({ s, rank, onKeyword }: { s: PremarketStock; rank: number; onKeyword: (k: string) => void }) {
+  const kws = (s.reason_keywords ?? []).slice(0, 3)
+  return (
+    <li className="flex flex-col gap-1.5 border-t border-line px-3 py-3 first:border-t-0">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-baseline gap-2">
+          <span className="shrink-0 text-xs text-ink-muted tabular-nums">{rank}</span>
+          <span className="min-w-0">
+            <span className="font-bold text-ink">{s.name}</span>{' '}
+            <span className="whitespace-nowrap text-xs text-ink-muted">
+              {s.ticker} · {s.market}{s.sector_name ? ` · ${s.sector_name}` : ''}
+            </span>
+          </span>
+        </div>
+        <div className="shrink-0 text-right tabular-nums">
+          <div className={`font-bold ${rateClass(s.change_rate)}`}>{fmtRate(s.change_rate)}</div>
+          <div className="text-xs text-ink">{fmtPrice(s.price)}</div>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted tabular-nums">
+        <span>대금 <strong className="font-medium text-ink">{fmtValue(s.trading_value)}</strong></span>
+        <span>거래량 {fmtVolume(s.volume)}</span>
+        <span>전일 종가 {fmtPrice(s.prev_close)}</span>
+      </div>
+      {(kws.length > 0 || s.reason_us_linked) && (
+        <div role="group" aria-label={`${s.name} 원인 키워드`} className="flex flex-wrap items-center gap-1">
+          {kws.map((k, i) => (
+            <button key={`${k}-${i}`} type="button" aria-label={`키워드 ${k} 종목만 보기 (${s.name})`}
+              onClick={() => onKeyword(k)}
+              className="inline-flex min-h-[36px] items-center rounded-full bg-brand-soft px-2 text-xs text-brand-strong hover:underline">
+              #{k}
+            </button>
+          ))}
+          {s.reason_us_linked && <span role="img" aria-label="전날 미국장 연동" title="전날 미국장 연동" className="text-xs">🇺🇸</span>}
+        </div>
+      )}
+      {s.reason_summary && <p className="text-sm text-ink">{s.reason_summary}</p>}
+      {s.dart_items.length > 0 && (
+        <ul className="flex flex-col gap-0.5 text-xs" aria-label={`${s.name} 공시`}>
+          {s.dart_items.slice(0, 3).map((d) => {
+            const url = httpOnly(d.url)
+            const label = `${d.when === 'same' ? '당일' : '전일'} · ${d.title}`
+            return (
+              <li key={d.rcept_no} className="truncate text-danger">
+                {url ? <a href={url} target="_blank" rel="noreferrer noopener" className="hover:underline">{label}</a> : label}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </li>
+  )
+}
+
+export default function PremarketView() {
+  const datesQ = useQuery({ queryKey: ['screener', 'dailySurge', 'premarket', 'dates'], queryFn: () => listPremarketDates() })
+  const dates = datesQ.data ?? []
+  const [picked, setPicked] = useState<string | null>(null)
+  const date = picked && dates.some((d) => d.date === picked) ? picked : dates[0]?.date ?? null
+  const [dir, setDir] = useState<Dir>('all')
+  const [keyword, setKeyword] = useState<string | null>(null)
+  const [page, setPage] = useState(1)
+
+  const listQ = useQuery({
+    queryKey: ['screener', 'dailySurge', 'premarket', 'list', date],
+    queryFn: () => getPremarket(date as string),
+    enabled: !!date,
+  })
+  const filtered = useMemo(() => (listQ.data?.items ?? []).filter((s) =>
+    (dir === 'all' || (dir === 'up' ? s.is_up : s.is_down))
+    && (!keyword || (s.reason_keywords ?? []).includes(keyword))), [listQ.data, dir, keyword])
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const cur = Math.min(page, pages)
+  const shown = filtered.slice((cur - 1) * PAGE_SIZE, cur * PAGE_SIZE)
+
+  const choose = (next: { date?: string; dir?: Dir; keyword?: string | null }) => {
+    if (next.date !== undefined) { setPicked(next.date); setKeyword(null) }
+    if (next.dir !== undefined) setDir(next.dir)
+    if (next.keyword !== undefined) setKeyword(next.keyword)
+    setPage(1)
+  }
+
+  const loading = datesQ.isPending || (!!date && listQ.isPending)
+  const failed = (datesQ.isError && datesQ.data === undefined) || (!!date && listQ.isError && listQ.data === undefined)
+
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="rounded-card bg-surface px-3 py-2 text-xs text-ink-muted">
+        NXT 거래 종목 · 프리마켓(08:00~08:50) 08:30 무렵 기준 · 거래대금 5억·등락률 ±3% 이상 보통주(최대 50) ·
+        원인은 직전 거래일 15:30 ~ 당일 08:30 기사·공시에서 찾습니다.
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor="premarket-date" className="sr-only">장전 날짜</label>
+        <select id="premarket-date" value={date ?? ''} onChange={(e) => choose({ date: e.target.value })}
+          className="h-11 rounded-btn bg-surface px-3 text-sm font-medium text-ink">
+          {dates.map((d) => <option key={d.date} value={d.date}>{d.date} ({weekday(d.date)}) · {d.count}종목</option>)}
+        </select>
+        <span className="text-xs text-ink-muted">수집 {capturedLabel(listQ.data?.captured_at ?? null)}</span>
+        <button type="button" onClick={() => { void datesQ.refetch(); if (date) void listQ.refetch() }}
+          className="h-11 rounded-btn bg-surface px-3 text-sm text-ink">새로 고침</button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 rounded-card bg-surface p-3">
+        {DIRS.map((d) => (
+          <button key={d.id} type="button" aria-pressed={dir === d.id} onClick={() => choose({ dir: d.id })}
+            className={chipClass(dir === d.id)}>{d.label}</button>
+        ))}
+        {keyword && (
+          <button type="button" aria-label={`키워드 #${keyword} 거르기 해제`} onClick={() => choose({ keyword: null })}
+            className={chipClass(true)}>
+            키워드: #{keyword} <span aria-hidden>×</span>
+          </button>
+        )}
+      </div>
+
+      {failed && <p className="rounded-card bg-danger-soft p-4 text-sm text-danger">자료를 불러오지 못했습니다.</p>}
+      {!failed && loading && <p className="text-sm text-ink-muted">불러오는 중…</p>}
+      {!failed && !loading && dates.length === 0 && (
+        <p className="rounded-card bg-surface p-6 text-center text-sm text-ink-muted">
+          아직 장전 집계가 없습니다. 평일 08:32 에 자동으로 집계됩니다.
+        </p>
+      )}
+      {!failed && !loading && date && (
+        <>
+          {shown.length === 0
+            ? <p className="rounded-card bg-surface p-6 text-center text-sm text-ink-muted">조건에 맞는 종목이 없습니다.</p>
+            : (
+              <ul className="flex flex-col overflow-hidden rounded-card bg-surface" aria-label="장전 변동 종목">
+                {shown.map((s, i) => <Row key={s.ticker} s={s} rank={(cur - 1) * PAGE_SIZE + i + 1}
+                  onKeyword={(k) => choose({ keyword: k })} />)}
+              </ul>
+            )}
+          <Pagination page={cur} pages={pages} total={filtered.length} unit="종목"
+            onChange={(p) => { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
+        </>
+      )}
+    </div>
+  )
+}
