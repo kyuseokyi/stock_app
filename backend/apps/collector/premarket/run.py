@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time
 
 from apps.collector.daily_surge import compute as C
-from apps.collector.premarket.sources import Quote
+from apps.collector.premarket.sources import IncompleteQuotes, Quote
 
 log = logging.getLogger(__name__)
 
@@ -69,11 +69,13 @@ def _attach_dart(rows: list[dict], dart, p: date, t: date) -> int:
         if dart is None:
             continue
         if streak >= DART_MAX_CONSECUTIVE_FAIL:
+            r["dart_items"] = r["dart_keywords"] = None  # 저장 때 같은 날 이전 공시 유지
             failed += 1
             continue
         try:
             disclosures = dart(r["ticker"], p, t)
-        except Exception:  # noqa: BLE001 — 한 종목 실패가 전체를 막지 않게
+        except Exception:  # noqa: BLE001 — 한 종목 실패가 전체를 막지 않게('공시 없음'과 구분해 이전 값 유지)
+            r["dart_items"] = r["dart_keywords"] = None
             failed += 1
             streak += 1
             continue
@@ -88,7 +90,11 @@ def run_premarket(deps: Deps, *, min_value: float, min_move: float, limit: int) 
     p = deps.prev_date(t)
     if p is None:
         return {"skipped": f"직전 거래일 없음({t.isoformat()})"}
-    quotes, source = deps.quotes()
+    try:
+        quotes, source = deps.quotes()
+    except IncompleteQuotes as e:  # 일부만 모였으면 저장하지 않는다(같은 날 앞선 결과 보존)
+        log.warning("장전 분석: %s — 저장하지 않음", e)
+        return {"skipped": f"장전 시세 일부 실패 — 저장 안 함({e})", "date": t.isoformat()}
     if not quotes:
         return {"skipped": f"장전 시세 없음({source})", "date": t.isoformat()}
     rows = select_rows(quotes, deps.profiles(), min_value=min_value, min_move=min_move, limit=limit)

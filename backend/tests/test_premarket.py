@@ -115,11 +115,35 @@ def test_multi_source_batches_by_30():
     assert len([x for x in c.calls if x[0] == S.TR_MULTI_PRICE]) == 3  # 30 + 30 + 5
 
 
-def test_multi_source_stops_after_consecutive_failures():
+def test_multi_source_stops_after_consecutive_failures_and_raises():
     codes = [f"{i:06d}" for i in range(30 * 10)]
     c = FakeClient(fail_multi=100)
-    assert S.multi_source(c, lambda: codes)() == []
-    assert len(c.calls) == S.MULTI_MAX_FAIL
+    with pytest.raises(S.IncompleteQuotes, match="10/10"):
+        S.multi_source(c, lambda: codes, pause=lambda _s: None)()
+    assert len(c.calls) == S.MULTI_MAX_FAIL * S.MULTI_TRIES
+
+
+def test_multi_source_retries_a_batch_once():
+    codes = [f"{i:06d}" for i in range(3)]
+    c = FakeClient(multi={code: _multi_row(code) for code in codes}, fail_multi=1)
+    got = S.multi_source(c, lambda: codes, pause=lambda _s: None)()
+    assert len(got) == 3 and len(c.calls) == 2
+
+
+def test_multi_source_partial_failure_raises():
+    codes = [f"{i:06d}" for i in range(60)]
+    c = FakeClient(multi={code: _multi_row(code) for code in codes})
+    real = c._request_with_retry
+
+    def flaky(method, url, tr_id, params):
+        if params.get("FID_INPUT_ISCD_1") == codes[30]:  # 두 번째 묶음만 계속 실패
+            c.calls.append((tr_id, params))
+            raise RuntimeError("rt_cd=1")
+        return real(method, url, tr_id, params)
+
+    c._request_with_retry = flaky
+    with pytest.raises(S.IncompleteQuotes, match="1/2"):
+        S.multi_source(c, lambda: codes, pause=lambda _s: None)()
 
 
 @pytest.mark.parametrize("mode,multi,expect,calls", [
@@ -225,6 +249,20 @@ def test_run_premarket_dart_failure_isolated():
 
     out = run_premarket(_deps(stored, dart=dart), min_value=0, min_move=0, limit=5)
     assert out["saved"] == 2 and out["dart_failed"] == 2
+    (_d, rows, _src, _at), = stored
+    assert all(r["dart_items"] is None for r in rows)  # 저장 때 이전 공시 유지 표시
+
+
+def test_run_premarket_incomplete_quotes_skips_store():
+    stored = []
+
+    def quotes():
+        raise S.IncompleteQuotes("멀티종목 조회 3/85 묶음 실패")
+
+    deps = _deps(stored)
+    deps.quotes = quotes
+    out = run_premarket(deps, min_value=0, min_move=0, limit=5)
+    assert "일부 실패" in out["skipped"] and stored == []
 
 
 # ---------------------------------------------------------------- 저장
@@ -258,6 +296,19 @@ def test_replace_day_replaces_and_keeps_previous_keywords(session_factory):
     assert got["C"].reason_keywords == ["수주"] and got["C"].source == "multi"
 
 
+def test_replace_day_keeps_previous_dart_when_lookup_failed(session_factory):
+    at = datetime(2026, 12, 7, 8, 32, tzinfo=KST)
+    item = {"rcept_no": "R1", "rcept_dt": "20261207", "title": "공급계약", "when": "same", "url": "https://dart.fss.or.kr/x"}
+    with session_factory() as s:
+        repo.replace_day(s, T, [_row("A", dart_items=[item], dart_keywords=["#공급계약"])], "multi", at)
+    with session_factory() as s:
+        repo.replace_day(s, T, [_row("A", dart_items=None, dart_keywords=None), _row("N", dart_items=None)], "multi", at)
+    with session_factory() as s:
+        got = {m.ticker: m for m in s.scalars(sa.select(PremarketMover))}
+    assert got["A"].dart_items == [item] and got["A"].dart_keywords == ["#공급계약"]
+    assert got["N"].dart_items == [] and got["N"].dart_keywords == []
+
+
 # ---------------------------------------------------------------- 기사 창
 def _art(h, m, d=T):
     return Article(press="x", published=datetime(d.year, d.month, d.day, h, m, tzinfo=KST), title="t", url="")
@@ -272,14 +323,22 @@ def test_in_window_until_default_unchanged_and_premarket():
 
 
 # ---------------------------------------------------------------- 작업
-def test_task_skips_when_switch_off_or_holiday(monkeypatch):
+def test_task_skips_when_switch_off_holiday_or_outside_window(monkeypatch):
     from apps.collector.tasks import premarket as task
 
+    def at(d, h, m):
+        monkeypatch.setattr(task, "_now_kst", lambda: datetime(d.year, d.month, d.day, h, m, tzinfo=KST))
+
+    at(T, 8, 32)
     monkeypatch.setenv("PREMARKET_ENABLED", "false")
     assert "스위치" in task.analyze_premarket.run(scheduled=True)["skipped"]
     monkeypatch.setenv("PREMARKET_ENABLED", "true")
-    monkeypatch.setattr(task, "_today_kst", lambda: date(2026, 12, 6))  # 일요일
+    at(date(2026, 12, 6), 8, 32)  # 일요일
     assert "휴장일" in task.analyze_premarket.run(scheduled=True)["skipped"]
+    at(T, 10, 0)  # 정규장 — NX 누적값이 프리마켓 값이 아니다(수동 실행도 막는다)
+    assert "장전 시간 아님" in task.analyze_premarket.run(scheduled=False)["skipped"]
+    at(T, 7, 59)
+    assert "장전 시간 아님" in task.analyze_premarket.run(scheduled=True)["skipped"]
 
 
 def test_premarket_modules_do_not_import_naver():

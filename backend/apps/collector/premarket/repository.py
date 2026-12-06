@@ -1,6 +1,6 @@
 """장전 분석 입출력 — PG premarket_movers(날짜 단위 교체), 멀티종목 조회용 보통주 코드.
 
-원인 키워드가 없는(None) 행은 같은 날 이전 실행의 키워드를 이어 쓴다(장 마감 급등락 replace_day 와 같은 규칙).
+공시·원인 키워드가 없는(None) 행은 같은 날 이전 실행의 값을 이어 쓴다(장 마감 급등락 replace_day 와 같은 규칙).
 """
 from __future__ import annotations
 
@@ -28,10 +28,14 @@ def replace_day(session: Session, trade_date: date, rows: list[dict], source: st
     session.execute(delete(PremarketMover).where(PremarketMover.trade_date == trade_date))
     for r in rows:
         values = {k: r.get(k) for k in _FIELDS}
-        values["dart_items"] = list(r.get("dart_items") or [])
-        values["dart_keywords"] = list(r.get("dart_keywords") or [])
+        o = old.get(r["ticker"])
+        if r.get("dart_items") is None:  # 이번에 공시 조회 실패 → 같은 날 이전 공시(없으면 빈 값)
+            values["dart_items"] = list(o.dart_items or []) if o else []
+            values["dart_keywords"] = list(o.dart_keywords or []) if o else []
+        else:
+            values["dart_items"] = list(r["dart_items"])
+            values["dart_keywords"] = list(r.get("dart_keywords") or [])
         if r.get("reason_keywords") is None:  # 대상 아님·조회 실패·스위치 끔 → 같은 날 이전 값(없으면 빈 값)
-            o = old.get(r["ticker"])
             values["reason_keywords"] = list(o.reason_keywords or []) if o else []
             values["reason_summary"] = o.reason_summary if o else None
             values["reason_us_linked"] = bool(o.reason_us_linked) if o else False

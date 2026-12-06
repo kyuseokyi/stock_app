@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
@@ -17,6 +18,11 @@ TR_VOLUME_RANK = "FHPST01710000"
 TR_MULTI_PRICE = "FHKST11300006"
 MULTI_BATCH = 30  # 멀티종목 시세 한 번에 최대 30종목
 MULTI_MAX_FAIL = 5  # 묶음 조회가 연달아 이만큼 실패하면 멈춘다(KIS 장애 때 수십 번 헛호출 방지)
+MULTI_TRIES = 2  # 묶음마다 시도 횟수 — rt_cd 오류(초당 한도 등)는 클라이언트가 재시도하지 않아 여기서 한 번 더
+
+
+class IncompleteQuotes(RuntimeError):
+    """멀티종목 조회 중 빠진 묶음이 있음 — 일부 종목만 정상 결과처럼 저장되지 않게(같은 날 이전 결과 보존)."""
 
 
 @dataclass(frozen=True)
@@ -133,28 +139,44 @@ def rank_source(client) -> Callable[[], list[Quote]]:
     return fetch
 
 
-def multi_source(client, tickers: Callable[[], list[str]]) -> Callable[[], list[Quote]]:
-    """멀티종목 시세(NX)로 보통주를 30개씩 조회해 거래가 있는 종목만 모은다(정렬은 호출한 쪽)."""
+def multi_source(client, tickers: Callable[[], list[str]],
+                 pause: Callable[[float], None] = time.sleep) -> Callable[[], list[Quote]]:
+    """멀티종목 시세(NX)로 보통주를 30개씩 조회해 거래가 있는 종목만 모은다(정렬은 호출한 쪽).
+
+    묶음마다 MULTI_TRIES 번 시도한다. 그래도 빠진 묶음이 있으면(연속 실패로 중단 포함) IncompleteQuotes —
+    일부만 모인 목록을 '정상'으로 저장해 같은 날 앞선 완전한 결과를 지우지 않게 한다.
+    """
 
     def fetch() -> list[Quote]:
         base = client.cfg.base_url
         codes = tickers()
+        batches = [codes[i:i + MULTI_BATCH] for i in range(0, len(codes), MULTI_BATCH)]
         out: list[Quote] = []
-        streak = 0
-        for i in range(0, len(codes), MULTI_BATCH):
+        failed = streak = 0
+        for n, chunk in enumerate(batches):
             if streak >= MULTI_MAX_FAIL:
-                log.warning("장전 멀티종목 조회 연속 실패 %d회 — 중단(%d/%d)", streak, i, len(codes))
+                failed += len(batches) - n
+                log.warning("장전 멀티종목 조회 연속 실패 %d회 — 중단(%d/%d 묶음)", streak, n, len(batches))
                 break
-            try:
-                out_rows = client._request_with_retry(
-                    "get", f"{base}/uapi/domestic-stock/v1/quotations/intstock-multprice",
-                    TR_MULTI_PRICE, multi_params(codes[i:i + MULTI_BATCH])).get("output")
-            except Exception as e:  # noqa: BLE001 — 한 묶음 실패는 건너뛴다
+            rows = None
+            for attempt in range(MULTI_TRIES):
+                try:
+                    rows = client._request_with_retry(
+                        "get", f"{base}/uapi/domestic-stock/v1/quotations/intstock-multprice",
+                        TR_MULTI_PRICE, multi_params(chunk)).get("output")
+                    break
+                except Exception as e:  # noqa: BLE001 — 한 번 더, 그래도 실패면 빠진 묶음으로 센다
+                    log.warning("장전 멀티종목 조회 실패(%s, %d번째)", type(e).__name__, attempt + 1)
+                    if attempt + 1 < MULTI_TRIES:
+                        pause(0.5)
+            else:
+                failed += 1
                 streak += 1
-                log.warning("장전 멀티종목 조회 실패(%s)", type(e).__name__)
                 continue
             streak = 0
-            out += parse_multi_rows(_rows(out_rows))
+            out += parse_multi_rows(_rows(rows))
+        if failed:
+            raise IncompleteQuotes(f"멀티종목 조회 {failed}/{len(batches)} 묶음 실패")
         return out
 
     return fetch

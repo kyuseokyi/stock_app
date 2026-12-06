@@ -1,6 +1,7 @@
 """장전(NXT 프리마켓) 변동 종목 분석 Celery 작업 — 평일 08:32 + 관리자 수동 실행.
 
-- 출처: PREMARKET_SOURCE(auto|rank|multi). auto = KIS 순위 API(NX) 가 비면 멀티종목 시세(NX) 로 직접 정렬.
+- 출처: PREMARKET_SOURCE(auto|rank|multi). auto = 멀티종목 시세(NX)로 직접 정렬, 비면 NX 거래대금 순위.
+- 08:00~09:00 KST 밖에서는 돌지 않는다 — 장중에는 NX 누적 거래량·대금이 프리마켓 값이 아니라 그날 누적이다.
 - 원인 키워드: 장 마감 급등락과 같은 파이프라인·스위치, 기사 창만 직전 거래일 15:30 ~ 오늘 08:30.
 - 휴장일·스위치 꺼짐이면 KIS 를 부르지 않는다. 같은 날 중복 실행은 Redis 잠금(20분)으로 막는다.
 설계: docs/superpowers/specs/2026-12-07-premarket-movers-design.md
@@ -9,7 +10,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, time
 from zoneinfo import ZoneInfo
 
 from apps.collector.celery_app import celery_app
@@ -29,8 +30,15 @@ LOCK_TTL = 1200
 KST = ZoneInfo("Asia/Seoul")
 
 
+WINDOW_START, WINDOW_END = time(8, 0), time(9, 0)  # 프리마켓 08:00~08:50 + 여유 — 정규장 누적값과 섞이지 않게
+
+
+def _now_kst() -> datetime:
+    return datetime.now(KST)
+
+
 def _today_kst() -> date:
-    return datetime.now(KST).date()
+    return _now_kst().date()
 
 
 def _with_session(fn):
@@ -75,7 +83,7 @@ def build_deps() -> Deps:
         sectors=_with_session(surge_repo.load_sectors),
         dart=_dart_fetcher(),
         store=_with_session(repo.replace_day),
-        now=lambda: datetime.now(KST),
+        now=_now_kst,
         keywords=_premarket_keywords(),
     )
 
@@ -91,6 +99,9 @@ def analyze_premarket(scheduled: bool = False) -> dict:
         return {"skipped": "스위치 꺼짐(PREMARKET_ENABLED)"}
     if scheduled and not market_calendar.is_trading_day(today):
         return {"skipped": f"휴장일({today.isoformat()})"}
+    now = _now_kst().time()
+    if not (WINDOW_START <= now < WINDOW_END):
+        return {"skipped": f"장전 시간 아님({now.strftime('%H:%M')} — {WINDOW_START:%H:%M}~{WINDOW_END:%H:%M} 만)"}
     day = today.isoformat()
     r = get_sync_redis()
     token = uuid.uuid4().hex
