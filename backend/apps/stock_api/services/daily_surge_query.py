@@ -8,10 +8,11 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from fastapi.concurrency import run_in_threadpool
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shared.daily_surge_models import DailySurgeKeywordOverride, DailySurgeNote, DailySurgeStock, DailySurgeThemeGroup
+from shared.daily_surge_models import (DailySurgeKeywordOverride, DailySurgeNote, DailySurgeStock,
+                                       DailySurgeThemeGroup, PremarketMover)
 from shared.models import StockMeta
 
 
@@ -349,3 +350,31 @@ async def groups_page(db: AsyncSession, d: date, direction: str | None = None, *
     shown, meta = _page(rows, page, page_size)
     theme_source = rows[0]["theme_source"] if rows else None
     return {"date": d.isoformat(), "theme_source": theme_source, "items": shown, **meta}
+
+
+# ---------------------------------------------------------------- 장전(NXT 프리마켓)
+# 설계: docs/superpowers/specs/2026-12-07-premarket-movers-design.md — 관리자 전용, 키워드 수정은 1차 범위 밖
+async def premarket_dates(db: AsyncSession, limit: int = 60) -> list[dict]:
+    rows = (await db.execute(select(PremarketMover.trade_date, func.count())
+                             .group_by(PremarketMover.trade_date)
+                             .order_by(PremarketMover.trade_date.desc()).limit(limit))).all()
+    return [{"date": d.isoformat(), "count": int(n)} for d, n in rows]
+
+
+def premarket_out(m: PremarketMover) -> dict:
+    return {
+        "ticker": m.ticker, "name": m.name, "market": m.market, "price": m.price, "prev_close": m.prev_close,
+        "change_rate": m.change_rate, "volume": m.volume, "trading_value": m.trading_value,
+        "is_up": m.is_up, "is_down": m.is_down, "is_top_value": m.is_top_value, "sector_name": m.sector_name,
+        "dart_items": list(m.dart_items or []), "dart_keywords": list(m.dart_keywords or []),
+        **_reason(m, None),  # type: ignore[arg-type] — 같은 reason_* 컬럼 모양
+    }
+
+
+async def premarket_list(db: AsyncSession, d: date) -> dict:
+    items = (await db.scalars(select(PremarketMover).where(PremarketMover.trade_date == d)
+                              .order_by(PremarketMover.trading_value.desc(), PremarketMover.ticker))).all()
+    captured = max((m.captured_at for m in items), default=None)
+    return {"date": d.isoformat(), "items": [premarket_out(m) for m in items],
+            "captured_at": captured.isoformat() if captured else None,
+            "source": items[0].source if items else None}

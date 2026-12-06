@@ -20,6 +20,8 @@ const api = {
   rebuild: vi.fn<typeof Api.rebuild>(),
   putKeywords: vi.fn<typeof Api.putKeywords>(),
   deleteKeywords: vi.fn<typeof Api.deleteKeywords>(),
+  listPremarketDates: vi.fn<typeof Api.listPremarketDates>(),
+  getPremarket: vi.fn<typeof Api.getPremarket>(),
 }
 vi.mock('../api/dailySurge', () => ({
   listDates: () => api.listDates(),
@@ -33,6 +35,8 @@ vi.mock('../api/dailySurge', () => ({
   rebuild: (d: string) => api.rebuild(d),
   putKeywords: (b: Api.KeywordOverride) => api.putKeywords(b),
   deleteKeywords: (d: string, t: string) => api.deleteKeywords(d, t),
+  listPremarketDates: () => api.listPremarketDates(),
+  getPremarket: (d: string) => api.getPremarket(d),
 }))
 const showToast = vi.fn()
 vi.mock('../lib/toast', () => ({ showToast: (...a: unknown[]) => showToast(...a) }))
@@ -76,6 +80,29 @@ beforeEach(() => {
 })
 
 describe('MarketDailySurge', () => {
+  it('시간대 전환 — 기본은 장 마감, 장전을 누르면 NXT 프리마켓 목록', async () => {
+    api.listDates.mockResolvedValue([D1])
+    api.listStocks.mockResolvedValue(stocksPage([stock('005930', '삼성전자')]))
+    api.listPremarketDates.mockResolvedValue([{ date: '2026-12-07', count: 1 }])
+    api.getPremarket.mockResolvedValue({
+      date: '2026-12-07', captured_at: '2026-12-06T23:32:00Z', source: 'multi',
+      items: [{
+        ticker: '052400', name: '코나아이', market: 'KOSDAQ', price: 26900, prev_close: 24050, change_rate: 11.85,
+        volume: 1287341, trading_value: 3.5e10, is_up: true, is_down: false, is_top_value: true, sector_name: null,
+        dart_items: [], dart_keywords: [], reason_keywords: ['스테이블코인'], reason_summary: null, reason_us_linked: false,
+        reason_source: 'hybrid', reason_meta: null,
+      }],
+    })
+    renderWithClient(<MarketDailySurge />)
+    await screen.findByRole('table')
+    expect(screen.getByRole('button', { name: '장 마감' }).getAttribute('aria-pressed')).toBe('true')
+    expect(api.listPremarketDates).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: '장전(NXT 프리마켓)' }))
+    expect(await screen.findByText('코나아이')).toBeTruthy()
+    expect(api.getPremarket).toHaveBeenCalledWith('2026-12-07')
+    expect(screen.queryByRole('table')).toBeNull()
+  })
+
   it('날짜를 받고 첫 날짜의 거래대금 상위를 보여 준다', async () => {
     api.listDates.mockResolvedValue([D1, D0])
     api.listStocks.mockResolvedValue(stocksPage([stock('005930', '삼성전자')]))

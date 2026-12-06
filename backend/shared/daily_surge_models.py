@@ -109,3 +109,36 @@ class DailySurgeKeywordOverride(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
+
+
+class PremarketMover(Base):
+    """장전(NXT 프리마켓 08:00~08:50) 변동 종목 — 평일 08:32 집계가 날짜 단위로 통째 교체한다.
+
+    장 마감 급등락(daily_surge_stocks)과 표를 나눠 22:10 집계에 영향이 없게 했다. 동시호가(KRX 예상체결)는 쓰지 않는다.
+    설계: docs/superpowers/specs/2026-12-07-premarket-movers-design.md
+    """
+
+    __tablename__ = "premarket_movers"
+    __table_args__ = (Index("ix_premarket_movers_trade_date", "trade_date"),)
+
+    trade_date: Mapped[date] = mapped_column(Date, primary_key=True)
+    ticker: Mapped[str] = mapped_column(String(20), primary_key=True)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    market: Mapped[str] = mapped_column(String(10), nullable=False, default="")
+    price: Mapped[float] = mapped_column(Float, nullable=False)
+    prev_close: Mapped[float] = mapped_column(Float, nullable=False)
+    change_rate: Mapped[float] = mapped_column(Float, nullable=False)
+    volume: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    trading_value: Mapped[float] = mapped_column(Float, nullable=False)
+    is_up: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_down: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_top_value: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    sector_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    dart_items: Mapped[list] = mapped_column(_JSON, nullable=False, default=list)
+    dart_keywords: Mapped[list] = mapped_column(_JSON, nullable=False, default=list)
+    reason_keywords: Mapped[list] = mapped_column(_JSON, nullable=False, default=list)
+    reason_summary: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    reason_us_linked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    reason_meta: Mapped[dict | None] = mapped_column(_JSON, nullable=True)
+    source: Mapped[str] = mapped_column(String(10), nullable=False)  # rank | multi
+    captured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

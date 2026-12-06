@@ -69,3 +69,37 @@ def daily_surge_keywords_enabled() -> bool:
 def daily_surge_keywords_gemini_enabled() -> bool:
     """원인 키워드 Gemini 배치 정제 — false 이거나 GEMINI_API_KEY 가 없으면 1차 규칙 결과만 저장."""
     return _flag("DAILY_SURGE_KEYWORDS_GEMINI_ENABLED", True)
+
+
+def premarket_enabled() -> bool:
+    """장전(NXT 프리마켓) 변동 종목 분석(평일 08:32) — false 면 건너뛴다."""
+    return _flag("PREMARKET_ENABLED", True)
+
+
+def premarket_source() -> str:
+    """장전 시세 출처 — multi(멀티종목 시세 NX 로 직접 정렬)·rank(KIS 순위 API NX, 상위 30)·auto(multi 가 비면 rank)."""
+    v = (_env("PREMARKET_SOURCE") or "auto").lower()
+    return v if v in ("auto", "rank", "multi") else "auto"
+
+
+def _num(name: str, default: float) -> float:
+    try:
+        v = _env(name)
+        return default if v is None else float(v)
+    except ValueError:
+        return default
+
+
+def premarket_min_value() -> float:
+    """장전 후보 최소 거래대금(원) — 기본 5억. 프리마켓은 거래가 적어 소량 거래로 튄 종목을 거른다."""
+    return _num("PREMARKET_MIN_VALUE", 500_000_000)
+
+
+def premarket_min_move() -> float:
+    """장전 후보 최소 |등락률|(%) — 기본 3."""
+    return _num("PREMARKET_MIN_MOVE", 3.0)
+
+
+def premarket_max() -> int:
+    """장전 저장 최대 종목 수 — 기본 50."""
+    return max(1, int(_num("PREMARKET_MAX", 50)))
