@@ -132,4 +132,18 @@ describe('PremarketView', () => {
     cur = await screen.findByRole('list', { name: '15시 상승 종목' })
     expect(within(cur).getAllByRole('listitem').length).toBe(1)
   })
+
+  it('장전 동반 묶음은 상승·하락 제목을 따로 단다', async () => {
+    const t = (id: number, name: string) => ({ id, name, size: 5, moved: 2, source: 'kiwoom' })
+    const g = (id: number, name: string, direction: Api.Direction): Api.SessionGroup => ({
+      theme_id: id, theme_name: name, direction, stock_count: 2, avg_change_rate: direction === 'up' ? 5 : -5,
+      value_sum: 1e9, leader_ticker: 'A', leader_name: '에이', members: ['A', 'B'] })
+    api.listPremarketDates.mockResolvedValue([{ date: '2026-12-07', count: 2 }])
+    api.getPremarket.mockResolvedValue({ ...result([row('A', '에이', 5, { themes: [t(1, '로봇')] }), row('B', '비', -4, { themes: [t(2, '바이오')] })]),
+      groups: [g(1, '로봇', 'up'), g(2, '바이오', 'down')] })
+    renderWithClient(<PremarketView />)
+    expect(await screen.findByRole('region', { name: '동반 상승 테마' })).toBeTruthy()
+    const down = screen.getByRole('region', { name: '동반 하락 테마' })
+    expect(within(down).getByText('바이오')).toBeTruthy()
+  })
 })

@@ -35,10 +35,24 @@ function capturedLabel(iso: string | null): string {
 }
 
 function GroupCards({ groups, active, onPick }: { groups: SessionGroup[]; active: number | null; onPick: (g: SessionGroup) => void }) {
-  if (groups.length === 0) return null
+  // 장전은 상승·하락 묶음이 함께 온다 — 방향별로 제목을 따로 단다
   return (
-    <section aria-label="동반 테마" className="flex flex-col gap-2">
-      <h3 className="text-sm font-bold text-ink">동반 {groups[0].direction === 'down' ? '하락' : '상승'} 테마</h3>
+    <>
+      {(['up', 'down'] as const).map((dir) => (
+        <GroupSection key={dir} dir={dir} groups={groups.filter((g) => g.direction === dir)} active={active} onPick={onPick} />
+      ))}
+    </>
+  )
+}
+
+function GroupSection({ dir, groups, active, onPick }: {
+  dir: 'up' | 'down'; groups: SessionGroup[]; active: number | null; onPick: (g: SessionGroup) => void
+}) {
+  if (groups.length === 0) return null
+  const title = `동반 ${dir === 'down' ? '하락' : '상승'} 테마`
+  return (
+    <section aria-label={title} className="flex flex-col gap-2">
+      <h3 className="text-sm font-bold text-ink">{title}</h3>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {groups.slice(0, 12).map((g) => (
           <button key={`${g.theme_id}-${g.direction}`} type="button" aria-pressed={active === g.theme_id}
