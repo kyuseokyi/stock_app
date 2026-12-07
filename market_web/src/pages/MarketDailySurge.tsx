@@ -30,9 +30,11 @@ const VIEWS: { id: SurgeTab; label: string; count: (d: SurgeDate) => number }[] 
   { id: 'surge', label: '급등주 +10~+30%', count: (d) => d.surge_count },
   { id: 'plunge', label: '급락주 -10~-30%', count: (d) => d.plunge_count },
 ]
-// 시간대 — 장 마감(22:10 집계, 기본) · 장전(NXT 프리마켓 08:32 집계, docs/superpowers/specs/2026-12-07-premarket-movers-design.md)
-type Session = 'close' | 'pre'
-const SESSIONS: { id: Session; label: string }[] = [{ id: 'close', label: '장 마감' }, { id: 'pre', label: '장전(NXT 프리마켓)' }]
+// 시간대 — 장 마감(22:10 집계, 기본) · 장전(08:32, 2026-12-07-premarket-movers-design.md) · 15시 종가매매(15:00, 2026-12-07-close-bet-design.md)
+type Session = 'close' | 'pre' | 'close_bet'
+const SESSIONS: { id: Session; label: string }[] = [
+  { id: 'close', label: '장 마감' }, { id: 'pre', label: '장전(NXT 프리마켓)' }, { id: 'close_bet', label: '장중 15시(종가매매)' },
+]
 const BANDS: { id: SurgeBand; label: string }[] = [
   { id: 'all', label: '전체 10~30%' }, { id: '25_30', label: '±25~30% 상·하한가' },
   { id: '15_25', label: '±15~25%' }, { id: '10_15', label: '±10~15%' },
@@ -141,7 +143,7 @@ export default function MarketDailySurge() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="급등락·거래대금 분석"
-        description="장 마감 종가 기준 거래대금 상위·급등·급락 종목을 조회하고, 종목별 테마·공시·원인 키워드·이유 메모·네이버 뉴스를 확인합니다. '장전'은 NXT 프리마켓(08:30 무렵) 변동 종목입니다." />
+        description="장 마감 종가 기준 거래대금 상위·급등·급락 종목을 조회하고, 종목별 테마·공시·원인 키워드·이유 메모·네이버 뉴스를 확인합니다. '장전'은 NXT 프리마켓(08:30 무렵) 변동 종목, '장중 15시'는 종가매매용 상승 종목·동반 테마입니다." />
 
       {/* 시간대 전환 — 아래 '보기' 탭(거래대금·급등·급락)과 겹치지 않게 탭이 아닌 눌림 버튼 묶음 */}
       <div role="group" aria-label="시간대" className="flex gap-2">
@@ -153,7 +155,7 @@ export default function MarketDailySurge() {
         ))}
       </div>
 
-      {session === 'pre' ? <PremarketView /> : (<>
+      {session !== 'close' ? <PremarketView key={session} session={session} /> : (<>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" aria-label="이전 거래일" disabled={idx < 0 || idx >= dates.length - 1}
           onClick={() => go(dates[idx + 1].date)}

@@ -508,6 +508,9 @@ uv run pytest tests/test_universe_cooldown.py    # 특정 파일
 | `PREMARKET_ENABLED` | collector | `true` | 장전(NXT 프리마켓) 변동 종목 분석 — 평일 08:32, market_web 급등락 화면 '장전'. `false` 면 건너뜀 |
 | `PREMARKET_SOURCE` | collector | `auto` | 장전 시세 출처 — `multi`(멀티종목 시세 NX 로 보통주 전체 직접 정렬, 약 85회 호출)·`rank`(NX 거래대금 순위, 상위 30)·`auto`(multi 가 비면 rank) |
 | `PREMARKET_MIN_VALUE` / `PREMARKET_MIN_MOVE` / `PREMARKET_MAX` | collector | `500000000` / `3` / `50` | 장전 후보 문턱 — 거래대금(원)·\|등락률\|(%)·최대 종목 수 |
+| `CLOSE_BET_ENABLED` | collector | `true` | 장중 15시(종가매매) 상승 종목·동반 테마 분석 — 평일 15:00(14:40~15:20 에만), market_web 급등락 '장중 15시' |
+| `CLOSE_BET_SOURCE` | collector | `auto` | 15시 시세 출처 — `multi`(멀티종목 시세 UN, 거래 없던 종목만 J)·`rank`(UN 순위 API)·`auto`(multi 가 비면 rank) |
+| `CLOSE_BET_MIN_VALUE` / `CLOSE_BET_MIN_MOVE` / `CLOSE_BET_MAX` | collector | `3000000000` / `4` / `80` | 15시 후보 문턱 — 거래대금(원)·상승률(%)·최대 종목 수 |
 | `NAVER_SEARCH_CLIENT_ID` / `NAVER_SEARCH_CLIENT_SECRET` | collector(ai_analyst) | (없음) | 네이버 검색(뉴스) Open API — **소셜 로그인 키(`NAVER_CLIENT_*`)와 별개**. 없으면 뉴스 없이 AI 분석 |
 | `OPENDART_API_KEY` | collector(ai_analyst) | (없음) | DART 공시(스크리너 정성 평가 지뢰 탐지). 없으면 공시 없이 평가 |
 | `KRX_ID` / `KRX_PW` | collector(ai_analyst) | (없음) | pykrx 투자자 수급 조회용 KRX 로그인. 없으면 CH `investor_daily`(KIS) 집계로 폴백 — 연기금 없음·기준일이 전 거래일일 수 있음 |

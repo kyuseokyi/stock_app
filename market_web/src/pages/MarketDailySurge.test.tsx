@@ -35,8 +35,8 @@ vi.mock('../api/dailySurge', () => ({
   rebuild: (d: string) => api.rebuild(d),
   putKeywords: (b: Api.KeywordOverride) => api.putKeywords(b),
   deleteKeywords: (d: string, t: string) => api.deleteKeywords(d, t),
-  listPremarketDates: () => api.listPremarketDates(),
-  getPremarket: (d: string) => api.getPremarket(d),
+  listPremarketDates: (s?: Api.MoverSession) => api.listPremarketDates(s),
+  getPremarket: (d: string, s?: Api.MoverSession) => api.getPremarket(d, s),
 }))
 const showToast = vi.fn()
 vi.mock('../lib/toast', () => ({ showToast: (...a: unknown[]) => showToast(...a) }))
@@ -99,8 +99,10 @@ describe('MarketDailySurge', () => {
     expect(api.listPremarketDates).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: '장전(NXT 프리마켓)' }))
     expect(await screen.findByText('코나아이')).toBeTruthy()
-    expect(api.getPremarket).toHaveBeenCalledWith('2026-12-07')
+    expect(api.getPremarket).toHaveBeenCalledWith('2026-12-07', 'pre')
     expect(screen.queryByRole('table')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '장중 15시(종가매매)' }))
+    await waitFor(() => expect(api.listPremarketDates).toHaveBeenCalledWith('close_bet'))
   })
 
   it('날짜를 받고 첫 날짜의 거래대금 상위를 보여 준다', async () => {
