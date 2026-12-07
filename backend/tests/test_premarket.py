@@ -126,7 +126,7 @@ def test_multi_source_stops_after_consecutive_failures_and_raises():
 def test_multi_source_retries_a_batch_once():
     codes = [f"{i:06d}" for i in range(3)]
     c = FakeClient(multi={code: _multi_row(code) for code in codes}, fail_multi=1)
-    got = S.multi_source(c, lambda: codes, pause=lambda _s: None)()
+    got = S.multi_source(c, lambda: codes, pause=lambda _s: None)()  # NX 장전 — 대체 시장코드 없음
     assert len(got) == 3 and len(c.calls) == 2
 
 
@@ -444,3 +444,35 @@ def test_close_bet_task_window(monkeypatch):
     assert task.CLOSE_BET.market == "UN" and task.CLOSE_BET.fallback == "J" and task.CLOSE_BET.up_only
     assert task.lock_key("2026-12-07") == "lock:premarket:2026-12-07"  # 장전 잠금 키는 예전 그대로
     assert task.lock_key("2026-12-07", "close_bet") == "lock:premarket:close_bet:2026-12-07"
+
+
+
+def test_multi_source_un_batch_rejected_falls_back_to_j_for_the_batch():
+    codes = ["000001", "293490"]
+
+    class Reject(FakeClient):
+        def _request_with_retry(self, method, url, tr_id, params):
+            self.calls.append((tr_id, params))
+            if params["FID_COND_MRKT_DIV_CODE_1"] == "UN":
+                raise RuntimeError("rt_cd=1 NXT 미상장 포함")
+            return {"output": [_multi_row(v) for k, v in params.items() if k.startswith("FID_INPUT_ISCD_")]}
+
+    c = Reject()
+    got = S.multi_source(c, lambda: codes, pause=lambda _s: None, market="UN", fallback="J")()
+    assert sorted(q.ticker for q in got) == codes
+    assert [p["FID_COND_MRKT_DIV_CODE_1"] for _t, p in c.calls] == ["UN", "UN", "J"]
+
+
+def test_close_bet_retry_skips_when_already_stored(monkeypatch):
+    from apps.collector.tasks import premarket as task
+
+    monkeypatch.setenv("CLOSE_BET_ENABLED", "true")
+    monkeypatch.setattr(task, "_now_kst", lambda: datetime(2026, 12, 7, 15, 8, tzinfo=KST))
+    monkeypatch.setattr(task, "_stored_today", lambda kind, d: 40)
+    assert "이미 집계됨" in task.analyze_close_bet.run(scheduled=True, only_if_missing=True)["skipped"]
+
+
+def test_run_messages_use_session_label():
+    stored = []
+    deps = _deps(stored, quotes=[])
+    assert run_premarket(deps, min_value=0, min_move=0, limit=5, label="15시 종가매매")["skipped"].startswith("15시")

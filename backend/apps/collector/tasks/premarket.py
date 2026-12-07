@@ -123,7 +123,17 @@ def lock_key(day: str, kind: str = "pre") -> str:
     return f"{LOCK_PREFIX}{day}" if kind == "pre" else f"{LOCK_PREFIX}{kind}:{day}"
 
 
-def _analyze(spec: Spec, scheduled: bool) -> dict:
+def _stored_today(kind: str, d: date) -> int:
+    from sqlalchemy import func, select
+
+    from shared.daily_surge_models import PremarketMover
+
+    with SyncSessionLocal() as db:
+        return int(db.scalar(select(func.count()).select_from(PremarketMover)
+                             .where(PremarketMover.trade_date == d, PremarketMover.session == kind)) or 0)
+
+
+def _analyze(spec: Spec, scheduled: bool, only_if_missing: bool = False) -> dict:
     today = _today_kst()
     if not spec.enabled():
         return {"skipped": f"스위치 꺼짐({spec.label})"}
@@ -134,6 +144,8 @@ def _analyze(spec: Spec, scheduled: bool) -> dict:
     if not (start <= now < end):
         return {"skipped": f"{spec.label} 시간 아님({now.strftime('%H:%M')} — {start:%H:%M}~{end:%H:%M} 만)"}
     day = today.isoformat()
+    if only_if_missing and _stored_today(spec.kind, today) > 0:
+        return {"skipped": f"이미 집계됨({spec.label} {day})"}
     r = get_sync_redis()
     token = uuid.uuid4().hex
     key = lock_key(day, spec.kind)
@@ -141,7 +153,7 @@ def _analyze(spec: Spec, scheduled: bool) -> dict:
         return {"skipped": f"실행 중({spec.label} {day})"}
     try:
         out = run_premarket(build_deps(spec), min_value=spec.min_value(), min_move=spec.min_move(),
-                            limit=spec.max_rows(), up_only=spec.up_only)
+                            limit=spec.max_rows(), up_only=spec.up_only, label=spec.label)
         out["session"] = spec.kind
         log.info("%s 분석 %s: %s", spec.label, day, out)
         return out
@@ -160,8 +172,9 @@ def analyze_premarket(scheduled: bool = False) -> dict:
 
 
 @celery_app.task(name=CLOSE_BET_TASK_NAME)
-def analyze_close_bet(scheduled: bool = False) -> dict:
-    return _analyze(CLOSE_BET, scheduled)
+def analyze_close_bet(scheduled: bool = False, only_if_missing: bool = False) -> dict:
+    """15:01 본 실행 + 15:08 보충(only_if_missing — 본 실행이 KIS 한도·일부 실패로 저장을 못 했을 때만)."""
+    return _analyze(CLOSE_BET, scheduled, only_if_missing)
 
 
 __all__ = ["CLOSE_BET", "PRE", "analyze_close_bet", "analyze_premarket", "build_deps"]

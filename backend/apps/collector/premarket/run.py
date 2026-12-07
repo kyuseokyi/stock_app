@@ -111,7 +111,8 @@ def _attach_themes(rows: list[dict], deps: Deps, out: dict) -> None:
         log.exception("장중 세션 분석: 보충 테마(KIS) 조회 실패")
 
 
-def run_premarket(deps: Deps, *, min_value: float, min_move: float, limit: int, up_only: bool = False) -> dict:
+def run_premarket(deps: Deps, *, min_value: float, min_move: float, limit: int, up_only: bool = False,
+                  label: str = "장전") -> dict:
     t = deps.today()
     p = deps.prev_date(t)
     if p is None:
@@ -119,10 +120,10 @@ def run_premarket(deps: Deps, *, min_value: float, min_move: float, limit: int, 
     try:
         quotes, source = deps.quotes()
     except IncompleteQuotes as e:  # 일부만 모였으면 저장하지 않는다(같은 날 앞선 결과 보존)
-        log.warning("장전 분석: %s — 저장하지 않음", e)
-        return {"skipped": f"장전 시세 일부 실패 — 저장 안 함({e})", "date": t.isoformat()}
+        log.warning("%s 분석: %s — 저장하지 않음", label, e)
+        return {"skipped": f"{label} 시세 일부 실패 — 저장 안 함({e})", "date": t.isoformat()}
     if not quotes:
-        return {"skipped": f"장전 시세 없음({source})", "date": t.isoformat()}
+        return {"skipped": f"{label} 시세 없음({source})", "date": t.isoformat()}
     rows = select_rows(quotes, deps.profiles(), min_value=min_value, min_move=min_move, limit=limit, up_only=up_only)
     out: dict = {"date": t.isoformat(), "prev_date": p.isoformat(), "source": source,
                  "quotes": len(quotes), "picked": len(rows)}
@@ -132,7 +133,7 @@ def run_premarket(deps: Deps, *, min_value: float, min_move: float, limit: int, 
     try:
         sectors = deps.sectors()
     except Exception:  # noqa: BLE001 — 업종 이름은 보조 정보
-        log.exception("장전 분석: 업종 조회 실패")
+        log.exception("%s 분석: 업종 조회 실패", label)
         sectors = {}
     for r in rows:
         r["sector_name"] = sectors.get(r["ticker"]) or None
@@ -144,7 +145,7 @@ def run_premarket(deps: Deps, *, min_value: float, min_move: float, limit: int, 
         try:
             out["keywords"] = deps.keywords(p, t, rows)
         except Exception as e:  # noqa: BLE001 — 원인 키워드는 보조 정보(실패해도 시세는 저장, 이전 키워드 유지)
-            log.exception("장전 분석: 원인 키워드 실패")
+            log.exception("%s 분석: 원인 키워드 실패", label)
             out["keywords_error"] = repr(e)[:200]
     out["saved"] = deps.store(t, rows, source, deps.now())
     out["up"] = sum(1 for r in rows if r["is_up"])

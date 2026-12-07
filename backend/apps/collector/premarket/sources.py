@@ -19,6 +19,7 @@ TR_MULTI_PRICE = "FHKST11300006"
 MULTI_BATCH = 30  # 멀티종목 시세 한 번에 최대 30종목
 MULTI_MAX_FAIL = 5  # 묶음 조회가 연달아 이만큼 실패하면 멈춘다(KIS 장애 때 수십 번 헛호출 방지)
 MULTI_TRIES = 2  # 묶음마다 시도 횟수 — rt_cd 오류(초당 한도 등)는 클라이언트가 재시도하지 않아 여기서 한 번 더
+RETRY_PAUSE = 1.0  # 재시도 전 대기(초) — 초당 한도에 걸렸을 때 숨 돌리기
 
 
 class IncompleteQuotes(RuntimeError):
@@ -150,7 +151,20 @@ def multi_source(client, tickers: Callable[[], list[str]], pause: Callable[[floa
     """
     base = client.cfg.base_url
 
-    def collect(codes: list[str], mkt: str) -> tuple[list[Quote], int, int]:
+    def ask(chunk: list[str], mkt: str):
+        rows = None
+        for attempt in range(MULTI_TRIES):
+            try:
+                return client._request_with_retry(
+                    "get", f"{base}/uapi/domestic-stock/v1/quotations/intstock-multprice",
+                    TR_MULTI_PRICE, multi_params(chunk, mkt)).get("output"), True
+            except Exception as e:  # noqa: BLE001 — 한 번 더, 그래도 실패면 호출한 쪽이 판단
+                log.warning("멀티종목(%s) 조회 실패(%s, %d번째)", mkt, type(e).__name__, attempt + 1)
+                if attempt + 1 < MULTI_TRIES:
+                    pause(RETRY_PAUSE)
+        return rows, False
+
+    def collect(codes: list[str], mkt: str, alt: str | None = None) -> tuple[list[Quote], int, int]:
         batches = [codes[i:i + MULTI_BATCH] for i in range(0, len(codes), MULTI_BATCH)]
         out: list[Quote] = []
         failed = streak = 0
@@ -159,18 +173,10 @@ def multi_source(client, tickers: Callable[[], list[str]], pause: Callable[[floa
                 failed += len(batches) - n
                 log.warning("멀티종목(%s) 조회 연속 실패 %d회 — 중단(%d/%d 묶음)", mkt, streak, n, len(batches))
                 break
-            rows = None
-            for attempt in range(MULTI_TRIES):
-                try:
-                    rows = client._request_with_retry(
-                        "get", f"{base}/uapi/domestic-stock/v1/quotations/intstock-multprice",
-                        TR_MULTI_PRICE, multi_params(chunk, mkt)).get("output")
-                    break
-                except Exception as e:  # noqa: BLE001 — 한 번 더, 그래도 실패면 빠진 묶음으로 센다
-                    log.warning("멀티종목(%s) 조회 실패(%s, %d번째)", mkt, type(e).__name__, attempt + 1)
-                    if attempt + 1 < MULTI_TRIES:
-                        pause(0.5)
-            else:
+            rows, ok = ask(chunk, mkt)
+            if not ok and alt:  # UN 이 묶음째 거절하면(NXT 미상장 섞임 등) 그 묶음을 J 로 — 'UN 먼저, 안 되면 J'
+                rows, ok = ask(chunk, alt)
+            if not ok:
                 failed += 1
                 streak += 1
                 continue
@@ -180,7 +186,7 @@ def multi_source(client, tickers: Callable[[], list[str]], pause: Callable[[floa
 
     def fetch() -> list[Quote]:
         codes = tickers()
-        out, failed, total = collect(codes, market)
+        out, failed, total = collect(codes, market, fallback)
         if fallback and not failed:
             got = {q.ticker for q in out}
             more, f2, t2 = collect([c for c in codes if c not in got], fallback)

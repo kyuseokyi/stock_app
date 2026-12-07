@@ -165,11 +165,18 @@ celery_app.conf.beat_schedule = {
     },
     # 장중 15시 종가매매 — 상승 종목·동반 상승 테마·원인(UN 시세, 비면 J). 종가 단일가(15:20) 전에 결과
     # 설계 docs/superpowers/specs/2026-12-07-close-bet-design.md
+    # 정각을 비켜 15:01(다른 장중 KIS 작업과 겹치지 않게), 저장 못 한 날만 15:08 한 번 더
     "analyze-close-bet": {
         "task": "collector.analyze_close_bet",
-        "schedule": crontab(hour=15, minute=0, day_of_week="mon-fri"),
+        "schedule": crontab(hour=15, minute=1, day_of_week="mon-fri"),
         "kwargs": {"scheduled": True},
-        "options": {"expires": 600},
+        "options": {"expires": 300},
+    },
+    "analyze-close-bet-retry": {
+        "task": "collector.analyze_close_bet",
+        "schedule": crontab(hour=15, minute=8, day_of_week="mon-fri"),
+        "kwargs": {"scheduled": True, "only_if_missing": True},
+        "options": {"expires": 300},
     },
     "analyze-daily-surge": {
         "task": "collector.analyze_daily_surge",
