@@ -16,7 +16,7 @@ from apps.collector.daily_surge import keywords as K
 from apps.collector.daily_surge.rss_fetcher import Article
 from apps.collector.premarket import repository as repo
 from apps.collector.premarket import sources as S
-from apps.collector.premarket.run import Deps, run_premarket, select_rows
+from apps.collector.premarket.run import Deps, qualified, run_premarket, select_rows
 from shared.daily_surge_models import PremarketMover
 from shared.models import Base
 
@@ -189,6 +189,8 @@ def test_select_rows_limit():
     quotes = [Q(f"T{i}", 5, 1e9 + i) for i in range(10)]
     rows = select_rows(quotes, profiles, min_value=0, min_move=0, limit=3)
     assert [r["ticker"] for r in rows] == ["T9", "T8", "T7"]
+    # 상한 전 통과 수 — 실행 통계 qualified(상한에 걸렸는지 판단)
+    assert len(qualified(quotes, profiles, min_value=0, min_move=0)) == 10
 
 
 # ---------------------------------------------------------------- 실행 흐름

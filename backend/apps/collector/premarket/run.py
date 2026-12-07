@@ -37,6 +37,16 @@ class Deps:
     fallback_themes: Callable[[], dict[int, tuple[str, list[str]]]] = lambda: {}  # noqa: E731
 
 
+def qualified(quotes: list[Quote], profiles: dict[str, tuple[str, bool]], *, min_value: float,
+              min_move: float, up_only: bool = False) -> list[Quote]:
+    """문턱(보통주·거래대금·등락률)을 넘은 종목 전부, 거래대금 큰 순 — 상한(limit) 자르기 전."""
+    out = [q for q in quotes
+           if profiles.get(q.ticker, ("", False))[1] and q.trading_value >= min_value
+           and (q.change_rate >= min_move if up_only else abs(q.change_rate) >= min_move)]
+    out.sort(key=lambda q: -q.trading_value)
+    return out
+
+
 def select_rows(quotes: list[Quote], profiles: dict[str, tuple[str, bool]], *, min_value: float,
                 min_move: float, limit: int, top_n: int = TOP_VALUE_N, up_only: bool = False) -> list[dict]:
     """보통주 중 거래대금 ≥ min_value 이고 |등락률| ≥ min_move 인 종목을 거래대금 큰 순으로 최대 limit.
@@ -44,10 +54,7 @@ def select_rows(quotes: list[Quote], profiles: dict[str, tuple[str, bool]], *, m
     up_only(15시 종가매매): 상승 종목만(등락률 ≥ min_move).
     is_surge/is_plunge 는 원인 키워드·테마 묶음(방향 판단)이 읽는 이름이라 is_up/is_down 과 함께 채운다.
     """
-    picked = [q for q in quotes
-              if profiles.get(q.ticker, ("", False))[1] and q.trading_value >= min_value
-              and (q.change_rate >= min_move if up_only else abs(q.change_rate) >= min_move)]
-    picked.sort(key=lambda q: -q.trading_value)
+    picked = qualified(quotes, profiles, min_value=min_value, min_move=min_move, up_only=up_only)
     rows: list[dict] = []
     for i, q in enumerate(picked[:limit]):
         up, down = q.change_rate > 0, q.change_rate < 0
@@ -124,9 +131,12 @@ def run_premarket(deps: Deps, *, min_value: float, min_move: float, limit: int, 
         return {"skipped": f"{label} 시세 일부 실패 — 저장 안 함({e})", "date": t.isoformat()}
     if not quotes:
         return {"skipped": f"{label} 시세 없음({source})", "date": t.isoformat()}
-    rows = select_rows(quotes, deps.profiles(), min_value=min_value, min_move=min_move, limit=limit, up_only=up_only)
+    profiles = deps.profiles()
+    rows = select_rows(quotes, profiles, min_value=min_value, min_move=min_move, limit=limit, up_only=up_only)
+    n_ok = len(qualified(quotes, profiles, min_value=min_value, min_move=min_move, up_only=up_only))
+    # qualified > picked 이면 상한(limit)에 걸려 거래대금 작은 종목이 빠진 것 — 문턱·상한 조정 근거
     out: dict = {"date": t.isoformat(), "prev_date": p.isoformat(), "source": source,
-                 "quotes": len(quotes), "picked": len(rows)}
+                 "quotes": len(quotes), "qualified": n_ok, "picked": len(rows)}
     if not rows:
         out["skipped"] = "문턱을 넘은 종목 없음"
         return out

@@ -158,7 +158,8 @@ class RssFetcher:
         except Exception as e:  # noqa: BLE001 — 한 피드 실패가 집계를 막지 않게
             self._streak += 1
             self.failed += 1
-            log.warning("RSS 실패(%s): %s", press, type(e).__name__)
+            code = getattr(getattr(e, "response", None), "status_code", None)  # 429·503 구분용(주소는 남기지 않는다)
+            log.warning("RSS 실패(%s): %s%s", press, type(e).__name__, f" {code}" if code else "")
             return None
         arts = _parse(raw, press)
         if arts is None:  # 200 이지만 RSS 가 아님(동의·차단 페이지) — 실패로 센다

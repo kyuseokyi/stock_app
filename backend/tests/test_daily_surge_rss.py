@@ -125,6 +125,21 @@ def test_fetcher_stops_after_consecutive_failures():
     assert len(calls) == 5 and f.stopped and f.failed == 8
 
 
+def test_fetcher_logs_http_status_code(caplog):
+    import httpx
+
+    def get(url):
+        req = httpx.Request("GET", url)
+        raise httpx.HTTPStatusError("x", request=req, response=httpx.Response(429, request=req))
+
+    clock = _Clock()
+    f = R.RssFetcher(get=get, sleep=clock.sleep, monotonic=clock.monotonic)
+    with caplog.at_level("WARNING"):
+        assert f.fetch("https://news.google.com/rss?q=x", "Google") is None
+    assert "RSS 실패(Google): HTTPStatusError 429" in caplog.text
+    assert "news.google.com" not in caplog.text  # 주소(검색어)는 로그에 남기지 않는다
+
+
 def test_fetcher_resets_streak_on_success_and_spaces_calls():
     seq = iter([OSError("x"), GOOGLE, OSError("y"), GOOGLE])
     clock = _Clock()
