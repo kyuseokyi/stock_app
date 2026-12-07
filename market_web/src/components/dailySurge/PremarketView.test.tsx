@@ -10,8 +10,8 @@ const api = {
   getPremarket: vi.fn<typeof Api.getPremarket>(),
 }
 vi.mock('../../api/dailySurge', () => ({
-  listPremarketDates: () => api.listPremarketDates(),
-  getPremarket: (d: string) => api.getPremarket(d),
+  listPremarketDates: (s?: Api.MoverSession) => api.listPremarketDates(s),
+  getPremarket: (d: string, s?: Api.MoverSession) => api.getPremarket(d, s),
 }))
 
 import PremarketView from './PremarketView'
@@ -37,7 +37,7 @@ describe('PremarketView', () => {
     renderWithClient(<PremarketView />)
     const ul = await list()
     expect(within(ul).getByText('에이')).toBeTruthy()
-    expect(api.getPremarket).toHaveBeenCalledWith('2026-12-07')
+    expect(api.getPremarket).toHaveBeenCalledWith('2026-12-07', 'pre')
     expect(screen.getByText(/수집 08:32/)).toBeTruthy()
   })
 
@@ -100,5 +100,50 @@ describe('PremarketView', () => {
     renderWithClient(<PremarketView />)
     const ul = await list()
     expect(within(ul).getAllByRole('listitem').length).toBe(20)
+  })
+
+  it('15시(종가매매) — 동반 테마 카드로 거르고, 테마 배지·상한가 근접·대장 표시, 방향 거르기는 없다', async () => {
+    const robot = { id: 7, name: '로봇', size: 30, moved: 2, source: 'kiwoom' }
+    const power = { id: 9, name: '전력', size: 20, moved: 1, source: 'kiwoom' }
+    api.listPremarketDates.mockResolvedValue([{ date: '2026-12-07', count: 3 }])
+    api.getPremarket.mockResolvedValue({
+      ...result([
+        row('R2', '로봇둘', 29.8, { themes: [robot], is_theme_leader: true, primary_theme_name: '로봇' }),
+        row('R1', '로봇하나', 12, { themes: [robot] }),
+        row('P1', '전력하나', 6, { themes: [power] }),
+      ]),
+      session: 'close_bet',
+      groups: [{ theme_id: 7, theme_name: '로봇', direction: 'up', stock_count: 2, avg_change_rate: 20.9, value_sum: 2e9,
+        leader_ticker: 'R2', leader_name: '로봇둘', members: ['R2', 'R1'] }],
+    })
+    renderWithClient(<PremarketView session="close_bet" />)
+    const ul = await screen.findByRole('list', { name: '15시 상승 종목' })
+    expect(api.listPremarketDates).toHaveBeenCalledWith('close_bet')
+    expect(api.getPremarket).toHaveBeenCalledWith('2026-12-07', 'close_bet')
+    expect(screen.queryByRole('button', { name: '하락' })).toBeNull()
+    expect(within(ul).getByText('상한가 근접')).toBeTruthy()
+    expect(within(ul).getByText('대장')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '테마 로봇 종목만 보기' }))
+    let cur = await screen.findByRole('list', { name: '15시 상승 종목' })
+    expect(within(cur).queryByText('전력하나')).toBeNull()
+    expect(within(cur).getByText('로봇하나')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '테마 로봇 거르기 해제' }))
+    fireEvent.click(screen.getByRole('button', { name: '테마 전력 종목만 보기 (전력하나)' }))  // 종목의 테마 배지
+    cur = await screen.findByRole('list', { name: '15시 상승 종목' })
+    expect(within(cur).getAllByRole('listitem').length).toBe(1)
+  })
+
+  it('장전 동반 묶음은 상승·하락 제목을 따로 단다', async () => {
+    const t = (id: number, name: string) => ({ id, name, size: 5, moved: 2, source: 'kiwoom' })
+    const g = (id: number, name: string, direction: Api.Direction): Api.SessionGroup => ({
+      theme_id: id, theme_name: name, direction, stock_count: 2, avg_change_rate: direction === 'up' ? 5 : -5,
+      value_sum: 1e9, leader_ticker: 'A', leader_name: '에이', members: ['A', 'B'] })
+    api.listPremarketDates.mockResolvedValue([{ date: '2026-12-07', count: 2 }])
+    api.getPremarket.mockResolvedValue({ ...result([row('A', '에이', 5, { themes: [t(1, '로봇')] }), row('B', '비', -4, { themes: [t(2, '바이오')] })]),
+      groups: [g(1, '로봇', 'up'), g(2, '바이오', 'down')] })
+    renderWithClient(<PremarketView />)
+    expect(await screen.findByRole('region', { name: '동반 상승 테마' })).toBeTruthy()
+    const down = screen.getByRole('region', { name: '동반 하락 테마' })
+    expect(within(down).getByText('바이오')).toBeTruthy()
   })
 })

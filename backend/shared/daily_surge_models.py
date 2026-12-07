@@ -112,16 +112,19 @@ class DailySurgeKeywordOverride(Base):
 
 
 class PremarketMover(Base):
-    """장전(NXT 프리마켓 08:00~08:50) 변동 종목 — 평일 08:32 집계가 날짜 단위로 통째 교체한다.
+    """장중 세션 변동 종목 — session 별로 날짜 단위 통째 교체.
 
-    장 마감 급등락(daily_surge_stocks)과 표를 나눠 22:10 집계에 영향이 없게 했다. 동시호가(KRX 예상체결)는 쓰지 않는다.
-    설계: docs/superpowers/specs/2026-12-07-premarket-movers-design.md
+    - pre: 장전(NXT 프리마켓 08:00~08:50) 평일 08:32. 동시호가(KRX 예상체결)는 쓰지 않는다.
+    - close_bet: 장중 15시(종가매매) 상승 종목 평일 15:00, 시세 UN(비면 J).
+    장 마감 급등락(daily_surge_stocks)과 표를 나눠 22:10 집계에 영향이 없게 했다.
+    설계: docs/superpowers/specs/2026-12-07-premarket-movers-design.md · 2026-12-07-close-bet-design.md
     """
 
     __tablename__ = "premarket_movers"
     __table_args__ = (Index("ix_premarket_movers_trade_date", "trade_date"),)
 
     trade_date: Mapped[date] = mapped_column(Date, primary_key=True)
+    session: Mapped[str] = mapped_column(String(10), primary_key=True, default="pre")  # pre | close_bet
     ticker: Mapped[str] = mapped_column(String(20), primary_key=True)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     market: Mapped[str] = mapped_column(String(10), nullable=False, default="")
@@ -134,6 +137,10 @@ class PremarketMover(Base):
     is_down: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     is_top_value: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     sector_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    themes: Mapped[list] = mapped_column(_JSON, nullable=False, default=list)  # [{id,name,size,moved,source}] 최대 5
+    primary_theme_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    primary_theme_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    is_theme_leader: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     dart_items: Mapped[list] = mapped_column(_JSON, nullable=False, default=list)
     dart_keywords: Mapped[list] = mapped_column(_JSON, nullable=False, default=list)
     reason_keywords: Mapped[list] = mapped_column(_JSON, nullable=False, default=list)

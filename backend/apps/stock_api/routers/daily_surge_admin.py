@@ -102,17 +102,21 @@ async def list_dates(limit: int = Query(60, ge=1, le=250), _a: User = Depends(_v
     return await svc.dates(db, limit)
 
 
+SessionKind = Literal["pre", "close_bet"]
+
+
 @router.get("/premarket/dates")
-async def list_premarket_dates(limit: int = Query(60, ge=1, le=250), _a: User = Depends(_view),
-                               db: AsyncSession = Depends(get_db)):
-    """장전(NXT 프리마켓 08:32 집계) 날짜와 종목 수 — 최신 날짜부터."""
-    return await svc.premarket_dates(db, limit)
+async def list_premarket_dates(limit: int = Query(60, ge=1, le=250), session: SessionKind = "pre",
+                               _a: User = Depends(_view), db: AsyncSession = Depends(get_db)):
+    """세션별 집계 날짜와 종목 수 — 최신 날짜부터. session: pre(장전 08:32, 기본) · close_bet(15시 종가매매)."""
+    return await svc.premarket_dates(db, limit, session)
 
 
 @router.get("/premarket")
-async def list_premarket(date: Date, _a: User = Depends(_view), db: AsyncSession = Depends(get_db)):
-    """그날 장전 변동 종목(거래대금 큰 순, 최대 50) — 시세·공시·원인 키워드."""
-    return await svc.premarket_list(db, date)
+async def list_premarket(date: Date, session: SessionKind = "pre", _a: User = Depends(_view),
+                         db: AsyncSession = Depends(get_db)):
+    """그날 세션 변동 종목(거래대금 큰 순) — 시세·테마·동반 묶음(groups)·공시·원인 키워드."""
+    return await svc.premarket_list(db, date, session)
 
 
 @router.get("")

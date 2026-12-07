@@ -552,7 +552,7 @@ async def test_keyword_override_permissions(api, maker, tier, code):
 
 
 # ---------------------------------------------------------------- 장전(NXT 프리마켓)
-def _pm(ticker, rate, value, *, d=T, keywords=None, meta=None):
+def _pm(ticker, rate, value, *, d=T, keywords=None, meta=None, session="pre", themes=None):
     from datetime import datetime, timezone
 
     from shared.daily_surge_models import PremarketMover
@@ -561,6 +561,7 @@ def _pm(ticker, rate, value, *, d=T, keywords=None, meta=None):
         trade_date=d, ticker=ticker, name=f"이름{ticker}", market="KOSPI", price=1000.0, prev_close=950.0,
         change_rate=rate, volume=10, trading_value=value, is_up=rate > 0, is_down=rate < 0, is_top_value=True,
         dart_items=[], dart_keywords=[], reason_keywords=keywords or [], reason_meta=meta, source="multi",
+        session=session, themes=themes or [],
         captured_at=datetime(2026, 11, 25, 23, 32, tzinfo=timezone.utc),
     )
 
@@ -580,7 +581,8 @@ async def test_premarket_list_and_dates(api, maker):
     assert a["reason_keywords"] == ["실적"] and a["reason_source"] == "hybrid" and a["is_up"]
     assert body["source"] == "multi" and body["captured_at"].startswith("2026-11-25T23:32")
     empty = (await client.get(f"{BASE}/premarket", params={"date": "2026-01-02"})).json()
-    assert empty == {"date": "2026-01-02", "items": [], "captured_at": None, "source": None}
+    assert empty == {"date": "2026-01-02", "session": "pre", "items": [], "groups": [], "captured_at": None,
+                     "source": None}
 
 
 @pytest.mark.parametrize("tier,code", [("EDITOR", 403), ("ANALYST", 200)])
@@ -589,3 +591,29 @@ async def test_premarket_permissions(api, maker, tier, code):
     state["user"] = await _seed(maker, tier=tier)
     assert (await client.get(f"{BASE}/premarket/dates")).status_code == code
     assert (await client.get(f"{BASE}/premarket", params={"date": T.isoformat()})).status_code == code
+
+
+async def test_close_bet_session_is_separate_and_groups_by_theme(api, maker):
+    client, state = api
+    state["user"] = await _seed(maker)
+    robot = {"id": 7, "name": "로봇", "size": 30, "moved": 2, "source": "kiwoom"}
+    power = {"id": 9, "name": "전력", "size": 20, "moved": 1, "source": "kiwoom"}
+    async with maker() as s:
+        s.add_all([_pm("A", 5.0, 9e8),  # 장전 — 15시 목록에 섞이지 않는다
+                   _pm("R1", 12.0, 5e10, session="close_bet", themes=[robot]),
+                   _pm("R2", 8.0, 9e10, session="close_bet", themes=[robot, power]),
+                   _pm("P1", 6.0, 3e10, session="close_bet", themes=[power])])
+        await s.commit()
+    params = {"date": T.isoformat(), "session": "close_bet"}
+    body = (await client.get(f"{BASE}/premarket", params=params)).json()
+    assert body["session"] == "close_bet" and [i["ticker"] for i in body["items"]] == ["R2", "R1", "P1"]
+    assert body["items"][0]["themes"][0]["name"] == "로봇"
+    groups = body["groups"]
+    assert [(g["theme_name"], g["stock_count"]) for g in groups] == [("로봇", 2), ("전력", 2)]  # 대금 합 큰 순(로봇 14e10 > 전력 12e10)
+    robot_g = next(g for g in groups if g["theme_id"] == 7)
+    assert robot_g["leader_ticker"] == "R2" and robot_g["avg_change_rate"] == 10.0 and robot_g["direction"] == "up"
+    assert (await client.get(f"{BASE}/premarket/dates", params={"session": "close_bet"})).json() == [
+        {"date": T.isoformat(), "count": 3}]
+    pre = (await client.get(f"{BASE}/premarket", params={"date": T.isoformat()})).json()
+    assert [i["ticker"] for i in pre["items"]] == ["A"]  # 기본 session=pre
+    assert (await client.get(f"{BASE}/premarket", params={**params, "session": "x"})).status_code == 422

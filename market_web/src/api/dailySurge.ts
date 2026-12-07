@@ -262,6 +262,11 @@ export interface PremarketStock {
   is_down: boolean
   is_top_value: boolean
   sector_name: string | null
+  /** 소속 테마(최대 5, moved = 같은 방향으로 함께 움직인 수) — 옛 응답에는 없다 */
+  themes?: StockTheme[]
+  primary_theme_id?: number | null
+  primary_theme_name?: string | null
+  is_theme_leader?: boolean
   dart_items: DartItem[]
   dart_keywords: string[]
   reason_keywords: string[]
@@ -271,16 +276,35 @@ export interface PremarketStock {
   reason_meta: ReasonMeta | null
 }
 
+/** 장중 세션 — pre(장전 NXT 프리마켓 08:32) · close_bet(15시 종가매매) */
+export type MoverSession = 'pre' | 'close_bet'
+
+/** 같은 테마·같은 방향으로 2종목 이상 움직인 묶음 */
+export interface SessionGroup {
+  theme_id: number
+  theme_name: string
+  direction: Direction
+  stock_count: number
+  avg_change_rate: number
+  value_sum: number
+  leader_ticker: string
+  leader_name: string
+  members: string[]
+}
+
 export interface PremarketResult {
   date: string
+  session?: MoverSession
   items: PremarketStock[]
+  /** 동반 묶음 — 옛 응답에는 없다 */
+  groups?: SessionGroup[]
   /** 수집 시각(ISO) — 없으면 그날 집계 없음 */
   captured_at: string | null
   /** multi(멀티종목 시세 직접 정렬) · rank(순위 API) */
   source: string | null
 }
 
-export const listPremarketDates = async (): Promise<PremarketDate[]> =>
-  (await http.get<PremarketDate[]>(`${BASE}/premarket/dates`)).data
-export const getPremarket = async (date: string): Promise<PremarketResult> =>
-  (await http.get<PremarketResult>(`${BASE}/premarket`, { params: { date } })).data
+export const listPremarketDates = async (session: MoverSession = 'pre'): Promise<PremarketDate[]> =>
+  (await http.get<PremarketDate[]>(`${BASE}/premarket/dates`, { params: { session } })).data
+export const getPremarket = async (date: string, session: MoverSession = 'pre'): Promise<PremarketResult> =>
+  (await http.get<PremarketResult>(`${BASE}/premarket`, { params: { date, session } })).data

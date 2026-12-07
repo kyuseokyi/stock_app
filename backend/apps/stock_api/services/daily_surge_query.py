@@ -352,10 +352,12 @@ async def groups_page(db: AsyncSession, d: date, direction: str | None = None, *
     return {"date": d.isoformat(), "theme_source": theme_source, "items": shown, **meta}
 
 
-# ---------------------------------------------------------------- 장전(NXT 프리마켓)
-# 설계: docs/superpowers/specs/2026-12-07-premarket-movers-design.md — 관리자 전용, 키워드 수정은 1차 범위 밖
-async def premarket_dates(db: AsyncSession, limit: int = 60) -> list[dict]:
+# ---------------------------------------------------------------- 장중 세션(장전 NXT 프리마켓·15시 종가매매)
+# 설계: docs/superpowers/specs/2026-12-07-premarket-movers-design.md · 2026-12-07-close-bet-design.md
+# 관리자 전용, 키워드 수정은 범위 밖. session 기본값 pre(장전) — 먼저 배포된 화면 호환.
+async def premarket_dates(db: AsyncSession, limit: int = 60, session: str = "pre") -> list[dict]:
     rows = (await db.execute(select(PremarketMover.trade_date, func.count())
+                             .where(PremarketMover.session == session)
                              .group_by(PremarketMover.trade_date)
                              .order_by(PremarketMover.trade_date.desc()).limit(limit))).all()
     return [{"date": d.isoformat(), "count": int(n)} for d, n in rows]
@@ -366,15 +368,51 @@ def premarket_out(m: PremarketMover) -> dict:
         "ticker": m.ticker, "name": m.name, "market": m.market, "price": m.price, "prev_close": m.prev_close,
         "change_rate": m.change_rate, "volume": m.volume, "trading_value": m.trading_value,
         "is_up": m.is_up, "is_down": m.is_down, "is_top_value": m.is_top_value, "sector_name": m.sector_name,
+        "themes": list(m.themes or []), "primary_theme_id": m.primary_theme_id,
+        "primary_theme_name": m.primary_theme_name, "is_theme_leader": bool(m.is_theme_leader),
         "dart_items": list(m.dart_items or []), "dart_keywords": list(m.dart_keywords or []),
         **_reason(m, None),  # type: ignore[arg-type] — 같은 reason_* 컬럼 모양
     }
 
 
-async def premarket_list(db: AsyncSession, d: date) -> dict:
-    items = (await db.scalars(select(PremarketMover).where(PremarketMover.trade_date == d)
-                              .order_by(PremarketMover.trading_value.desc(), PremarketMover.ticker))).all()
-    captured = max((m.captured_at for m in items), default=None)
-    return {"date": d.isoformat(), "items": [premarket_out(m) for m in items],
+def session_groups(items: list[dict]) -> list[dict]:
+    """같은 테마에서 같은 방향으로 2종목 이상 움직였으면 묶음 — 저장된 종목별 소속 테마(최대 5)로 계산.
+
+    정렬: 종목 수 많은 순 → 거래대금 합 큰 순. 대장 = 거래대금 가장 큰 종목(장 마감 묶음과 같은 기준).
+    """
+    by: dict[tuple[int, str], dict] = {}
+    for it in items:
+        direction = "up" if it["is_up"] else "down" if it["is_down"] else None
+        if direction is None:
+            continue
+        for t in it.get("themes") or []:
+            tid = t.get("id")
+            if tid is None:
+                continue
+            g = by.setdefault((int(tid), direction), {"theme_id": int(tid), "theme_name": t.get("name") or "",
+                                                       "direction": direction, "members": []})
+            g["members"].append(it)
+    out = []
+    for g in by.values():
+        ms = g.pop("members")
+        if len(ms) < 2:
+            continue
+        ms.sort(key=lambda m: (-m["trading_value"], -abs(m["change_rate"]), m["ticker"]))
+        out.append({**g, "stock_count": len(ms),
+                    "avg_change_rate": round(sum(m["change_rate"] for m in ms) / len(ms), 2),
+                    "value_sum": sum(m["trading_value"] for m in ms),
+                    "leader_ticker": ms[0]["ticker"], "leader_name": ms[0]["name"],
+                    "members": [m["ticker"] for m in ms]})
+    out.sort(key=lambda g: (g["direction"] != "up", -g["stock_count"], -g["value_sum"], g["theme_id"]))
+    return out
+
+
+async def premarket_list(db: AsyncSession, d: date, session: str = "pre") -> dict:
+    rows = (await db.scalars(select(PremarketMover)
+                             .where(PremarketMover.trade_date == d, PremarketMover.session == session)
+                             .order_by(PremarketMover.trading_value.desc(), PremarketMover.ticker))).all()
+    captured = max((m.captured_at for m in rows), default=None)
+    items = [premarket_out(m) for m in rows]
+    return {"date": d.isoformat(), "session": session, "items": items, "groups": session_groups(items),
             "captured_at": captured.isoformat() if captured else None,
-            "source": items[0].source if items else None}
+            "source": rows[0].source if rows else None}
