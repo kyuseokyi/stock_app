@@ -23,12 +23,24 @@ log = logging.getLogger(__name__)
 KST = ZoneInfo("Asia/Seoul")
 
 # (언론사, 주소) — 이데일리는 https 인증서가 만료돼(2026-12-04 실측) http 로 받는다
-DOMESTIC_FEEDS: tuple[tuple[str, str], ...] = (
-    ("연합뉴스", "https://www.yna.co.kr/rss/economy.xml"),
-    ("이데일리", "http://rss.edaily.co.kr/stock_news.xml"),
-    ("한국경제", "https://www.hankyung.com/feed/finance"),
-    ("파이낸셜뉴스", "https://www.fnnews.com/rss/r20/fn_realnews_stock.xml"),
+# (언론사, 주소, 덮는 날 수) — 피드가 '지금부터 며칠 전까지' 기사를 주는지(실측). 기준일이 그보다 오래면 쓰지 않는다.
+# 1일짜리 4곳은 2026-12-04, 2~3일짜리 3곳은 2026-12-07 실측(아시아경제 100건 약 3.5일·매일경제 50건 약 3일·조선비즈 47건 약 2일).
+# 인베스팅닷컴(10건 ≈ 30분치)·야후(영어, 코스닥 거의 없음)·머니투데이(주소 변경)·뉴스핌(404)은 실측 뒤 뺐다.
+DOMESTIC_FEEDS: tuple[tuple[str, str, int], ...] = (
+    ("연합뉴스", "https://www.yna.co.kr/rss/economy.xml", 1),
+    ("이데일리", "http://rss.edaily.co.kr/stock_news.xml", 1),
+    ("한국경제", "https://www.hankyung.com/feed/finance", 1),
+    ("파이낸셜뉴스", "https://www.fnnews.com/rss/r20/fn_realnews_stock.xml", 1),
+    ("아시아경제", "https://www.asiae.co.kr/rss/stock.htm", 3),
+    ("매일경제", "https://www.mk.co.kr/rss/50200011/", 3),
+    ("조선비즈", "https://biz.chosun.com/arc/outboundfeeds/rss/category/stock/?outputType=xml", 2),
 )
+
+
+def feeds_for(trade_date: date, today: date) -> list[tuple[str, str]]:
+    """기준일에 쓸 국내 피드 — (오늘 − 기준일) 일수가 피드가 덮는 날 수보다 작을 때만(1일짜리는 오늘만)."""
+    age = (today - trade_date).days
+    return [(press, url) for press, url, days in DOMESTIC_FEEDS if 0 <= age < days]
 GOOGLE_NEWS = "https://news.google.com/rss/search"
 _UP_WORDS = "특징주 OR 급등 OR 상한가 OR 강세"
 _DOWN_WORDS = "특징주 OR 급락 OR 하한가 OR 약세"

@@ -76,8 +76,8 @@ def test_fills_reason_fields_for_targets_only():
     assert a["reason_us_linked"] is False and a["reason_summary"] is None
     assert "reason_keywords" not in d  # 대상 아님 → 저장 때 이전 값 유지
     assert stats["targets"] == 2 and stats["mode"] == "rule"
-    # 국내 피드 4곳 + 미국 마감 1 + 종목 2
-    assert len(get.urls) == 7
+    # 오늘 쓰는 국내 피드 7곳 + 미국 마감 1 + 종목 2
+    assert len(get.urls) == len(R.DOMESTIC_FEEDS) + 3
 
 
 def test_domestic_feed_assigned_by_name_and_only_today():
@@ -169,3 +169,45 @@ def test_no_targets_makes_no_requests():
     rows = [_row("D", "라", 2, 1000, top=True)]
     get, stats = _run(rows)
     assert get.urls == [] and stats == {"targets": 0}
+
+
+def test_google_skipped_when_domestic_pool_has_enough_articles():
+    titles = ["[특징주] 가나보안, 보안 협약에 강세", "가나보안 급등…양자암호 수혜", "가나보안 신제품 공개", "옛 기사"]
+    times = ["Fri, 04 Dec 2026 01:00:00 +0900", "Fri, 04 Dec 2026 02:00:00 +0900",
+             "Fri, 04 Dec 2026 03:00:00 +0900", "Thu, 03 Dec 2026 09:00:00 +0900"]  # 마지막 = 창 시작 전(덮음 표시)
+    pool = "".join(f'<item><title>{t}</title><link>https://d/{i}</link><pubDate>{d}</pubDate></item>'
+                   for i, (t, d) in enumerate(zip(titles, times)))
+
+    class Rich(FakeGet):
+        def __call__(self, url):
+            if not url.startswith(R.GOOGLE_NEWS):
+                self.urls.append(url)
+                return f"<rss><channel>{pool}</channel></rss>"
+            return super().__call__(url)
+
+    rows = [_row("A", "가나보안", 12, 10, surge=True), _row("B", "다라시큐", 13, 9, surge=True)]
+    get = Rich()
+    fn = RS.build_keywords(fetcher_factory=lambda: R.RssFetcher(get=get, sleep=lambda s: None),
+                           client=None, us_indices=lambda d: [], today=lambda: T)
+    stats = fn(P, T, rows)
+    names = [parse_qs(urlparse(u).query)["q"][0] for u in get.urls if u.startswith(R.GOOGLE_NEWS)]
+    assert not any('"가나보안"' in q for q in names)  # 국내 피드에 3건 → Google 안 부름
+    assert any('"다라시큐"' in q for q in names)
+    assert stats["google_skipped"] == 1 and stats["pool"] == 4 * len(R.DOMESTIC_FEEDS)
+
+
+def _arts(*titles, hour=1):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    return [R.Article(press="x", published=datetime(2026, 12, 4, hour, 0, tzinfo=ZoneInfo("Asia/Seoul")),
+                      title=t, url="") for t in titles]
+
+
+def test_pool_is_enough_needs_direction_articles_and_window_coverage():
+    general = _arts("삼성전자 신제품 공개", "삼성전자 노조 협상", "삼성전자 배당 발표")
+    assert not RS.pool_is_enough(general, "down", True)  # 일반 기사만 3건 → Google 을 부른다
+    mixed = _arts("[특징주] 삼성전자 급락", "삼성전자 약세…외국인 매도", "삼성전자 신제품 공개")
+    assert RS.pool_is_enough(mixed, "down", True)
+    assert not RS.pool_is_enough(mixed, "up", True)  # 방향이 다르면 '급락' 기사는 근거가 아니다(특징주 1건뿐)
+    assert not RS.pool_is_enough(mixed, "down", False)  # 피드가 창 앞부분을 덮지 못하면 Google
+    assert not RS.pool_is_enough(mixed[:2], "down", True)  # 3건 미만
