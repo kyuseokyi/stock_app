@@ -83,9 +83,19 @@ def test_us_close_url():
 
 
 def test_domestic_feeds_edaily_uses_http():
-    urls = dict(R.DOMESTIC_FEEDS)
-    assert set(urls) == {"연합뉴스", "이데일리", "한국경제", "파이낸셜뉴스"}
+    urls = {press: url for press, url, _days in R.DOMESTIC_FEEDS}
+    assert set(urls) == {"연합뉴스", "이데일리", "한국경제", "파이낸셜뉴스", "아시아경제", "매일경제", "조선비즈"}
     assert urls["이데일리"].startswith("http://")  # https 인증서 만료(2026-12-04 실측)
+
+
+def test_feeds_for_respects_coverage_days():
+    today = date(2026, 12, 7)
+    names = lambda d: {p for p, _u in R.feeds_for(d, today)}  # noqa: E731
+    assert names(today) == {p for p, _u, _d in R.DOMESTIC_FEEDS}
+    assert names(date(2026, 12, 6)) == {"아시아경제", "매일경제", "조선비즈"}  # 하루치 4곳은 오늘만
+    assert names(date(2026, 12, 5)) == {"아시아경제", "매일경제"}
+    assert names(date(2026, 12, 4)) == set()
+    assert names(date(2026, 12, 8)) == set()  # 미래 날짜
 
 
 class _Clock:

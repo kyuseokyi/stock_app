@@ -2,7 +2,8 @@
 
 run_day 의 `Deps.keywords` 로 주입된다(tasks/daily_surge.py). 종목 행(dict)을 그 자리에서 고친다:
 - 대상이 아니거나 Google 조회가 실패했거나 키워드를 하나도 못 찾은 종목은 reason_* 를 넣지 않는다 → 저장 때 이전 값 유지.
-- 국내 피드는 집계일이 오늘(KST)일 때만 쓴다 — 피드가 '지금부터 하루 남짓'만 주므로 과거 날짜에는 엉뚱한 기사다.
+- 국내 피드는 피드마다 덮는 날 수 안의 기준일에만 쓴다(rss_fetcher.feeds_for) — 하루치 피드를 과거 날짜에 쓰면 엉뚱한 기사다.
+- 국내 피드에서 종목 기사를 POOL_ENOUGH 건 이상 찾으면 그 종목은 Google 을 부르지 않는다.
 네이버 검색 결과는 쓰지 않는다(약관). 설계: docs/superpowers/specs/2026-12-04-daily-surge-reason-keywords-design.md
 """
 from __future__ import annotations
@@ -20,6 +21,7 @@ log = logging.getLogger(__name__)
 MAX_TARGETS = 100
 TOP_VALUE_MIN_MOVE = 5.0  # 거래대금 상위 중 보합권 대형주는 원인 찾기 대상에서 뺀다
 US_HEADLINES = 3
+POOL_ENOUGH = 3  # 국내 피드에서 그 종목 기사를 이만큼 찾으면 Google 조회를 건너뛴다(요청 수·차단 위험 줄이기)
 
 
 def select_targets(rows: list[dict], limit: int = MAX_TARGETS) -> list[dict]:
@@ -72,19 +74,23 @@ def build_keywords(*, fetcher_factory: Callable[[], R.RssFetcher], client,
         names = {r["name"] for r in rows if r.get("name")}
 
         pool: list[R.Article] = []
-        if trade_date == today():
-            for press, url in R.DOMESTIC_FEEDS:
-                pool += side.fetch(url, press) or []
+        for press, url in R.feeds_for(trade_date, today()):
+            pool += side.fetch(url, press) or []
         us = _us_context(side, us_indices, prev_date, trade_date, until)
 
         articles: dict[str, list[R.Article]] = {}
         failed: set[str] = set()
+        skipped = 0
         for r in targets:
+            own = [a for a in pool if K.mentions(a.title, r["name"])]
+            if len(K.pick_articles(own, prev_date, trade_date, until=until)) >= POOL_ENOUGH:
+                articles[r["ticker"]] = K.pick_articles(own, prev_date, trade_date, until=until)
+                skipped += 1
+                continue
             got = fetcher.fetch(R.google_news_url(r["name"], direction(r), prev_date, trade_date), "Google")
             if got is None:
                 failed.add(r["ticker"])
                 continue
-            own = [a for a in pool if K.mentions(a.title, r["name"])]
             articles[r["ticker"]] = K.pick_articles(got + own, prev_date, trade_date, until=until)
 
         ok = [r for r in targets if r["ticker"] not in failed]
@@ -106,6 +112,7 @@ def build_keywords(*, fetcher_factory: Callable[[], R.RssFetcher], client,
             hybrid += x["meta"]["mode"] == "hybrid"
         return {"targets": len(targets), "failed": len(failed), "filled": filled,
                 "articles": sum(len(v) for v in articles.values()), "hybrid": hybrid,
-                "mode": "hybrid" if hybrid else "rule", "requests": side.requests + fetcher.requests}
+                "mode": "hybrid" if hybrid else "rule", "requests": side.requests + fetcher.requests,
+                "pool": len(pool), "google_skipped": skipped}
 
     return run

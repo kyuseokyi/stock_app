@@ -76,8 +76,8 @@ def test_fills_reason_fields_for_targets_only():
     assert a["reason_us_linked"] is False and a["reason_summary"] is None
     assert "reason_keywords" not in d  # 대상 아님 → 저장 때 이전 값 유지
     assert stats["targets"] == 2 and stats["mode"] == "rule"
-    # 국내 피드 4곳 + 미국 마감 1 + 종목 2
-    assert len(get.urls) == 7
+    # 오늘 쓰는 국내 피드 7곳 + 미국 마감 1 + 종목 2
+    assert len(get.urls) == len(R.DOMESTIC_FEEDS) + 3
 
 
 def test_domestic_feed_assigned_by_name_and_only_today():
@@ -169,3 +169,25 @@ def test_no_targets_makes_no_requests():
     rows = [_row("D", "라", 2, 1000, top=True)]
     get, stats = _run(rows)
     assert get.urls == [] and stats == {"targets": 0}
+
+
+def test_google_skipped_when_domestic_pool_has_enough_articles():
+    pool = "".join(f'<item><title>가나보안 소식{i}</title><link>https://d/{i}</link>'
+                   f'<pubDate>Fri, 04 Dec 2026 0{i}:00:00 +0900</pubDate></item>' for i in range(1, 4))
+
+    class Rich(FakeGet):
+        def __call__(self, url):
+            if not url.startswith(R.GOOGLE_NEWS):
+                self.urls.append(url)
+                return f"<rss><channel>{pool}</channel></rss>"
+            return super().__call__(url)
+
+    rows = [_row("A", "가나보안", 12, 10, surge=True), _row("B", "다라시큐", 13, 9, surge=True)]
+    get = Rich()
+    fn = RS.build_keywords(fetcher_factory=lambda: R.RssFetcher(get=get, sleep=lambda s: None),
+                           client=None, us_indices=lambda d: [], today=lambda: T)
+    stats = fn(P, T, rows)
+    names = [parse_qs(urlparse(u).query)["q"][0] for u in get.urls if u.startswith(R.GOOGLE_NEWS)]
+    assert not any('"가나보안"' in q for q in names)  # 국내 피드에 3건 → Google 안 부름
+    assert any('"다라시큐"' in q for q in names)
+    assert stats["google_skipped"] == 1 and stats["pool"] == 3 * len(R.DOMESTIC_FEEDS)
