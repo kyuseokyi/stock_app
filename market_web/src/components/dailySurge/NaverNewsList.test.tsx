@@ -7,8 +7,8 @@ import { render } from '@testing-library/react'
 import { deferred, refetchActiveFailing, renderWithClient } from '../../test/query'
 import type { NewsResult } from '../../api/dailySurge'
 
-const getNews = vi.fn<(k: 'stock' | 'theme', d: string, t: string) => Promise<NewsResult>>()
-vi.mock('../../api/dailySurge', () => ({ getNews: (k: 'stock' | 'theme', d: string, t: string) => getNews(k, d, t) }))
+const getNews = vi.fn<(k: 'stock' | 'theme', d: string, t: string, v?: string) => Promise<NewsResult>>()
+vi.mock('../../api/dailySurge', () => ({ getNews: (k: 'stock' | 'theme', d: string, t: string, v?: string) => getNews(k, d, t, v) }))
 
 import NaverNewsList from './NaverNewsList'
 
@@ -33,7 +33,7 @@ describe('NaverNewsList', () => {
     renderWithClient(<NaverNewsList kind="stock" date="2026-11-26" target="005930" />)
     expect(await screen.findByText('기사 하나')).toBeTruthy()
     expect(screen.getByText("'삼성전자' · 최신순")).toBeTruthy()
-    expect(getNews).toHaveBeenCalledWith('stock', '2026-11-26', '005930')
+    expect(getNews).toHaveBeenCalledWith('stock', '2026-11-26', '005930', 'feature')
   })
 
   it('없음·실패는 같은 안내', async () => {
@@ -71,5 +71,12 @@ describe('NaverNewsList', () => {
     expect(getNews).toHaveBeenCalledTimes(2)
     expect(screen.getByText('기사 하나')).toBeTruthy()
     expect(screen.queryByText('뉴스가 없거나 불러오지 못했습니다.')).toBeNull()
+  })
+
+  it('[단독] 목록은 variant=exclusive 로 따로 부르고 이름표로 구분한다', async () => {
+    getNews.mockResolvedValue({ source: 'naver_news_search', query: '[단독] 삼성전자', unavailable: false, items: [] })
+    renderWithClient(<NaverNewsList kind="stock" date="2026-11-26" target="005930" variant="exclusive" />)
+    expect(await screen.findByRole('region', { name: '네이버 뉴스 검색 결과 [단독]' })).toBeTruthy()
+    expect(getNews).toHaveBeenCalledWith('stock', '2026-11-26', '005930', 'exclusive')
   })
 })

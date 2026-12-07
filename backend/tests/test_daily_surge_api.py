@@ -309,6 +309,24 @@ async def test_news_keeps_order_adds_slot_and_caches(api, maker, redis, monkeypa
         assert await s.scalar(select(func.count()).select_from(DailySurgeNote)) == 2
 
 
+async def test_news_exclusive_variant_is_separate_query(api, maker, redis, monkeypatch):
+    client, state = api
+    state["user"] = await _seed(maker)
+    fake = _News([_item("[단독] 이름A, 대형 수주", "Thu, 26 Nov 2026 07:00:00 +0900")])
+    monkeypatch.setattr(news, "get_naver_news_client", lambda: fake)
+    base = {"kind": "stock", "date": "2026-11-26", "target": "A"}
+    body = (await client.get(f"{BASE}/news", params={**base, "variant": "exclusive"})).json()
+    assert body["query"] == "[단독] 이름A" and body["items"][0]["title"].startswith("[단독]")
+    feature = (await client.get(f"{BASE}/news", params=base)).json()  # 기본은 예전 그대로 특징주
+    assert feature["query"] == "이름A 특징주"
+    assert [c[0] for c in fake.calls] == ["[단독] 이름A", "이름A 특징주"]  # 검색어마다 따로(합치지 않음)
+    theme = (await client.get(f"{BASE}/news", params={"kind": "theme", "date": "2026-11-26", "target": "1",
+                                                        "variant": "exclusive"})).json()
+    assert theme["query"] == "화장품 관련주"  # 테마에는 [단독] 변형이 없다
+    bad = await client.get(f"{BASE}/news", params={**base, "variant": "x"})
+    assert bad.status_code == 422
+
+
 async def test_news_unavailable(api, maker, redis, monkeypatch):
     client, state = api
     state["user"] = await _seed(maker)

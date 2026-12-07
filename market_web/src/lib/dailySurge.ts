@@ -103,6 +103,7 @@ export function routineQueries(stock: Pick<SurgeStock, 'name' | 'is_plunge' | 'c
   const first = stock.reason_keywords?.[0]
   return [
     `[특징주] ${stock.name}`,
+    `[단독] ${stock.name}`,
     `${stock.name} ${down ? '급락' : '급등'}`,
     `${stock.name} 왜`,
     ...(first ? [`"${first}" 관련주`] : []),

@@ -1,6 +1,6 @@
 import { keepPreviousData, queryOptions, skipToken } from '@tanstack/react-query'
 import {
-  getNews, getStockDetail, getThemeDetail, listDates, listGroups, listStocks, type ListParams,
+  getNews, getStockDetail, getThemeDetail, listDates, listGroups, listStocks, type ListParams, type NewsVariant,
 } from '../api/dailySurge'
 import { getCreditOverview, getCreditRanking, getCreditStock, type CreditRankingParams } from '../api/credit'
 import { getFinderScreen } from '../api/finder'
@@ -79,10 +79,10 @@ export const screenerQueries = {
           : skipToken,
       }),
     /** 네이버 뉴스 검색 결과(서버가 5분 캐시) */
-    news: (kind: 'stock' | 'theme', date: string, target: string) =>
+    news: (kind: 'stock' | 'theme', date: string, target: string, variant: NewsVariant = 'feature') =>
       queryOptions({
-        queryKey: ['screener', 'dailySurge', 'news', kind, date, target] as const,
-        queryFn: () => getNews(kind, date, target),
+        queryKey: ['screener', 'dailySurge', 'news', kind, date, target, variant] as const,
+        queryFn: () => getNews(kind, date, target, variant),
       }),
   },
   /** 신용·자금 현황 — 금투협 시장 자금(억원)·KIS 종목 신용잔고. 키 ['screener', 'credit', ...] */

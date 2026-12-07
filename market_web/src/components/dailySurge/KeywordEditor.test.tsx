@@ -136,11 +136,11 @@ describe('KeywordEditor 리뷰 반영', () => {
 })
 
 describe('SearchRoutineLinks', () => {
-  it('노트 19번 검색어 5개를 새 탭 네이버 뉴스 검색으로 연다(키워드 없으면 4개)', () => {
+  it('노트 19번 검색어 6개([단독] 포함)를 새 탭 네이버 뉴스 검색으로 연다(키워드 없으면 5개)', () => {
     const { unmount } = renderWithClient(<SearchRoutineLinks stock={stock()} />)
     const links = within(screen.getByRole('region', { name: '원인 찾기 검색' })).getAllByRole('link')
     expect(links.map((a) => a.textContent)).toEqual([
-      '[특징주] 가나보안 ↗', '가나보안 급등 ↗', '가나보안 왜 ↗', '"양자내성암호" 관련주 ↗', '미국 증시 마감 ↗',
+      '[특징주] 가나보안 ↗', '[단독] 가나보안 ↗', '가나보안 급등 ↗', '가나보안 왜 ↗', '"양자내성암호" 관련주 ↗', '미국 증시 마감 ↗',
     ])
     expect(links[0]).toHaveAttribute('target', '_blank')
     expect(links[0].getAttribute('href')).toBe(
@@ -148,6 +148,6 @@ describe('SearchRoutineLinks', () => {
     unmount()
     renderWithClient(<SearchRoutineLinks stock={stock({ reason_keywords: [], is_surge: false, is_plunge: true, change_rate: -15 })} />)
     const down = within(screen.getByRole('region', { name: '원인 찾기 검색' })).getAllByRole('link')
-    expect(down.map((a) => a.textContent)).toEqual(['[특징주] 가나보안 ↗', '가나보안 급락 ↗', '가나보안 왜 ↗', '미국 증시 마감 ↗'])
+    expect(down.map((a) => a.textContent)).toEqual(['[특징주] 가나보안 ↗', '[단독] 가나보안 ↗', '가나보안 급락 ↗', '가나보안 왜 ↗', '미국 증시 마감 ↗'])
   })
 })

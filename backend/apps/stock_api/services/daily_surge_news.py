@@ -5,7 +5,8 @@
 - N2 정렬은 네이버 옵션(sort=date)만 · N3 검색어 하나 = 목록 하나(합치지 않음)
 - N4 응답에 출처(source) · N5 원문 링크 · N6 DB 저장 없음, 검색어 단위 Redis 5분 캐시만
 - N7 AI 입력 금지(이 모듈은 Gemini 를 부르지 않는다) · N8 관리자 화면(광고 없음)
-검색어는 서버가 만든다(종목 "{이름} 특징주", 테마 "{이름} 관련주") — 임의 검색어를 받지 않는다.
+검색어는 서버가 만든다(종목 "{이름} 특징주"·"[단독] {이름}", 테마 "{이름} 관련주") — 임의 검색어를 받지 않는다.
+[단독]은 특징주와 섞지 않고 따로 부르는 목록이다(N3).
 """
 from __future__ import annotations
 
@@ -29,7 +30,9 @@ DISPLAY = 10
 __all__ = ["NewsItem", "fetch", "query_for"]
 
 
-def query_for(kind: str, name: str) -> str:
+def query_for(kind: str, name: str, variant: str = "feature") -> str:
+    if kind == "stock" and variant == "exclusive":
+        return f"[단독] {name}"
     return (mover_query(name) if kind == "stock" else theme_query(name))[0]
 
 
@@ -67,8 +70,8 @@ def _search(query: str) -> list[dict] | None:
     return items
 
 
-def fetch(kind: str, name: str, trade_date: date) -> dict:
-    query = query_for(kind, name)
+def fetch(kind: str, name: str, trade_date: date, variant: str = "feature") -> dict:
+    query = query_for(kind, name, variant)
     found = _search(query)
     raw = found or []
     prev = _prev_trading_day(trade_date)
