@@ -102,31 +102,31 @@ def _merge(*groups: list[Quote]) -> list[Quote]:
     return list(seen.values())
 
 
-def volume_rank_params() -> dict:
-    return {"FID_COND_MRKT_DIV_CODE": NX, "FID_COND_SCR_DIV_CODE": "20171", "FID_INPUT_ISCD": "0000",
+def volume_rank_params(market: str = NX) -> dict:
+    return {"FID_COND_MRKT_DIV_CODE": market, "FID_COND_SCR_DIV_CODE": "20171", "FID_INPUT_ISCD": "0000",
             "FID_DIV_CLS_CODE": "0", "FID_BLNG_CLS_CODE": "3",  # 3 = 거래금액순
             "FID_TRGT_CLS_CODE": "111111111", "FID_TRGT_EXLS_CLS_CODE": "0000000000",
             "FID_INPUT_PRICE_1": "", "FID_INPUT_PRICE_2": "", "FID_VOL_CNT": "", "FID_INPUT_DATE_1": ""}
 
 
-def multi_params(tickers: list[str]) -> dict:
+def multi_params(tickers: list[str], market: str = NX) -> dict:
     params: dict[str, str] = {}
     for i, t in enumerate(tickers, 1):
-        params[f"FID_COND_MRKT_DIV_CODE_{i}"] = NX
+        params[f"FID_COND_MRKT_DIV_CODE_{i}"] = market
         params[f"FID_INPUT_ISCD_{i}"] = t
     return params
 
 
-def rank_source(client) -> Callable[[], list[Quote]]:
-    """KIS 순위 API 3회(거래금액순·상승률·하락률, 모두 NX). 하나가 실패해도 나머지로."""
+def rank_source(client, market: str = NX) -> Callable[[], list[Quote]]:
+    """KIS 순위 API 3회(거래금액순·상승률·하락률, 같은 시장코드). 하나가 실패해도 나머지로."""
 
     def fetch() -> list[Quote]:
         base = client.cfg.base_url
         calls = [
             lambda: client._request_with_retry("get", f"{base}/uapi/domestic-stock/v1/quotations/volume-rank",
-                                               TR_VOLUME_RANK, volume_rank_params()).get("output"),
-            lambda: client.get_fluctuation_ranking(descending=True, market_code=NX),
-            lambda: client.get_fluctuation_ranking(descending=False, market_code=NX),
+                                               TR_VOLUME_RANK, volume_rank_params(market)).get("output"),
+            lambda: client.get_fluctuation_ranking(descending=True, market_code=market),
+            lambda: client.get_fluctuation_ranking(descending=False, market_code=market),
         ]
         groups: list[list[Quote]] = []
         for call in calls:
@@ -139,34 +139,35 @@ def rank_source(client) -> Callable[[], list[Quote]]:
     return fetch
 
 
-def multi_source(client, tickers: Callable[[], list[str]],
-                 pause: Callable[[float], None] = time.sleep) -> Callable[[], list[Quote]]:
-    """멀티종목 시세(NX)로 보통주를 30개씩 조회해 거래가 있는 종목만 모은다(정렬은 호출한 쪽).
+def multi_source(client, tickers: Callable[[], list[str]], pause: Callable[[float], None] = time.sleep,
+                 market: str = NX, fallback: str | None = None) -> Callable[[], list[Quote]]:
+    """멀티종목 시세로 보통주를 30개씩 조회해 거래가 있는 종목만 모은다(정렬은 호출한 쪽).
 
+    market: 장전 NX, 장중 UN. fallback(장중 J): 첫 조회에서 거래가 없던 종목만 그 시장코드로 다시 묻는다
+    — 프로젝트 규칙 'UN 먼저, 비면 J'(NXT 미상장 종목은 UN 이 0 으로 온다).
     묶음마다 MULTI_TRIES 번 시도한다. 그래도 빠진 묶음이 있으면(연속 실패로 중단 포함) IncompleteQuotes —
     일부만 모인 목록을 '정상'으로 저장해 같은 날 앞선 완전한 결과를 지우지 않게 한다.
     """
+    base = client.cfg.base_url
 
-    def fetch() -> list[Quote]:
-        base = client.cfg.base_url
-        codes = tickers()
+    def collect(codes: list[str], mkt: str) -> tuple[list[Quote], int, int]:
         batches = [codes[i:i + MULTI_BATCH] for i in range(0, len(codes), MULTI_BATCH)]
         out: list[Quote] = []
         failed = streak = 0
         for n, chunk in enumerate(batches):
             if streak >= MULTI_MAX_FAIL:
                 failed += len(batches) - n
-                log.warning("장전 멀티종목 조회 연속 실패 %d회 — 중단(%d/%d 묶음)", streak, n, len(batches))
+                log.warning("멀티종목(%s) 조회 연속 실패 %d회 — 중단(%d/%d 묶음)", mkt, streak, n, len(batches))
                 break
             rows = None
             for attempt in range(MULTI_TRIES):
                 try:
                     rows = client._request_with_retry(
                         "get", f"{base}/uapi/domestic-stock/v1/quotations/intstock-multprice",
-                        TR_MULTI_PRICE, multi_params(chunk)).get("output")
+                        TR_MULTI_PRICE, multi_params(chunk, mkt)).get("output")
                     break
                 except Exception as e:  # noqa: BLE001 — 한 번 더, 그래도 실패면 빠진 묶음으로 센다
-                    log.warning("장전 멀티종목 조회 실패(%s, %d번째)", type(e).__name__, attempt + 1)
+                    log.warning("멀티종목(%s) 조회 실패(%s, %d번째)", mkt, type(e).__name__, attempt + 1)
                     if attempt + 1 < MULTI_TRIES:
                         pause(0.5)
             else:
@@ -175,8 +176,18 @@ def multi_source(client, tickers: Callable[[], list[str]],
                 continue
             streak = 0
             out += parse_multi_rows(_rows(rows))
+        return out, failed, len(batches)
+
+    def fetch() -> list[Quote]:
+        codes = tickers()
+        out, failed, total = collect(codes, market)
+        if fallback and not failed:
+            got = {q.ticker for q in out}
+            more, f2, t2 = collect([c for c in codes if c not in got], fallback)
+            out += more
+            failed, total = failed + f2, total + t2
         if failed:
-            raise IncompleteQuotes(f"멀티종목 조회 {failed}/{len(batches)} 묶음 실패")
+            raise IncompleteQuotes(f"멀티종목 조회 {failed}/{total} 묶음 실패")
         return out
 
     return fetch

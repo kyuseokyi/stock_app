@@ -103,3 +103,29 @@ def premarket_min_move() -> float:
 def premarket_max() -> int:
     """장전 저장 최대 종목 수 — 기본 50."""
     return max(1, int(_num("PREMARKET_MAX", 50)))
+
+
+def close_bet_enabled() -> bool:
+    """장중 15시(종가매매) 상승 종목 분석(평일 15:00) — false 면 건너뛴다."""
+    return _flag("CLOSE_BET_ENABLED", True)
+
+
+def close_bet_source() -> str:
+    """15시 시세 출처 — multi(멀티종목 시세 UN, 비면 J)·rank(KIS 순위 API UN, 상위 30)·auto(multi 가 비면 rank)."""
+    v = (_env("CLOSE_BET_SOURCE") or "auto").lower()
+    return v if v in ("auto", "rank", "multi") else "auto"
+
+
+def close_bet_min_value() -> float:
+    """15시 후보 최소 거래대금(원) — 기본 30억."""
+    return _num("CLOSE_BET_MIN_VALUE", 3_000_000_000)
+
+
+def close_bet_min_move() -> float:
+    """15시 후보 최소 상승률(%) — 기본 4(상승 종목만)."""
+    return _num("CLOSE_BET_MIN_MOVE", 4.0)
+
+
+def close_bet_max() -> int:
+    """15시 저장 최대 종목 수 — 기본 80."""
+    return max(1, int(_num("CLOSE_BET_MAX", 80)))

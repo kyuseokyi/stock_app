@@ -352,3 +352,95 @@ def test_premarket_modules_do_not_import_naver():
         names = [a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names]
         names += [n.module or "" for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)]
         assert not any("naver" in x for x in names), path
+
+
+
+# ---------------------------------------------------------------- 15시 종가매매(close_bet)
+def test_multi_source_falls_back_to_j_for_tickers_without_un_trades():
+    codes = ["000001", "293490"]
+
+    class UnJ(FakeClient):
+        def _request_with_retry(self, method, url, tr_id, params):
+            self.calls.append((tr_id, params))
+            mkt = params["FID_COND_MRKT_DIV_CODE_1"]
+            got = [v for k, v in params.items() if k.startswith("FID_INPUT_ISCD_")]
+            rows = []
+            for c in got:
+                if mkt == "UN" and c == "000001" or mkt == "J" and c == "293490":
+                    rows.append(_multi_row(c))
+                else:
+                    rows.append({"inter_shrn_iscd": c, "inter2_prpr": "0", "prdy_ctrt": "0", "acml_vol": "0"})
+            return {"output": rows}
+
+    c = UnJ()
+    got = S.multi_source(c, lambda: codes, pause=lambda _s: None, market="UN", fallback="J")()
+    assert sorted(q.ticker for q in got) == codes
+    second = c.calls[1][1]
+    assert second["FID_COND_MRKT_DIV_CODE_1"] == "J" and second["FID_INPUT_ISCD_1"] == "293490"
+    assert "FID_INPUT_ISCD_2" not in second  # UN 에서 거래가 있던 종목은 다시 묻지 않는다
+
+
+def test_select_rows_up_only():
+    quotes = [Q("A", 5, 9e9), Q("B", -6, 9e9), Q("C", 3.9, 9e9)]
+    rows = select_rows(quotes, {"A": ("KOSPI", True), "B": ("KOSPI", True), "C": ("KOSPI", True)},
+                       min_value=0, min_move=4, limit=50, up_only=True)
+    assert [r["ticker"] for r in rows] == ["A"]
+
+
+def test_run_attaches_themes_groups_and_leader():
+    stored = []
+    deps = _deps(stored, quotes=[Q("A", 12, 5e10), Q("B", 8, 9e10), Q("C", 6, 3e10)])
+    deps.profiles = lambda: {t: ("KOSDAQ", True) for t in "ABC"}
+    deps.themes = lambda: ({7: ("로봇", ["A", "B", "Z"]), 9: ("전력", ["C"])}, "kiwoom")
+    deps.fallback_themes = lambda: {}
+    out = run_premarket(deps, min_value=0, min_move=4, limit=50, up_only=True)
+    (_d, rows, _src, _at), = stored
+    by = {r["ticker"]: r for r in rows}
+    assert out["groups"] == 1 and out["theme_source"] == "kiwoom"
+    assert by["B"]["primary_theme_name"] == "로봇" and by["B"]["is_theme_leader"]  # 대금 큰 B 가 대장
+    assert by["A"]["primary_theme_name"] == "로봇" and not by["A"]["is_theme_leader"]
+    assert by["C"]["primary_theme_id"] is None and by["C"]["themes"][0]["name"] == "전력"
+
+
+def test_run_theme_failure_still_saves():
+    stored = []
+    deps = _deps(stored)
+
+    def boom():
+        raise RuntimeError("pg down")
+
+    deps.themes = boom
+    out = run_premarket(deps, min_value=0, min_move=0, limit=5)
+    assert out["saved"] == 2 and "theme_error" in out
+    assert all(r["themes"] == [] for r in stored[0][1])
+
+
+def test_replace_day_sessions_do_not_touch_each_other(session_factory):
+    at = datetime(2026, 12, 7, 15, 0, tzinfo=KST)
+    with session_factory() as s:
+        repo.replace_day(s, T, [_row("A")], "multi", at)  # 기본 pre
+        repo.replace_day(s, T, [_row("B", themes=[{"id": 7, "name": "로봇"}], primary_theme_name="로봇",
+                                      is_theme_leader=True)], "multi", at, "close_bet")
+        repo.replace_day(s, T, [_row("C")], "multi", at, "close_bet")  # 15시 다시 → 15시만 교체
+    with session_factory() as s:
+        got = {(m.session, m.ticker): m for m in s.scalars(sa.select(PremarketMover))}
+    assert set(got) == {("pre", "A"), ("close_bet", "C")}
+
+
+def test_close_bet_task_window(monkeypatch):
+    from apps.collector.tasks import premarket as task
+
+    def at(h, m):
+        monkeypatch.setattr(task, "_now_kst", lambda: datetime(2026, 12, 7, h, m, tzinfo=KST))
+
+    monkeypatch.setenv("CLOSE_BET_ENABLED", "true")
+    at(8, 32)
+    assert "시간 아님" in task.analyze_close_bet.run(scheduled=True)["skipped"]
+    at(15, 25)  # 종가 단일가 중 — 막는다
+    assert "시간 아님" in task.analyze_close_bet.run(scheduled=True)["skipped"]
+    monkeypatch.setenv("CLOSE_BET_ENABLED", "false")
+    at(15, 0)
+    assert "스위치" in task.analyze_close_bet.run(scheduled=True)["skipped"]
+    assert task.CLOSE_BET.market == "UN" and task.CLOSE_BET.fallback == "J" and task.CLOSE_BET.up_only
+    assert task.lock_key("2026-12-07") == "lock:premarket:2026-12-07"  # 장전 잠금 키는 예전 그대로
+    assert task.lock_key("2026-12-07", "close_bet") == "lock:premarket:close_bet:2026-12-07"

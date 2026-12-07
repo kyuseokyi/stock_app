@@ -163,6 +163,14 @@ celery_app.conf.beat_schedule = {
         "kwargs": {"scheduled": True},
         "options": {"expires": 900},
     },
+    # 장중 15시 종가매매 — 상승 종목·동반 상승 테마·원인(UN 시세, 비면 J). 종가 단일가(15:20) 전에 결과
+    # 설계 docs/superpowers/specs/2026-12-07-close-bet-design.md
+    "analyze-close-bet": {
+        "task": "collector.analyze_close_bet",
+        "schedule": crontab(hour=15, minute=0, day_of_week="mon-fri"),
+        "kwargs": {"scheduled": True},
+        "options": {"expires": 600},
+    },
     "analyze-daily-surge": {
         "task": "collector.analyze_daily_surge",
         "schedule": crontab(hour=22, minute=10, day_of_week="mon-fri"),

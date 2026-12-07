@@ -13,7 +13,7 @@ from shared.daily_surge_models import PremarketMover
 from shared.market_models import StockProfile
 
 _FIELDS = ("name", "market", "price", "prev_close", "change_rate", "volume", "trading_value",
-           "is_up", "is_down", "is_top_value", "sector_name")
+           "is_up", "is_down", "is_top_value", "sector_name", "primary_theme_id", "primary_theme_name")
 
 
 def common_tickers(session: Session) -> list[str]:
@@ -23,11 +23,16 @@ def common_tickers(session: Session) -> list[str]:
     return sorted(t for t, etp, spac, pref in rows if not (etp or spac or pref))
 
 
-def replace_day(session: Session, trade_date: date, rows: list[dict], source: str, captured_at: datetime) -> int:
-    old = {m.ticker: m for m in session.scalars(select(PremarketMover).where(PremarketMover.trade_date == trade_date))}
-    session.execute(delete(PremarketMover).where(PremarketMover.trade_date == trade_date))
+def replace_day(session: Session, trade_date: date, rows: list[dict], source: str, captured_at: datetime,
+                kind: str = "pre") -> int:
+    """그 날짜·세션(kind: pre | close_bet) 행을 지우고 다시 넣는다 — 다른 세션 행은 건드리지 않는다."""
+    same = (PremarketMover.trade_date == trade_date, PremarketMover.session == kind)
+    old = {m.ticker: m for m in session.scalars(select(PremarketMover).where(*same))}
+    session.execute(delete(PremarketMover).where(*same))
     for r in rows:
         values = {k: r.get(k) for k in _FIELDS}
+        values["themes"] = list(r.get("themes") or [])
+        values["is_theme_leader"] = bool(r.get("is_theme_leader"))
         o = old.get(r["ticker"])
         if r.get("dart_items") is None:  # 이번에 공시 조회 실패 → 같은 날 이전 공시(없으면 빈 값)
             values["dart_items"] = list(o.dart_items or []) if o else []
@@ -45,7 +50,7 @@ def replace_day(session: Session, trade_date: date, rows: list[dict], source: st
             values["reason_summary"] = r.get("reason_summary")
             values["reason_us_linked"] = bool(r.get("reason_us_linked"))
             values["reason_meta"] = r.get("reason_meta")
-        session.add(PremarketMover(trade_date=trade_date, ticker=r["ticker"], source=source,
+        session.add(PremarketMover(trade_date=trade_date, session=kind, ticker=r["ticker"], source=source,
                                    captured_at=captured_at, **values))
     session.commit()
     return len(rows)
