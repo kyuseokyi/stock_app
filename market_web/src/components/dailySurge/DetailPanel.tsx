@@ -135,6 +135,8 @@ export default function DetailPanel({ date, selection, onChanged, onKeyword }: {
       )}
       <SearchRoutineLinks stock={s} />
       <NaverNewsList kind="stock" date={date} target={s.ticker} />
+      {/* [단독] 기사는 특징주 목록과 섞지 않고 따로(네이버 약관 N3 — 검색어 하나 = 목록 하나) */}
+      <NaverNewsList kind="stock" date={date} target={s.ticker} variant="exclusive" />
       <StockDailyChart ticker={s.ticker} high52w={null} showMa5Ma20 />
       <StockCreditCard ticker={s.ticker} />
     </div>

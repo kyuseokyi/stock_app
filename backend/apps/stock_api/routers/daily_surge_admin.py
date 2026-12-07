@@ -138,11 +138,13 @@ async def list_groups(date: Date, direction: Direction | None = None, page: int 
 
 @router.get("/news")
 async def news_search(kind: Literal["stock", "theme"], date: Date, target: str = Query(min_length=1, max_length=20),
+                      variant: Literal["feature", "exclusive"] = "feature",
                       _a: User = Depends(_view), db: AsyncSession = Depends(get_db)):
+    """variant(종목만): feature = "{이름} 특징주"(기본·예전 그대로), exclusive = "[단독] {이름}" — 목록은 따로(약관 N3)."""
     name = await svc.name_for(db, date, kind, target)
     if not name:
         raise _404()
-    return await run_in_threadpool(news.fetch, kind, name, date)
+    return await run_in_threadpool(news.fetch, kind, name, date, variant if kind == "stock" else "feature")
 
 
 @router.put("/notes")

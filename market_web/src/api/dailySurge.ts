@@ -208,8 +208,10 @@ export const getStockDetail = async (date: string, ticker: string): Promise<Stoc
 export const getThemeDetail = async (date: string, themeId: number, direction: Direction): Promise<ThemeDetail> =>
   (await http.get<ThemeDetail>(`${BASE}/${date}/themes/${themeId}`, { params: { direction } })).data
 
-export const getNews = async (kind: 'stock' | 'theme', date: string, target: string): Promise<NewsResult> =>
-  (await http.get<NewsResult>(`${BASE}/news`, { params: { kind, date, target } })).data
+/** 종목 뉴스 검색어 — feature = '{이름} 특징주'(기본), exclusive = '[단독] {이름}'(목록 따로) */
+export type NewsVariant = 'feature' | 'exclusive'
+export const getNews = async (kind: 'stock' | 'theme', date: string, target: string, variant: NewsVariant = 'feature'): Promise<NewsResult> =>
+  (await http.get<NewsResult>(`${BASE}/news`, { params: { kind, date, target, ...(variant === 'exclusive' ? { variant } : {}) } })).data
 
 export const putNote = async (date: string, scope: 'stock' | 'theme', target: string, note: string): Promise<void> => {
   await http.put(`${BASE}/notes`, { date, scope, target, note })
