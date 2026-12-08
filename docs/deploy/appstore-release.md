@@ -17,6 +17,10 @@
 ## 1. 사용자: 계정과 키
 
 - [x] **Apple Developer Program 가입**(U4) — 연 US$99, Apple ID 2단계 인증, 실명 (2026-12-08 결제)
+- [ ] **번들 ID 등록**(새 앱보다 먼저) — developer.apple.com → Certificates, Identifiers & Profiles → Identifiers → + → App IDs → App
+  - Description `FunNote`, Bundle ID **Explicit** `com.stocknote`
+  - Capabilities: **Push Notifications**, **Sign in with Apple**(Enable as a primary App ID) 체크
+  - 개발 앱 `com.stockapp.dev` 는 로컬 빌드 때 Xcode 자동 서명이 이미 만들었다(스토어에 올리지 않음)
 - [ ] App Store Connect → **새 앱**: 이름 FunNote, 번들 ID `com.stocknote`, 기본 언어 한국어, SKU 임의, **카테고리 금융**, 무료 앱 약관 동의
 - [ ] **EU DSA 상태** — 배포 지역을 한국만으로 하면 비거래자. EU 에도 배포하면 판매자 + 공개 연락처
 - [ ] **키 발급**(U9) — 받으면 Claude 에게 알려 D2·D7 진행(값은 채팅·문서에 적지 않는다)
