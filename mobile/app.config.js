@@ -104,6 +104,7 @@ export default {
       ],
       'expo-background-task', // 정기 백그라운드 기록(Android WorkManager · iOS BGTaskScheduler)
       ['./plugins/with-apk-name', { env: APP_ENV }], // APK 이름 stockapp-<dev|prod>-<브랜치>-<일시>.apk(build.gradle outputFileName)
+      './plugins/with-ios-script-sandbox-off', // iOS Debug 실기기 빌드의 ip.txt 쓰기 막힘 방지(ENABLE_USER_SCRIPT_SANDBOXING=NO)
       // iOS 출시(애플 로그인과 함께) 전에 실제 값으로
       [
         '@react-native-google-signin/google-signin',
