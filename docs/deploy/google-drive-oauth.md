@@ -48,7 +48,7 @@
   |---|---|---|---|
   | 웹 애플리케이션 | — | — | 모두 |
   | Android | `com.stocknote` | debug 키(위와 같은 값) | preview APK(`npm run build:android:preview` — Gradle 로컬 빌드가 debug 키로 서명) |
-  | Android | `com.stocknote` | EAS 업로드 키 | EAS 로 만든 AAB 를 직접 설치해 시험할 때 |
+  | Android | `com.stocknote` | EAS 업로드 키 `5F:C7:F0:3B:D1:83:BD:70:3B:E0:29:CB:83:EE:94:30:D5:73:B5:02`(production 프로필, 2026-12-08 확인) | EAS 로 만든 AAB 를 직접 설치해 시험할 때 |
   | Android | `com.stocknote` | **Play 앱 서명 키** | **스토어에서 받은 앱**(실제 사용자) |
   | iOS | `com.stocknote` | — | TestFlight·App Store |
 
@@ -64,7 +64,7 @@
 | 키 | 방법 |
 |---|---|
 | debug 키 | 위 값. 다시 확인: `keytool -list -v -keystore mobile/android/app/debug.keystore -storepass android -keypass android` (prebuild 뒤) |
-| EAS 업로드 키 | `cd mobile && npx eas-cli credentials -p android` → production → Keystore 정보에 SHA-1 표시 |
+| EAS 업로드 키 | `cd mobile && npx eas-cli credentials -p android` → **production** 프로필 → 위쪽 `Application Identifier` 가 `com.stocknote` 인지 확인 → Keystore 의 SHA1. 개발 앱 `com.stockapp.dev` 에는 EAS 키가 없다(로컬 debug 키로 빌드) |
 | Play 앱 서명 키 | Play Console → 앱 → 테스트 및 출시 → 설정 → **앱 무결성** → 앱 서명 키 인증서 SHA-1. **AAB 를 처음 올린 뒤** 생긴다 |
 
 ## 4. 값을 넣은 뒤 (Claude)
