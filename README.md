@@ -249,7 +249,7 @@ npm run build:ios:store    # 스토어용 IPA(com.stocknote) — eas --local, �
 npm run submit:ios -- build/store/<파일>.ipa   # App Store Connect(TestFlight)로 업로드(Apple 계정 로그인)
 
 # (D-2) iOS xcodebuild 직접 빌드 — Android Gradle 스크립트와 짝(scripts/build-ios-local.sh, ios/ 를 모드대로 다시 prebuild)
-#   준비: Xcode > Settings > Accounts 로그인 + export APPLE_TEAM_ID=<10자리>, 설치할 iPhone 은 개발자 계정에 등록
+#   준비: Xcode > Settings > Accounts 로그인 + export APPLE_TEAM_ID=<10자리>, dev·preview 는 iPhone 을 연결해 두면 기기 자동 등록
 npm run build:ios:devipa   # 개발 앱(com.stockapp.dev·개발 서버·development OTA) ↔ build:android:devapk
 npm run build:ios:preview  # 상용 서버 테스트 앱(com.stocknote·preview OTA)      ↔ build:android:preview
 npm run build:ios:ipa      # 스토어 제출용(app-store-connect, 빌드 번호=EAS+1)   ↔ build:android:aab

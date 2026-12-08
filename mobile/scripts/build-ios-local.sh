@@ -15,7 +15,8 @@
 # 준비(한 번):
 #   1) Xcode > Settings > Accounts 에 Apple 개발자 계정 로그인(자동 서명이 인증서·프로파일을 만든다)
 #   2) export APPLE_TEAM_ID=<10자리 Team ID>   (~/.zshrc 등. developer.apple.com > Membership 에서 확인)
-#   3) dev·preview 를 설치할 iPhone 은 개발자 계정에 등록돼 있어야 한다(Xcode 로 한 번 실행하면 자동 등록)
+#   3) dev·preview 를 설치할 iPhone 은 개발자 계정에 등록돼 있어야 한다 — 빌드할 때 연결해 두면 스크립트가 자동 등록
+#      (iPhone 의 설정 > 개인정보 보호 및 보안 > 개발자 모드 켜기, 이 Mac 신뢰)
 #
 # 사용: npm run build:ios:devipa | build:ios:preview | build:ios:ipa
 # 결과: build/ios/stockapp-<dev|prod>-<모드>-<YYYYMMDD-HHmm>.ipa      (store 는 build/store/)
@@ -102,10 +103,39 @@ cat > "$WORK/ExportOptions.plist" <<PLIST
 </dict></plist>
 PLIST
 echo "[$TAG] Xcode: $(xcodebuild -version | head -1) ($(xcode-select -p))"
+
+# ---- 기기 등록(dev·preview): 개발 프로파일에 든 기기에만 설치된다(안 들면 설치 시 0xe8008012) ----
+#   IOS_DEVICE_UDID=<UDID> 로 지정하거나, 없으면 USB·Wi-Fi 로 연결된 첫 iPhone 을 찾는다. 그 기기를 archive 대상으로 삼아
+#   -allowProvisioningDeviceRegistration 으로 계정에 등록하고 프로파일에 넣는다(이미 등록돼 있으면 그대로). IOS_DEVICE_UDID=none 이면 건너뜀.
+DEST='generic/platform=iOS'; REG=(); DEV_ID=""
+if [ "$MODE" != store ] && [ "${IOS_DEVICE_UDID:-}" != none ]; then
+  UDID="${IOS_DEVICE_UDID:-}"
+  if [ -z "$UDID" ]; then
+    J=$(mktemp)
+    if xcrun devicectl list devices --json-output "$J" >/dev/null 2>&1; then
+      read -r UDID DEV_ID < <(python3 - "$J" <<'PY'
+import json, sys
+for x in json.load(open(sys.argv[1]))["result"]["devices"]:
+    h, c = x.get("hardwareProperties", {}), x.get("connectionProperties", {})
+    if h.get("platform") == "iOS" and c.get("tunnelState") == "connected" and h.get("udid"):
+        print(h["udid"], x.get("identifier", "")); break
+PY
+) || true
+    fi
+    rm -f "$J"
+  fi
+  if [ -n "$UDID" ]; then
+    DEST="id=$UDID"; REG=(-allowProvisioningDeviceRegistration)
+    echo "[$TAG] 기기 등록·프로파일 포함: $UDID"
+  else
+    echo "[$TAG] ⚠ 연결된 iPhone 이 없어 기기 등록을 건너뜀 — 이미 등록된 기기에만 설치된다(연결 후 다시 또는 IOS_DEVICE_UDID 지정)"
+  fi
+fi
+
 # env 파일을 xcodebuild 환경으로도 넘긴다 — 번들 단계·expo-constants 의 app.config.js 평가가 같은 값을 보게(Android 스크립트와 같다)
 (set -a; . "./$ENV_FILE"; set +a
- xcodebuild -quiet -workspace "$WS" -scheme "$NAME" -configuration Release -destination 'generic/platform=iOS' \
-   -archivePath "$WORK/$NAME.xcarchive" -allowProvisioningUpdates \
+ xcodebuild -quiet -workspace "$WS" -scheme "$NAME" -configuration Release -destination "$DEST" \
+   -archivePath "$WORK/$NAME.xcarchive" -allowProvisioningUpdates ${REG[@]+"${REG[@]}"} \
    DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic archive)
 xcodebuild -quiet -exportArchive -archivePath "$WORK/$NAME.xcarchive" -exportPath "$WORK/export" \
   -exportOptionsPlist "$WORK/ExportOptions.plist" -allowProvisioningUpdates
@@ -139,5 +169,5 @@ if [ "$MODE" = store ]; then
   fi
   echo "[$TAG] 다음: npm run submit:ios -- $OUT"
 else
-  echo "[$TAG] 설치: xcrun devicectl list devices → xcrun devicectl device install app --device <ID> $OUT"
+  echo "[$TAG] 설치: xcrun devicectl device install app --device ${DEV_ID:-<ID: xcrun devicectl list devices>} $OUT"
 fi
