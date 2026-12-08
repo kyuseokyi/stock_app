@@ -478,3 +478,19 @@ def test_run_messages_use_session_label():
     stored = []
     deps = _deps(stored, quotes=[])
     assert run_premarket(deps, min_value=0, min_move=0, limit=5, label="15시 종가매매")["skipped"].startswith("15시")
+
+
+def test_close_bet_saves_all_but_keywords_top_only(monkeypatch):
+    """15시: 저장 상한 200(문턱 통과 거의 전부 — 동반 묶음 누락 없게), 원인 키워드는 거래대금 상위 80만."""
+    from apps.collector.premarket.run import keyword_targets
+    from apps.collector.tasks import premarket as task
+
+    for k in ("CLOSE_BET_MAX", "CLOSE_BET_KEYWORD_MAX", "PREMARKET_MAX"):
+        monkeypatch.delenv(k, raising=False)
+    assert task.CLOSE_BET.max_rows() == 200 and task.CLOSE_BET.keyword_max() == 80
+    assert task.PRE.keyword_max() == task.PRE.max_rows() == 50  # 장전은 전부 대상(예전 그대로)
+    monkeypatch.setenv("CLOSE_BET_KEYWORD_MAX", "2")
+    assert task.CLOSE_BET.keyword_max() == 2
+    rows = [{"ticker": t} for t in ("A", "B", "C")]  # 이미 거래대금 큰 순
+    assert [r["ticker"] for r in keyword_targets(rows, 2)] == ["A", "B"]
+    assert [r["ticker"] for r in keyword_targets(rows)] == ["A", "B", "C"]

@@ -127,5 +127,10 @@ def close_bet_min_move() -> float:
 
 
 def close_bet_max() -> int:
-    """15시 저장 최대 종목 수 — 기본 80."""
-    return max(1, int(_num("CLOSE_BET_MAX", 80)))
+    """15시 저장 최대 종목 수 — 기본 200(문턱 통과 종목 거의 전부 — 동반 테마 묶음이 빠짐없이 잡히게)."""
+    return max(1, int(_num("CLOSE_BET_MAX", 200)))
+
+
+def close_bet_keyword_max() -> int:
+    """15시 원인 키워드(Google·Gemini) 대상 최대 수 — 거래대금 큰 순, 기본 80(비용·Google 429 묶어 둠)."""
+    return max(1, int(_num("CLOSE_BET_KEYWORD_MAX", 80)))

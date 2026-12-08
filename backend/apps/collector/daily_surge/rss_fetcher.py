@@ -47,6 +47,8 @@ _DOWN_WORDS = "특징주 OR 급락 OR 하한가 OR 약세"
 TIMEOUT = 5.0
 MAX_BYTES = 2_000_000  # 피드 하나가 이보다 크면 읽지 않는다
 USER_AGENT = "Mozilla/5.0 (compatible; rss-reader)"
+# 요청 시작 사이 최소 간격 — 0.35초에서 15시 88건 중 17건이 Google 429(12-08), 1.5초로(88건 ≈ 2분)
+INTERVAL = 1.5
 
 
 @dataclass(frozen=True)
@@ -125,10 +127,10 @@ def _http_get(url: str) -> bytes:
 
 
 class RssFetcher:
-    """요청 간격(기본 0.35초)·연속 실패 중단(기본 5회). 실패·중단은 None — '기사 없음'([])과 구분한다."""
+    """요청 간격(기본 INTERVAL=1.5초)·연속 실패 중단(기본 5회). 실패·중단은 None — '기사 없음'([])과 구분한다."""
 
     def __init__(self, get: Callable[[str], bytes | str] | None = None, *, sleep: Callable[[float], None] = time.sleep,
-                 monotonic: Callable[[], float] = time.monotonic, interval: float = 0.35, max_fail: int = 5):
+                 monotonic: Callable[[], float] = time.monotonic, interval: float = INTERVAL, max_fail: int = 5):
         self._get = get or _http_get
         self._sleep = sleep
         self._monotonic = monotonic

@@ -68,9 +68,10 @@ def select_rows(quotes: list[Quote], profiles: dict[str, tuple[str, bool]], *, m
     return rows
 
 
-def keyword_targets(rows: list[dict]) -> list[dict]:
-    """장전은 저장 대상이 이미 50개 안팎이라 전부 원인 찾기 대상(거래대금 큰 순 그대로)."""
-    return list(rows)
+def keyword_targets(rows: list[dict], limit: int | None = None) -> list[dict]:
+    """원인 찾기 대상 — 거래대금 큰 순 그대로 앞에서 limit 개(None 이면 전부: 장전은 50개 안팎이라 전부).
+    대상이 아닌 행은 reason_* 가 비어 저장 때 같은 날 이전 값 유지."""
+    return list(rows) if limit is None else list(rows[:limit])
 
 
 def _attach_dart(rows: list[dict], dart, p: date, t: date) -> int:

@@ -126,14 +126,14 @@ export default function MarketDailySurge() {
   const current = idx >= 0 ? dates[idx] : null
   const go = (next: string) => { setDate(next); setSelection(null) }
 
-  // 수동 집계 — 서버가 1~2분 뒤 끝내므로 목록은 바로 다시 받지 않는다(관리자가 '새로 고침')
+  // 수동 집계 — 서버가 3~5분 뒤 끝내므로 목록은 바로 다시 받지 않는다(관리자가 '새로 고침')
   const rebuildM = useMutation({ mutationFn: (d: string) => rebuild(d) })
   const busy = rebuildM.isPending
   const doRebuild = async () => {
     if (!runDate) return
     try {
       await rebuildM.mutateAsync(runDate)
-      showToast(`${runDate} 집계를 시작했습니다. 1~2분 뒤 '새로 고침'을 누르세요.`, { icon: '🔄' })
+      showToast(`${runDate} 집계를 시작했습니다. 3~5분 뒤 '새로 고침'을 누르세요.`, { icon: '🔄' })
     } catch (e) {
       const code = apiErrorDetail(e)?.code
       showToast(code === 'ALREADY_RUNNING' ? '이미 집계 중입니다.' : apiErrorMessage(e), { icon: '⚠️' })
@@ -239,7 +239,7 @@ export default function MarketDailySurge() {
       {state === 'ok' && dates.length === 0 && (
         <p className="rounded-card bg-surface p-6 text-center text-sm text-ink-muted">
           아직 집계된 날짜가 없습니다. 평일 22:10 에 자동으로 집계됩니다.
-          {canRebuild ? ' 지금 보려면 위의 수동 집계에서 날짜를 고르고 \'집계 실행\'을 누른 뒤 1~2분 뒤 \'새로 고침\'을 누르세요.' : ' 수동 집계는 데이터 파이프라인 권한이 있는 관리자가 할 수 있습니다.'}
+          {canRebuild ? ' 지금 보려면 위의 수동 집계에서 날짜를 고르고 \'집계 실행\'을 누른 뒤 3~5분 뒤 \'새로 고침\'을 누르세요.' : ' 수동 집계는 데이터 파이프라인 권한이 있는 관리자가 할 수 있습니다.'}
         </p>
       )}
 
