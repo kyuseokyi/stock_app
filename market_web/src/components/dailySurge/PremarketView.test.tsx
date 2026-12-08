@@ -8,10 +8,12 @@ import type * as Api from '../../api/dailySurge'
 const api = {
   listPremarketDates: vi.fn<typeof Api.listPremarketDates>(),
   getPremarket: vi.fn<typeof Api.getPremarket>(),
+  getNews: vi.fn<typeof Api.getNews>(),
 }
 vi.mock('../../api/dailySurge', () => ({
   listPremarketDates: (s?: Api.MoverSession) => api.listPremarketDates(s),
   getPremarket: (d: string, s?: Api.MoverSession) => api.getPremarket(d, s),
+  getNews: (k: 'stock' | 'theme', d: string, t: string, v?: Api.NewsVariant) => api.getNews(k, d, t, v),
 }))
 
 import PremarketView from './PremarketView'
@@ -145,5 +147,27 @@ describe('PremarketView', () => {
     expect(await screen.findByRole('region', { name: '동반 상승 테마' })).toBeTruthy()
     const down = screen.getByRole('region', { name: '동반 하락 테마' })
     expect(within(down).getByText('바이오')).toBeTruthy()
+  })
+
+  it('종목의 뉴스 보기를 펼치면 그때 특징주·[단독] 네이버 목록을 받는다', async () => {
+    api.listPremarketDates.mockResolvedValue([{ date: '2026-12-07', count: 1 }])
+    api.getPremarket.mockResolvedValue({ ...result([row('A', '에이', 6)]), session: 'close_bet', groups: [] })
+    api.getNews.mockImplementation(async (_k, _d, _t, v) => ({
+      source: 'naver', query: v === 'exclusive' ? '[단독] 에이' : '에이 특징주', unavailable: false,
+      items: [{ title: v === 'exclusive' ? '[단독] 에이 수주' : '에이 급등', url: 'https://n.news/1', press_domain: 'n.news',
+        published_at: '2026-12-07T05:00:00Z', time_slot: 'intra' as const }],
+    }))
+    renderWithClient(<PremarketView session="close_bet" />)
+    await screen.findByRole('list', { name: '15시 상승 종목' })
+    expect(api.getNews).not.toHaveBeenCalled()  // 펼치기 전엔 묻지 않는다
+    const btn = screen.getByRole('button', { name: '뉴스 보기' })
+    expect(btn.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(btn)
+    expect(await screen.findByText('에이 급등')).toBeTruthy()
+    expect(await screen.findByText('[단독] 에이 수주')).toBeTruthy()
+    expect(api.getNews).toHaveBeenCalledWith('stock', '2026-12-07', 'A', 'feature')
+    expect(api.getNews).toHaveBeenCalledWith('stock', '2026-12-07', 'A', 'exclusive')
+    fireEvent.click(screen.getByRole('button', { name: '뉴스 접기' }))
+    expect(screen.queryByText('에이 급등')).toBeNull()
   })
 })

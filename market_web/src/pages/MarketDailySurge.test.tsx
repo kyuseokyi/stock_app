@@ -288,7 +288,7 @@ describe('MarketDailySurge', () => {
     const stocksBefore = api.listStocks.mock.calls.length
     fireEvent.click(screen.getByRole('button', { name: '집계 실행' }))
     await waitFor(() => expect(showToast).toHaveBeenCalledWith(
-      "2026-11-26 집계를 시작했습니다. 1~2분 뒤 '새로 고침'을 누르세요.", { icon: '🔄' }))
+      "2026-11-26 집계를 시작했습니다. 3~5분 뒤 '새로 고침'을 누르세요.", { icon: '🔄' }))
     expect(api.rebuild).toHaveBeenCalledWith('2026-11-26')
     await waitFor(() => expect((screen.getByRole('button', { name: '집계 실행' }) as HTMLButtonElement).disabled).toBe(false))
     fireEvent.click(screen.getByRole('button', { name: '집계 실행' }))

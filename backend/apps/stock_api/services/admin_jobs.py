@@ -55,7 +55,7 @@ JOBS: dict[str, Job] = {j.key: j for j in (
         "collector.compute_patterns", "1~2분", 900),
     # 급등락·테마 분석 — 일봉 읽기 → PG 저장(CH 쓰기 없음) → prod_readonly 개발 서버에서도 실행 가능
     Job("daily_surge", "급등락·테마 분석", "최신 거래일 급등·급락·거래대금 상위와 테마 묶음·공시를 다시 집계해요",
-        "collector.analyze_daily_surge", "1~2분", 900, writes_market_data=False),
+        "collector.analyze_daily_surge", "3~5분", 900, writes_market_data=False),
     # 금투협은 ECOS 처럼 개발 서버도 자기 CH 에 쓴다 → prod_readonly 에서도 실행 가능
     Job("kofia_funds", "시장 신용·예탁금(금투협) 수집",
         "금융투자협회 신용융자(전체·코스피·코스닥)·투자자예탁금·미수금을 받아요(처음이면 2년치)",

@@ -49,14 +49,15 @@ class Spec:
     min_value: Callable[[], float]
     min_move: Callable[[], float]
     max_rows: Callable[[], int]
+    keyword_max: Callable[[], int]  # 원인 키워드 대상 최대(거래대금 큰 순) — 저장 수보다 작으면 나머지는 키워드 없이 저장
 
 
 PRE = Spec("pre", "장전", "NX", None, (time(8, 0), time(9, 0)), time(8, 30), False,
            config.premarket_enabled, config.premarket_source, config.premarket_min_value,
-           config.premarket_min_move, config.premarket_max)
+           config.premarket_min_move, config.premarket_max, config.premarket_max)
 CLOSE_BET = Spec("close_bet", "15시 종가매매", "UN", "J", (time(14, 40), time(15, 20)), time(15, 0), True,
                  config.close_bet_enabled, config.close_bet_source, config.close_bet_min_value,
-                 config.close_bet_min_move, config.close_bet_max)
+                 config.close_bet_min_move, config.close_bet_max, config.close_bet_keyword_max)
 WINDOW_START, WINDOW_END = PRE.window  # 예전 이름(테스트·문서 호환)
 
 
@@ -96,7 +97,8 @@ def _quotes(spec: Spec):
 
 def _session_keywords(spec: Spec):
     try:
-        return _keywords(select=keyword_targets, until=spec.until)
+        n = spec.keyword_max()
+        return _keywords(select=lambda rows: keyword_targets(rows, n), until=spec.until)
     except Exception:  # noqa: BLE001 — 원인 키워드 준비 실패가 집계를 막지 않게
         log.exception("%s 원인 키워드 준비 실패 — 이번 집계는 키워드 없이", spec.label)
         return None

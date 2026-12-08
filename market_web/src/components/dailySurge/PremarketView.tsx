@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { getPremarket, listPremarketDates, type MoverSession, type PremarketStock, type SessionGroup } from '../../api/dailySurge'
 import Pagination from '../Pagination'
 import { chipClass } from '../../leaders/components/ui/Chip'
+import NaverNewsList from './NaverNewsList'
 import { fmtPrice, fmtRate, fmtValue, fmtVolume, rateClass, weekday } from '../../lib/dailySurge'
 
 // 장중 세션 변동 종목 — 장전(NXT 프리마켓 08:32)·15시 종가매매(UN 상승 종목 15:00). 거래대금 큰 순.
@@ -18,7 +19,7 @@ const LIMIT_UP = 29 // 상한가 근접 표시(+29% 이상)
 
 const NOTE: Record<MoverSession, string> = {
   pre: 'NXT 거래 종목 · 프리마켓(08:00~08:50) 08:30 무렵 기준 · 거래대금 5억·등락률 ±3% 이상 보통주(최대 50) · 원인은 직전 거래일 15:30 ~ 당일 08:30 기사·공시에서 찾습니다.',
-  close_bet: '통합(KRX+NXT) 시세 15:00 무렵 기준 · 상승률 +4%·거래대금 30억 이상 보통주(최대 80) · 같은 테마 2종목 이상이면 동반 상승 묶음 · 원인은 직전 거래일 15:30 ~ 당일 15:00 기사·공시에서 찾습니다.',
+  close_bet: '통합(KRX+NXT) 시세 15:00 무렵 기준 · 상승률 +4%·거래대금 30억 이상 보통주(최대 200) · 같은 테마 2종목 이상이면 동반 상승 묶음 · 원인 키워드는 거래대금 상위 80종목만, 직전 거래일 15:30 ~ 당일 15:00 기사·공시에서 찾습니다.',
 }
 const EMPTY: Record<MoverSession, string> = {
   pre: '아직 장전 집계가 없습니다. 평일 08:32 에 자동으로 집계됩니다.',
@@ -72,9 +73,12 @@ function GroupSection({ dir, groups, active, onPick }: {
   )
 }
 
-function Row({ s, rank, onKeyword, onTheme }: {
-  s: PremarketStock; rank: number; onKeyword: (k: string) => void; onTheme: (id: number) => void
+function Row({ s, rank, date, onKeyword, onTheme }: {
+  s: PremarketStock; rank: number; date: string; onKeyword: (k: string) => void; onTheme: (id: number) => void
 }) {
+  // 뉴스는 펼칠 때만 받는다(200종목을 한꺼번에 네이버에 묻지 않게) — 목록은 저장하지 않음(약관)
+  const [newsOpen, setNewsOpen] = useState(false)
+  const newsId = `news-${s.ticker}`
   const kws = (s.reason_keywords ?? []).slice(0, 3)
   const themes = (s.themes ?? []).slice(0, 3)
   return (
@@ -136,6 +140,19 @@ function Row({ s, rank, onKeyword, onTheme }: {
             )
           })}
         </ul>
+      )}
+      <div>
+        <button type="button" aria-expanded={newsOpen} aria-controls={newsId} onClick={() => setNewsOpen((v) => !v)}
+          className="inline-flex min-h-[36px] items-center rounded-full border border-line px-3 text-xs text-ink hover:bg-fill">
+          {newsOpen ? '뉴스 접기' : '뉴스 보기'}
+          <span aria-hidden="true" className="ml-1 text-ink-muted">{newsOpen ? '▴' : '▾'}</span>
+        </button>
+      </div>
+      {newsOpen && (
+        <div id={newsId} className="flex flex-col gap-4 rounded-card border border-line p-3">
+          <NaverNewsList kind="stock" date={date} target={s.ticker} />
+          <NaverNewsList kind="stock" date={date} target={s.ticker} variant="exclusive" />
+        </div>
       )}
     </li>
   )
@@ -227,7 +244,7 @@ export default function PremarketView({ session = 'pre' }: { session?: MoverSess
             ? <p className="rounded-card bg-surface p-6 text-center text-sm text-ink-muted">조건에 맞는 종목이 없습니다.</p>
             : (
               <ul className="flex flex-col overflow-hidden rounded-card bg-surface" aria-label={session === 'pre' ? '장전 변동 종목' : '15시 상승 종목'}>
-                {shown.map((s, i) => <Row key={s.ticker} s={s} rank={(cur - 1) * PAGE_SIZE + i + 1}
+                {shown.map((s, i) => <Row key={s.ticker} s={s} rank={(cur - 1) * PAGE_SIZE + i + 1} date={listQ.data?.date ?? date ?? ""}
                   onKeyword={(k) => choose({ keyword: k })} onTheme={(id) => choose({ themeId: id })} />)}
               </ul>
             )}
