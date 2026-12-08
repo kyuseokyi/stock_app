@@ -245,8 +245,15 @@ npm run build:android:prod # 상용(app-bundle) / build:ios:prod
 npm run prebuild:dev:ios   # 개발용 ios/ 생성(com.stockapp.dev) + pod install
 npm run ios:open           # Xcode 로 열기(xed ios → .xcworkspace, xcode-select 로 고른 Xcode)
 npm run build:ios:dev      # 개발 클라이언트 IPA(내부 배포, eas --local)
-npm run build:ios:store    # 스토어용 IPA(com.stocknote) — 상용 주소·.easignore 확인 + IPA 번들 ID 검사 → build/store/
+npm run build:ios:store    # 스토어용 IPA(com.stocknote) — eas --local, 상용 주소·.easignore 확인 + IPA 번들 ID 검사 → build/store/
 npm run submit:ios -- build/store/<파일>.ipa   # App Store Connect(TestFlight)로 업로드(Apple 계정 로그인)
+
+# (D-2) iOS xcodebuild 직접 빌드 — Android Gradle 스크립트와 짝(scripts/build-ios-local.sh, ios/ 를 모드대로 다시 prebuild)
+#   준비: Xcode > Settings > Accounts 로그인 + export APPLE_TEAM_ID=<10자리>, 설치할 iPhone 은 개발자 계정에 등록
+npm run build:ios:devipa   # 개발 앱(com.stockapp.dev·개발 서버·development OTA) ↔ build:android:devapk
+npm run build:ios:preview  # 상용 서버 테스트 앱(com.stocknote·preview OTA)      ↔ build:android:preview
+npm run build:ios:ipa      # 스토어 제출용(app-store-connect, 빌드 번호=EAS+1)   ↔ build:android:aab
+# 설치: xcrun devicectl device install app --device <ID> build/ios/<파일>.ipa
 
 # (D) 개발 앱 독립실행형 APK — Metro 없이 실행, 다른 테스트 기기에 설치용(Gradle 로컬 빌드)
 npm run build:android:devapk  # → android/app/build/outputs/apk/release/app-release.apk
