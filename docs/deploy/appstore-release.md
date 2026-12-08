@@ -31,10 +31,11 @@
   - 앱: `expo-apple-authentication` 버튼 — 카카오·네이버와 **같은 위치·크기**, iOS 에서만 표시
   - 회원 탈퇴 때 Apple REST API 로 **토큰 철회**(5.1.1(v))
   - 네이티브 모듈이라 **새 빌드 필요**(OTA 불가)
-- [ ] **D7 iOS 설정**(`mobile/app.config.js`)
-  - [ ] `ios.privacyManifests` — Required Reason API(UserDefaults·FileTimestamp·SystemBootTime·DiskSpace)
-  - [ ] `ITSAppUsesNonExemptEncryption: false`(HTTPS 만 사용 → 수출 규정 면제)
-  - [ ] `supportsTablet: false` — Android OTA 지문도 바뀌므로 **iOS 첫 빌드와 같은 네이티브 빌드 때** 적용
+- [ ] **D7 iOS 설정**(`mobile/app.config.js`) — 키가 필요 없는 3개 완료(2026-12-08)
+  - [x] `ios.privacyManifests` — Required Reason API(UserDefaults·FileTimestamp·SystemBootTime·DiskSpace)
+  - [x] `ITSAppUsesNonExemptEncryption: false`(HTTPS 만 사용 → 수출 규정 면제, `ios.config.usesNonExemptEncryption`)
+  - [x] `supportsTablet: false` — Android OTA 지문이 바뀌므로 다음 OTA 전 새 APK 필요
+  - [x] iOS 스크립트 샌드박스 끄기 플러그인(Debug 실기기 빌드의 `ip.txt` 쓰기 실패 해결)
   - [ ] Google 로그인 `iosUrlScheme` 실제 값(지금 `com.googleusercontent.apps.unset` → iOS Drive 백업 안 됨)
 - [ ] 무음 푸시 백그라운드 모드는 **유지**(펀드 공시 알림 깨우기가 실제로 사용, R4) → 심사 메모에 목적 기재
 

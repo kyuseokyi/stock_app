@@ -36,7 +36,17 @@ export default {
     userInterfaceStyle: 'automatic',
     ios: {
       icon: './assets/images/icon.png', // FunNote 앱 아이콘(라벤더 바탕 + 웃는 수익률 기호)
-      supportsTablet: true,
+      supportsTablet: false, // iPhone 전용(2026-12-02 결정, docs/deploy/appstore-release.md)
+      config: { usesNonExemptEncryption: false }, // HTTPS(OS 표준 암호화)만 사용 → 수출 규정 면제(ITSAppUsesNonExemptEncryption)
+      // Required Reason API 사유 — 앱·라이브러리가 쓰는 것을 모두 선언(UserDefaults·파일 시각·부팅 시각·디스크 용량)
+      privacyManifests: {
+        NSPrivacyAccessedAPITypes: [
+          { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults', NSPrivacyAccessedAPITypeReasons: ['CA92.1'] },
+          { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryFileTimestamp', NSPrivacyAccessedAPITypeReasons: ['C617.1', '0A2A.1', '3B52.1'] },
+          { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategorySystemBootTime', NSPrivacyAccessedAPITypeReasons: ['35F9.1'] },
+          { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryDiskSpace', NSPrivacyAccessedAPITypeReasons: ['E174.1', '85F4.1'] },
+        ],
+      },
       // 상용 패키지·번들 ID 는 com.stocknote(com.stockapp 은 Play 에서 이미 사용 중 — docs/deploy/package-rename-stocknote.md).
       // 개발은 com.stockapp.dev 그대로(기기 데이터·Firebase·EAS 설정 유지), 스킴·slug 도 그대로.
       bundleIdentifier: isDev ? 'com.stockapp.dev' : 'com.stocknote',
