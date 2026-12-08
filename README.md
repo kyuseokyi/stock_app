@@ -323,14 +323,10 @@ npm run build:android:devapk  # → android/app/build/outputs/apk/release/app-re
   펀드 목록에 백업 미연결·마지막 백업 7일 초과 배너, 첫 펀드 등록 뒤 계정마다 한 번 안내 시트(`fund_backup_notice_seen_v1_u<id>`).
   빈 목록의 "Google Drive에서 복원"·백업 화면 [연결]은 계정 선택 뒤 확인 없이 바로 합치고 다시 올린다(`connectAndRestore`).
   백업 화면에 Drive 백업 요약(펀드 수·기록 수·마지막 기록 날짜). 설계 `docs/superpowers/specs/2026-11-11-fund-backup-restore-ux-design.md`
-- **설정(최초 1회, Google Cloud Console)**
-  1. 프로젝트 생성 → API 및 서비스 → **Google Drive API** 사용 설정
-  2. OAuth 동의 화면: 외부 · 테스트 모드 · 테스트 사용자에 본인 계정 · 범위 `.../auth/drive.appdata`
-  3. 사용자 인증 정보 → OAuth 클라이언트 ID
-     - **Android** × 2: 패키지 `com.stockapp.dev` / `com.stocknote`, 각 서명 인증서 SHA-1 (`eas credentials` 또는 `keytool -list -v -keystore <파일>`)
-     - **웹 애플리케이션** × 1 → 이 ID 를 아래 env 에
-  4. `mobile/.env.development`·`.env.production` 에 `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<웹 클라이언트 ID>` → **새 dev build** 필요(네이티브 모듈 `@react-native-google-signin/google-signin`)
-- ID 가 비어 있으면 히스토리는 그대로 동작하고 백업 화면만 "백업 설정이 필요해요". iOS 는 출시 전 `GOOGLE_IOS_URL_SCHEME` 설정 필요(`mobile/app.config.js`).
+- **설정(최초 1회, Google Cloud Console)** — 개발 `FunNote Dev`·상용 `FunNote` **프로젝트 분리**(백업 폴더도 프로젝트마다 따로). 절차 [`docs/deploy/google-drive-oauth.md`](docs/deploy/google-drive-oauth.md)
+  - 프로젝트마다 Google Drive API 사용 설정 · 동의 화면(범위 `drive.appdata`) · 클라이언트(웹 1, Android 패키지+SHA-1, iOS 번들)
+  - env: `mobile/.env.development`·`.env.production` 에 `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`
+- ID 가 비어 있으면 히스토리는 그대로 동작하고 백업 화면만 "백업 설정이 필요해요". iOS 는 `iosClientId` 전달 코드가 아직 없다(위 문서 4절).
 - 설계: `docs/superpowers/specs/2026-10-19-fund-history-backup-design.md`
 
 ### 앱 업데이트 관리 (스토어 강제/권장 · OTA 정책 · 점검 모드)
