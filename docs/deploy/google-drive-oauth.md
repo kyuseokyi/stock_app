@@ -69,8 +69,8 @@
 
 ## 4. 값을 넣은 뒤 (Claude)
 
-- [ ] 코드: `GoogleSignin.configure` 에 `iosClientId` 전달. iOS 라이브러리는 이 값(또는 Firebase `GoogleService-Info.plist`)이 없으면 "failed to determine clientID" 로 로그인 실패
-- [ ] `app.config.js`: iOS URL 스킴을 클라이언트 ID 에서 자동 계산(`com.googleusercontent.apps.<ID 앞부분>`) — 지금 `GOOGLE_IOS_URL_SCHEME` 미설정이면 `…unset`
+- [x] 코드: `GoogleSignin.configure` 에 `iosClientId` 전달(2026-12-08). iOS 는 값이 없으면 백업 메뉴를 숨긴다. iOS 라이브러리는 이 값(또는 Firebase `GoogleService-Info.plist`)이 없으면 "failed to determine clientID" 로 로그인 실패
+- [x] `app.config.js`: iOS URL 스킴을 클라이언트 ID 에서 자동 계산(`com.googleusercontent.apps.<ID 앞부분>`). `APP_ENV` 에 맞는 `.env.<mode>(.local)` 를 직접 읽는다(Expo CLI 는 NODE_ENV 기준으로 .env 를 읽어 상용 prebuild 에 개발 값이 섞일 수 있음). 값이 없으면 `…unset`
 - [ ] iOS 는 URL 스킴이 네이티브 설정이라 **새 빌드** 필요. Android 는 웹 클라이언트 ID(JS 값)만 바뀌므로 OTA 로도 반영된다
 
 ## 5. 확인

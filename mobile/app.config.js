@@ -1,3 +1,4 @@
+/* global __dirname */ // Expo CLI 가 Node(CommonJS)로 읽는 설정 파일
 // APP_ENV(빌드/실행 환경)에 따라 앱 이름·번들ID를 분리해
 // 개발용/상용 앱이 한 기기에 동시 설치될 수 있게 한다.
 const APP_ENV = process.env.APP_ENV ?? 'development';
@@ -22,6 +23,20 @@ const UPDATES_CHANNEL = process.env.EXPO_UPDATES_CHANNEL || (isDev ? 'developmen
 const GOOGLE_SERVICES_JSON =
   process.env.GOOGLE_SERVICES_JSON ||
   (fs.existsSync(path.join(__dirname, DEFAULT_GOOGLE_SERVICES_JSON)) ? DEFAULT_GOOGLE_SERVICES_JSON : undefined);
+
+// Drive 백업 iOS URL 스킴 — iOS OAuth 클라이언트 ID 를 뒤집은 값(docs/deploy/google-drive-oauth.md).
+// Expo CLI 는 .env 를 NODE_ENV 기준으로 process.env 에 넣으므로 상용 prebuild 에 개발 값이 섞일 수 있다
+//   → APP_ENV 에 맞는 .env.<mode>(.local) 파일만 직접 읽는다(셸 env 보다 파일 우선 — Expo 규칙과 같음).
+const GOOGLE_IOS_CLIENT_ID = (() => {
+  const mode = isDev ? 'development' : 'production';
+  const { env } = require('@expo/env').parseProjectEnv(__dirname, { mode, silent: true });
+  return env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || '';
+})();
+const GOOGLE_IOS_CLIENT_MATCH = /^([0-9]+-[a-z0-9]+)\.apps\.googleusercontent\.com$/.exec(GOOGLE_IOS_CLIENT_ID);
+// 값이 없거나 형식이 틀리면 플러그인이 요구하는 자리만 채운다(그 빌드의 iOS Drive 백업은 '설정 필요'로 숨겨짐)
+const GOOGLE_IOS_URL_SCHEME = GOOGLE_IOS_CLIENT_MATCH
+  ? `com.googleusercontent.apps.${GOOGLE_IOS_CLIENT_MATCH[1]}`
+  : 'com.googleusercontent.apps.unset';
 
 export default {
   expo: {
@@ -115,11 +130,8 @@ export default {
       'expo-background-task', // 정기 백그라운드 기록(Android WorkManager · iOS BGTaskScheduler)
       ['./plugins/with-apk-name', { env: APP_ENV }], // APK 이름 stockapp-<dev|prod>-<브랜치>-<일시>.apk(build.gradle outputFileName)
       './plugins/with-ios-script-sandbox-off', // iOS Debug 실기기 빌드의 ip.txt 쓰기 막힘 방지(ENABLE_USER_SCRIPT_SANDBOXING=NO)
-      // iOS 출시(애플 로그인과 함께) 전에 실제 값으로
-      [
-        '@react-native-google-signin/google-signin',
-        { iosUrlScheme: process.env.GOOGLE_IOS_URL_SCHEME ?? 'com.googleusercontent.apps.unset' },
-      ],
+      // Drive 백업 Google 로그인 — iOS 는 클라이언트 ID 에서 계산한 URL 스킴으로 로그인 결과를 돌려받는다
+      ['@react-native-google-signin/google-signin', { iosUrlScheme: GOOGLE_IOS_URL_SCHEME }],
     ],
     experiments: {
       typedRoutes: true,

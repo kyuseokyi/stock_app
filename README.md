@@ -326,7 +326,7 @@ npm run build:android:devapk  # → android/app/build/outputs/apk/release/app-re
 - **설정(최초 1회, Google Cloud Console)** — 개발 `FunNote Dev`·상용 `FunNote` **프로젝트 분리**(백업 폴더도 프로젝트마다 따로). 절차 [`docs/deploy/google-drive-oauth.md`](docs/deploy/google-drive-oauth.md)
   - 프로젝트마다 Google Drive API 사용 설정 · 동의 화면(범위 `drive.appdata`) · 클라이언트(웹 1, Android 패키지+SHA-1, iOS 번들)
   - env: `mobile/.env.development`·`.env.production` 에 `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`
-- ID 가 비어 있으면 히스토리는 그대로 동작하고 백업 화면만 "백업 설정이 필요해요". iOS 는 `iosClientId` 전달 코드가 아직 없다(위 문서 4절).
+- ID 가 비어 있으면 히스토리는 그대로 동작하고 백업 화면만 "백업 설정이 필요해요". iOS 는 `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` 도 있어야 백업이 보이고, URL 스킴은 `app.config.js` 가 이 값에서 계산한다(새 빌드 필요).
 - 설계: `docs/superpowers/specs/2026-10-19-fund-history-backup-design.md`
 
 ### 앱 업데이트 관리 (스토어 강제/권장 · OTA 정책 · 점검 모드)

@@ -1,19 +1,27 @@
 // 네이티브 Google 로그인(기기 계정 선택) — Drive 앱 전용 폴더(drive.appdata) 권한만 받는다.
 // 토큰은 모듈이 관리하고 호출할 때마다 받아 쓴다(우리 저장소에 토큰을 두지 않는다). dev build 전용.
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
+import { Platform } from 'react-native';
 
 import { driveError } from './drive-backup';
 
 export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '';
+// iOS 는 iOS 클라이언트 ID 가 없으면 로그인 시 "failed to determine clientID" 로 실패한다(Firebase plist 를 쓰지 않으므로)
+const IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '';
 
 /** OAuth 클라이언트 ID 가 빌드에 들어갔는지 — 없으면 백업 화면은 '설정 필요'만 보여준다 */
-export const isBackupConfigured = (): boolean => WEB_CLIENT_ID !== '';
+export const isBackupConfigured = (): boolean =>
+  WEB_CLIENT_ID !== '' && (Platform.OS !== 'ios' || IOS_CLIENT_ID !== '');
 
 let configured = false;
 function ensureConfigured(): void {
   if (configured) return;
-  GoogleSignin.configure({ webClientId: WEB_CLIENT_ID, scopes: [DRIVE_SCOPE] });
+  GoogleSignin.configure({
+    webClientId: WEB_CLIENT_ID,
+    ...(IOS_CLIENT_ID ? { iosClientId: IOS_CLIENT_ID } : {}),
+    scopes: [DRIVE_SCOPE],
+  });
   configured = true;
 }
 
