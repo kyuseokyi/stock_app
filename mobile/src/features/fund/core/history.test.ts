@@ -28,8 +28,17 @@ describe('snapshotOf', () => {
   it('current 픽스처 — 첫 accounts 섹션의 계좌별 세 값', () => {
     const s = snapshotOf(current as FundReport, 100);
     expect(s?.date).toBe('3072-90-99');
-    expect(s?.points['총 계']).toEqual({ date: '3072-90-99', value: 132950396, day: 741863, month: 7799528, recordedAt: 100 });
-    expect(s?.points['홍길동(월초700)']).toEqual({ date: '3072-90-99', value: 752340496, day: 383414, month: 4582934, recordedAt: 100 });
+    expect(s?.points['총 계']).toMatchObject({ date: '3072-90-99', value: 132950396, day: 741863, month: 7799528, recordedAt: 100 });
+    expect(s?.points['홍길동(월초700)']).toEqual({
+      date: '3072-90-99',
+      value: 752340496,
+      day: 383414,
+      month: 4582934,
+      flowMonth: -5000000,
+      flowTotal: 693400000,
+      prevMonthEnd: 548502250,
+      recordedAt: 100,
+    });
   });
 
   it('legacy 픽스처도 읽는다', () => {
@@ -54,6 +63,21 @@ describe('snapshotOf', () => {
       date: '2026-10-09',
       points: { A: { date: '2026-10-09', value: 1000, day: -50, month: null, recordedAt: 1 } },
     });
+  });
+
+  it('입출금 세 값은 읽힌 것만 붙인다(없으면 항목 자체가 없음)', () => {
+    const r: FundReport = {
+      title: 't', investorNo: '', investorName: '', notice: null,
+      sections: [{
+        kind: 'accounts', title: 'a', evalDate: '2026년 12월 1일', group: '', notes: [],
+        accounts: [
+          { name: 'A', values: [['현재평가금', '100'], ['월간 입출금 총계', '-0'], ['전월말 평가금', '90']], remarks: [], remarkText: null },
+        ],
+      }],
+    };
+    const p = snapshotOf(r, 1)?.points.A;
+    expect(p).toEqual({ date: '2026-12-01', value: 100, day: null, month: null, flowMonth: 0, prevMonthEnd: 90, recordedAt: 1 });
+    expect(p && 'flowTotal' in p).toBe(false);
   });
 
   it('최종평가일이 없으면 null', () => {
@@ -108,6 +132,12 @@ describe('parseHistory', () => {
     const h = parseHistory(raw, URL1);
     expect(h.url).toBe(URL1); // 저장소가 아는 url 을 쓴다
     expect(h.accounts).toEqual({ A: [pt('2026-10-01', null), pt('2026-10-02', 2)] });
+  });
+
+  it('입출금 세 값은 다시 읽어도 그대로 남고(점을 새로 만들지 않음), 숫자·null 이 아니면 그 점을 버린다', () => {
+    const withFlow = { ...pt('2026-12-01', 5), flowMonth: 300000, flowTotal: 9000000, prevMonthEnd: null };
+    const raw = JSON.stringify({ v: 1, accounts: { A: [withFlow, { ...pt('2026-12-02', 6), flowMonth: '1' }] } });
+    expect(parseHistory(raw, URL1).accounts).toEqual({ A: [withFlow] });
   });
 });
 
