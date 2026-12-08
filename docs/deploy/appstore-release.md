@@ -26,7 +26,11 @@
 - [ ] **키 발급**(U9) — 받으면 Claude 에게 알려 D2·D7 진행(값은 채팅·문서에 적지 않는다)
   - [ ] 애플 로그인: App ID 에 Sign in with Apple 켜기, **Services ID**(웹 로그인용), **Sign in with Apple 키**(.p8, Key ID, Team ID)
   - [ ] **APNs 키** → EAS 자격 증명(`eas credentials`)에 등록 — 푸시
-  - [ ] **Google iOS OAuth 클라이언트**(번들 ID `com.stocknote`) → iOS URL 스킴 값 — Drive 백업
+  - [ ] **Google OAuth 클라이언트(Drive 백업, Android 와 한 번에)** — 웹·Android·iOS 클라이언트는 **같은 Google Cloud 프로젝트**에 있어야 한다
+    - 웹 애플리케이션 1개 → 클라이언트 ID 를 `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`
+    - Android `com.stocknote` × SHA-1 3개: ① debug 키(preview APK — Gradle 로컬 빌드가 debug 키로 서명) ② EAS 업로드 키(`npx eas-cli credentials -p android`) ③ Play 앱 서명 키(Play Console → 앱 무결성, 첫 업로드 뒤)
+    - iOS `com.stocknote` → 클라이언트 ID 를 `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`(코드에 `iosClientId` 전달·URL 스킴 자동 계산은 Claude 가 D7 마무리로)
+    - OAuth 동의 화면 **프로덕션 게시** — [`owner-todo.md`](owner-todo.md) U8
 
 ## 2. Claude: 코드 작업
 
