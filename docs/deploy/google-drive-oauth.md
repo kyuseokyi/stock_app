@@ -17,13 +17,13 @@
 
 ## 1. 개발 프로젝트 `FunNote Dev`
 
-- [ ] 콘솔 왼쪽 위 프로젝트 선택 → **새 프로젝트** → 이름 `FunNote Dev`
-- [ ] API 및 서비스 → 라이브러리 → **Google Drive API** 사용 설정
-- [ ] **OAuth 동의 화면**(Google Auth Platform)
+- [x] 콘솔 왼쪽 위 프로젝트 선택 → **새 프로젝트** → 이름 `FunNote Dev`
+- [x] API 및 서비스 → 라이브러리 → **Google Drive API** 사용 설정
+- [x] **OAuth 동의 화면**(Google Auth Platform)
   - Branding: 앱 이름 `FunNote Dev`, 지원 이메일 본인
   - Audience: **External**, 게시 상태 **테스트** 유지, 테스트 사용자에 본인 Google 계정
   - Data Access: 범위 `https://www.googleapis.com/auth/drive.appdata` 추가
-- [ ] **Clients**(사용자 인증 정보 → OAuth 클라이언트 ID 만들기)
+- [x] **Clients**(사용자 인증 정보 → OAuth 클라이언트 ID 만들기)
 
   | 유형 | 패키지·번들 | SHA-1 |
   |---|---|---|
@@ -31,18 +31,18 @@
   | Android | `com.stockapp.dev` | debug 키 `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25` |
   | iOS | `com.stockapp.dev` | — |
 
-- [ ] `mobile/.env.development` 에 넣기
+- [x] `mobile/.env.development` 에 넣기
   - `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<웹 클라이언트 ID>`
   - `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=<iOS 클라이언트 ID>`
 
 ## 2. 상용 프로젝트 `FunNote`
 
-- [ ] 새 프로젝트 `FunNote` → **Google Drive API** 사용 설정
-- [ ] **OAuth 동의 화면**
+- [x] 새 프로젝트 `FunNote` → **Google Drive API** 사용 설정
+- [x] **OAuth 동의 화면**
   - Branding: 앱 이름 `FunNote`, 지원 이메일, 홈페이지 `https://app.funnotedaily.com`, 개인정보처리방침 `https://app.funnotedaily.com/privacy`, 서비스 약관 `https://app.funnotedaily.com/terms`, 승인 도메인 `funnotedaily.com`. 로고는 게시 뒤에 올려도 된다
   - Audience: **External**, 시험하는 동안 테스트 사용자에 본인 계정
   - Data Access: 범위 `drive.appdata` 추가
-- [ ] **Clients**
+- [x] **Clients** — Play 앱 서명 키 클라이언트만 남음(첫 AAB 업로드 뒤, 아래 표 4행)
 
   | 유형 | 패키지·번들 | SHA-1 | 쓰는 빌드 |
   |---|---|---|---|
@@ -54,7 +54,7 @@
 
   - Android 클라이언트는 SHA-1 마다 하나씩 만든다(같은 패키지로 여러 개 가능)
   - debug 키를 두 프로젝트에 모두 등록해도 패키지가 달라 충돌하지 않는다
-- [ ] `mobile/.env.production` 에 넣기
+- [x] `mobile/.env.production` 에 넣기
   - `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<상용 웹 클라이언트 ID>`
   - `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=<상용 iOS 클라이언트 ID>`
 - [ ] 출시 전 동의 화면 **프로덕션 게시**(Audience → 앱 게시)
@@ -75,8 +75,9 @@
 
 ## 5. 확인
 
-- [ ] 개발 APK·개발 iOS 앱: 펀드 목록 → 구름 아이콘 → [연결] → 계정 선택 → 백업 성공
-- [ ] preview APK(`com.stocknote`): 같은 순서로 성공(debug SHA-1 이 상용 프로젝트에 등록됐는지 확인)
+- [x] 개발 APK: 펀드 목록 → 구름 아이콘 → [연결] → 계정 선택 → 백업 성공(2026-12-08, 테스트 상태라 "확인되지 않은 앱" 경고 → 계속)
+- [ ] 개발 iOS 앱: 같은 순서로 성공
+- [x] preview APK(`com.stocknote`): 같은 순서로 성공(2026-12-08). 처음엔 debug SHA-1 클라이언트가 빠져 실패 — gms 로그 `W/Auth … not registered to use OAuth2.0`
 - [ ] TestFlight: 같은 순서로 성공
 - [ ] 스토어판(Play 내부 테스트): 성공 — 실패하면 Play 앱 서명 키 SHA-1 누락
 - [ ] 같은 계정으로 개발 앱 백업이 상용 앱 복원 목록에 **안 보이는지**
@@ -85,7 +86,7 @@
 
 | 증상 | 원인 |
 |---|---|
-| Android `DEVELOPER_ERROR`(코드 10) | 그 빌드의 SHA-1 + 패키지 클라이언트가 없음, 또는 웹 클라이언트가 다른 프로젝트 |
+| Android `DEVELOPER_ERROR`(코드 10), 앱 문구 "처리하지 못했어요" — `adb logcat | grep W/Auth` 에 "not registered to use OAuth2.0" | 그 빌드의 SHA-1 + 패키지 클라이언트가 없음, 또는 웹 클라이언트가 다른 프로젝트 |
 | iOS "failed to determine clientID" | `iosClientId` 미전달(4절 코드 작업 전) |
 | iOS 계정 선택 뒤 앱으로 안 돌아옴 | URL 스킴이 iOS 클라이언트 ID 와 다름 |
 | "앱이 확인되지 않음" 경고·테스트 사용자만 됨 | 동의 화면이 테스트 상태 → 상용은 프로덕션 게시 |

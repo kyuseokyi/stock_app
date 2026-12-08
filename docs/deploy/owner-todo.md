@@ -25,8 +25,8 @@
 
 - [ ] **상용 정식 빌드**(EAS production, AAB) — `cd mobile && npm run build:android:prod`(첫 실행 때 EAS 가 상용 서명 키를 만든다) → **Expo 대시보드 Credentials 에서 키스토어 백업**
 - [x] **푸시**: EAS 에 `com.stockapp` FCM 자격 증명 업로드 — 2026-10-21 업로드, 11-17 상용 테스트 APK(`npm run build:android:preview`)로 대상 기기 등록·알림 수신 확인. 상용 서버 `PUSH_BACKEND=expo` 동작 — ⚠️ 옛 패키지 기준. 새 상용 패키지 `com.stocknote` 는 다시 업로드 필요(위 U2·[`package-rename-stocknote.md`](package-rename-stocknote.md) A2)
-- [ ] **Drive 백업(개발용)**: Google Cloud 프로젝트 `FunNote Dev` — 웹·Android(`com.stockapp.dev`)·iOS 클라이언트 → `mobile/.env.development`. 절차 [`google-drive-oauth.md`](google-drive-oauth.md) 1절
-- [ ] **Drive 백업(상용)**(U8): 프로젝트 `FunNote` — 웹·Android `com.stocknote` × 3(debug·EAS 업로드·Play 앱 서명 SHA-1)·iOS 클라이언트 → `mobile/.env.production` → 동의 화면 **프로덕션 게시**. 절차 [`google-drive-oauth.md`](google-drive-oauth.md) 2절
+- [x] **Drive 백업(개발용)**(2026-12-08 개발 APK 백업 확인): Google Cloud 프로젝트 `FunNote Dev` — 웹·Android(`com.stockapp.dev`)·iOS 클라이언트 → `mobile/.env.development`. 절차 [`google-drive-oauth.md`](google-drive-oauth.md) 1절
+- [ ] **Drive 백업(상용)**(U8) — 2026-12-08 웹·Android(debug·업로드)·iOS 완료, preview APK 백업 확인. 남은 것: Play 서명 키 클라이언트·프로덕션 게시: 프로젝트 `FunNote` — 웹·Android `com.stocknote` × 3(debug·EAS 업로드·Play 앱 서명 SHA-1)·iOS 클라이언트 → `mobile/.env.production` → 동의 화면 **프로덕션 게시**. 절차 [`google-drive-oauth.md`](google-drive-oauth.md) 2절
 
 ## 4. Play Console 등록 (비공개 테스트 전)
 
