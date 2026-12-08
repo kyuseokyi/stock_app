@@ -40,7 +40,7 @@
 
 ## 3. 빌드와 테스트
 
-- [ ] EAS iOS production 빌드 — 상용 설정이 빠지지 않는지 Android 와 같은 방식으로 확인(D9: 상용 주소·`com.stocknote`·production 채널)
+- [ ] EAS iOS production 빌드(`npm run build:ios:store` → `npm run submit:ios -- <ipa>`, 로컬이라 무료 횟수 차감 없음) — 상용 설정이 빠지지 않는지 Android 와 같은 방식으로 확인(D9: 상용 주소·`com.stocknote`·production 채널)
 - [ ] TestFlight 내부 테스트 → 실기기 확인
   - [ ] 카카오·네이버·**애플** 로그인, 첫 로그인 약관 동의, 탈퇴(애플 토큰 철회 포함)
   - [ ] 심사 로그인 입구(버전 7번 탭)

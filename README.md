@@ -241,6 +241,13 @@ npm run build:android:dev  # eas build --platform android --profile development 
 npm run build:ios:sim      # iOS 시뮬레이터용 (development-sim 프로필)
 npm run build:android:prod # 상용(app-bundle) / build:ios:prod
 
+# (C-2) iOS — Xcode·CocoaPods 필요(macOS). ios/ 는 gitignore 된 생성물이라 직접 고친 내용은 다음 prebuild 때 사라진다
+npm run prebuild:dev:ios   # 개발용 ios/ 생성(com.stockapp.dev) + pod install
+npm run ios:open           # Xcode 로 열기(xed ios → .xcworkspace, xcode-select 로 고른 Xcode)
+npm run build:ios:dev      # 개발 클라이언트 IPA(내부 배포, eas --local)
+npm run build:ios:store    # 스토어용 IPA(com.stocknote) — 상용 주소·.easignore 확인 + IPA 번들 ID 검사 → build/store/
+npm run submit:ios -- build/store/<파일>.ipa   # App Store Connect(TestFlight)로 업로드(Apple 계정 로그인)
+
 # (D) 개발 앱 독립실행형 APK — Metro 없이 실행, 다른 테스트 기기에 설치용(Gradle 로컬 빌드)
 npm run build:android:devapk  # → android/app/build/outputs/apk/release/app-release.apk
 ```
