@@ -197,6 +197,15 @@ async def agree_terms(
         ) from e
 
 
+def _apple_reauth(payload: schemas.DeleteAccountRequest | None) -> account_deletion.AppleReauth | None:
+    """세 값이 다 있을 때만 철회 재료로 쓴다(애플 가입자가 아니거나 빠지면 None — 탈퇴는 그대로)."""
+    if not payload or not (payload.apple_identity_token and payload.apple_authorization_code and payload.apple_nonce):
+        return None
+    return account_deletion.AppleReauth(
+        payload.apple_identity_token, payload.apple_authorization_code, payload.apple_nonce
+    )
+
+
 @router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_me(
     payload: schemas.DeleteAccountRequest | None = Body(None),
@@ -214,6 +223,9 @@ async def delete_me(
             redis=redis,
             kakao_admin_key=settings.kakao_admin_key,
             transport=transport,
+            apple=_apple_reauth(payload),
+            apple_audiences=settings.apple_bundle_ids,
+            apple_keys=settings.apple_keys,
         )
     except account_deletion.AccountDeletionError as e:
         code = status.HTTP_403_FORBIDDEN if e.code == "ADMIN_CANNOT_DELETE" else status.HTTP_400_BAD_REQUEST

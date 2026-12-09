@@ -7,6 +7,8 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { accountIdentityLabel } from '@/features/auth/account-identity';
 import { getSocialProviders, type SocialProvider, type SocialProviders } from '@/features/auth/api';
 import { currentAppVersion } from '@/features/app-update/app-info';
+import { isAppleLoginAvailable, startAppleLogin } from '@/features/auth/apple';
+import { AppleButton } from '@/features/auth/apple-button';
 import { DeleteAccountSheet } from '@/features/auth/delete-account-sheet';
 import { ReviewLoginForm } from '@/features/auth/review-login-form';
 import { socialErrorMessage } from '@/features/auth/return-url';
@@ -35,7 +37,8 @@ export default function ProfileScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [providers, setProviders] = useState<SocialProviders | null>(null);
-  const [pendingProvider, setPendingProvider] = useState<SocialProvider | null>(null);
+  const [pendingProvider, setPendingProvider] = useState<SocialProvider | 'apple' | null>(null);
+  const [appleAvailable, setAppleAvailable] = useState(false); // iOS 13+ 만 — App Store 4.8 애플 로그인
   const [socialError, setSocialError] = useState('');
   const [deleteOpen, setDeleteOpen] = useState(false);
   const router = useRouter();
@@ -74,11 +77,21 @@ export default function ProfileScreen() {
     };
   }, [user]);
 
-  const handleSocialLogin = async (provider: SocialProvider) => {
+  useEffect(() => {
+    let alive = true;
+    void isAppleLoginAvailable().then((ok) => {
+      if (alive) setAppleAvailable(ok);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const handleSocialLogin = async (provider: SocialProvider | 'apple') => {
     setPendingProvider(provider);
     setSocialError('');
     try {
-      const outcome = await startSocialLogin(provider);
+      const outcome = provider === 'apple' ? await startAppleLogin() : await startSocialLogin(provider);
       if (outcome.type === 'success') loginWithToken(outcome.result);
       else if (outcome.type === 'error') setSocialError(socialErrorMessage(outcome.error));
       // cancel(사용자가 닫음·취소)은 조용히 무시
@@ -202,7 +215,14 @@ export default function ProfileScreen() {
           onPress={() => handleSocialLogin(p)}
         />
       ))}
-      {providers && visibleProviders.length === 0 && !ENV.enableGuestLogin ? (
+      {appleAvailable ? (
+        <AppleButton
+          loading={pendingProvider === 'apple'}
+          disabled={pendingProvider !== null}
+          onPress={() => handleSocialLogin('apple')}
+        />
+      ) : null}
+      {providers && visibleProviders.length === 0 && !appleAvailable && !ENV.enableGuestLogin ? (
         <Text style={styles.subtitle}>로그인을 준비하고 있어요.</Text>
       ) : null}
       {socialError ? <Text style={styles.error}>{socialError}</Text> : null}

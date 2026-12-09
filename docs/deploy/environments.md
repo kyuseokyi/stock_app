@@ -39,6 +39,8 @@
 | `JWT_SECRET_KEY` | 개발용 | **다른 값**(개발 토큰이 상용에서 통하지 않게) |
 | `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET`, `KAKAO_ADMIN_KEY` | 카카오 `stockapp-dev` 앱 | 상용 카카오 앱 |
 | `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` | 지금 네이버 앱 | 상용 네이버 앱(검수) |
+| `APPLE_BUNDLE_IDS` | 넣지 않음(기본 `com.stocknote,com.stockapp.dev`) | **`com.stocknote`** — 개발 앱의 애플 로그인으로 상용 계정이 생기지 않게 |
+| `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`(또는 `APPLE_PRIVATE_KEY_FILE`) | 같은 Sign in with Apple 키(팀 하나) | 같은 키 — 탈퇴 때 애플 토큰 철회용. 비면 철회만 생략 |
 | `SOCIAL_STATE_SECRET` | 개발용 | **다른 값** |
 | `SOCIAL_REDIRECT_BASE` | `https://auth.haezean.com/api/v1/auth/social` | `https://auth.funnotedaily.com/api/v1/auth/social` |
 | `SOCIAL_WEB_RETURN_URL` | `https://app.haezean.com/auth/complete` | `https://app.funnotedaily.com/auth/complete` |

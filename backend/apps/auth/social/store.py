@@ -32,9 +32,9 @@ class SocialStore:
     def __init__(self, redis: aioredis.Redis):
         self._redis = redis
 
-    async def use_nonce(self, nonce: str) -> bool:
-        """처음 쓰는 nonce 면 True, 이미 쓴 nonce 면 False(SET NX)."""
-        ok = await self._redis.set(_NONCE_KEY.format(nonce), "1", nx=True, ex=NONCE_TTL_SECONDS)
+    async def use_nonce(self, nonce: str, ttl: int = NONCE_TTL_SECONDS) -> bool:
+        """처음 쓰는 nonce 면 True, 이미 쓴 nonce 면 False(SET NX). ttl: 기록을 남길 초(토큰 수명보다 길게)."""
+        ok = await self._redis.set(_NONCE_KEY.format(nonce), "1", nx=True, ex=max(ttl, NONCE_TTL_SECONDS))
         return bool(ok)
 
     async def issue_exchange_code(self, user_id: int, cc: str, client: str = "web") -> str:

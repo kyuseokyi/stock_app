@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 
 import httpx
 from sqlalchemy import delete, select, update
@@ -15,6 +16,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from shared.game_models import GameSeason, HallOfFame, WeeklyRankingResult
 from shared.models import AuthProvider, RefreshToken, User, UserRole, UserSession
 from shared.sessions import publish_session_ended
+
+from ..social.apple import AppleKeys, AppleTokenError, revoke_with_code, verify_identity_token
 
 log = logging.getLogger("auth.account_deletion")
 
@@ -51,6 +54,9 @@ async def delete_account(
     redis,
     kakao_admin_key: str = "",
     transport: httpx.AsyncBaseTransport | None = None,
+    apple: AppleReauth | None = None,
+    apple_audiences: tuple[str, ...] = (),
+    apple_keys: AppleKeys | None = None,
 ) -> None:
     """탈퇴 처리. 거절은 AccountDeletionError(CONFIRM_REQUIRED / ADMIN_CANNOT_DELETE)."""
     if user.role == UserRole.ADMIN:
@@ -90,6 +96,11 @@ async def delete_account(
     await _cleanup_rankings(redis, uid, season_ids)
     if provider == AuthProvider.KAKAO and kakao_admin_key and provider_id:
         await _kakao_unlink(kakao_admin_key, provider_id, transport)
+    if provider == AuthProvider.APPLE and apple is not None and apple_keys is not None and provider_id:
+        try:
+            await _apple_revoke(apple, provider_id, apple_audiences, apple_keys, transport)
+        except Exception as exc:  # noqa: BLE001 — 베스트 에포트(탈퇴는 이미 커밋됨, 500 으로 바꾸지 않는다)
+            log.warning("애플 토큰 철회 중 예외: %s", type(exc).__name__)
 
 
 async def _cleanup_rankings(redis, uid: int, season_ids: list[int]) -> None:
@@ -106,6 +117,42 @@ async def _cleanup_rankings(redis, uid: int, season_ids: list[int]) -> None:
                 await redis.hdel(key, member)
     except Exception as exc:  # noqa: BLE001 — 베스트 에포트(탈퇴는 이미 커밋됨)
         log.warning("탈퇴 후 Redis 랭킹 정리 실패 user=%s: %s", uid, exc)
+
+
+@dataclass(frozen=True)
+class AppleReauth:
+    """탈퇴 직전 앱이 다시 받은 애플 로그인 — 같은 애플 계정인지 확인한 뒤 code 로 토큰을 받아 철회한다."""
+
+    identity_token: str
+    authorization_code: str
+    nonce: str
+
+
+async def _apple_revoke(
+    reauth: AppleReauth,
+    provider_id: str,
+    audiences: tuple[str, ...],
+    keys: AppleKeys,
+    transport: httpx.AsyncBaseTransport | None,
+) -> None:
+    """애플 토큰 철회(App Store 5.1.1(v)). 실패·키 없음·다른 계정이면 경고만(탈퇴는 이미 커밋됨)."""
+    if not keys.complete:
+        log.warning("애플 키 미설정 — 토큰 철회 건너뜀")
+        return
+    try:
+        ident = await verify_identity_token(
+            reauth.identity_token, raw_nonce=reauth.nonce, audiences=audiences, transport=transport
+        )
+    except AppleTokenError as exc:
+        log.warning("애플 재인증 토큰 거절 — 철회 건너뜀: %s", exc)
+        return
+    if ident.sub != provider_id:
+        log.warning("애플 재인증 계정이 탈퇴 계정과 다름 — 철회 건너뜀")
+        return
+    if await revoke_with_code(
+        reauth.authorization_code, client_id=ident.audience, keys=keys, expected_sub=provider_id, transport=transport
+    ):
+        log.info("애플 토큰 철회 완료")
 
 
 async def _kakao_unlink(admin_key: str, provider_id: str, transport: httpx.AsyncBaseTransport | None) -> None:

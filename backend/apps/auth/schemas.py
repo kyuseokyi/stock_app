@@ -31,6 +31,11 @@ class DeleteAccountRequest(BaseModel):
     """회원 탈퇴 확인 — confirm 이 정확히 '탈퇴'여야 한다(아니면 400 CONFIRM_REQUIRED, 422 아님)."""
 
     confirm: str | None = Field(None, description="확인 문구 '탈퇴'")
+    # 애플 가입자만(선택) — 탈퇴 직전 애플 로그인을 한 번 더 받아 보내면 서버가 애플 토큰을 철회한다(5.1.1(v)).
+    # 없거나 틀려도 탈퇴는 진행한다(철회만 생략)
+    apple_identity_token: str | None = Field(None, max_length=8000)
+    apple_authorization_code: str | None = Field(None, max_length=1000)
+    apple_nonce: str | None = Field(None, max_length=128)
 
 
 class UserOut(BaseModel):
@@ -134,6 +139,16 @@ class SocialExchangeRequest(BaseModel):
 
     code: str = Field(..., min_length=1, max_length=200)
     code_verifier: str = Field("", max_length=128)
+
+
+class AppleNativeLoginRequest(BaseModel):
+    """iOS 애플 로그인 — 애플 시트가 준 identity token + 앱이 만든 nonce 원문(애플에는 sha256 hex 를 넘김).
+
+    이름·이메일은 요청하지 않으므로 받지 않는다.
+    """
+
+    identity_token: str = Field(..., min_length=1, max_length=8000)
+    nonce: str = Field(..., min_length=16, max_length=128)
 
 
 # --- 관리자 계정(슈퍼 관리자 전용 생성·관리) · 비밀번호 변경 ------------------------------------- #
