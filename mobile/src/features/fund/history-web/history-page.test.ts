@@ -21,6 +21,13 @@ describe('history-page', () => {
     expect(HISTORY_HTML).toContain("r.gapFrom + ' 이후 기록 없음'");
   });
 
+  it('채운 날은 배지와 ≈ 로 구분하고, 달 행을 누르면 그 달 키를 보낸다', () => {
+    expect(HISTORY_HTML).toContain("exact: '계산', est: '추정'");
+    expect(HISTORY_HTML).toContain("'≈' + c.text");
+    expect(HISTORY_HTML).toContain("post({ type: 'month', key: r.key })");
+    expect(HISTORY_HTML).toContain('renderMonth(msg.month)');
+  });
+
   it('리포트와 같은 스타일 토큰을 쓴다', () => {
     expect(HISTORY_HTML).toContain('--accent');
     expect(HISTORY_HTML).toContain('.row {');
@@ -29,7 +36,8 @@ describe('history-page', () => {
   it('주입 스크립트는 JSON 그대로 전달하고 true 로 끝난다', () => {
     const s = toHistoryScript({
       type: 'render',
-      view: { accounts: [], account: '', range: 'all', chart: null, chartNeed: 5, rows: [], total: 0 },
+      view: { accounts: [], account: '', range: 'all', chart: null, chartNeed: 5, rows: [], total: 0, filled: false },
+      month: null,
       colors: {} as ReportColors,
     });
     expect(s.startsWith('window.__history&&window.__history({"type":"render","view":{')).toBe(true);

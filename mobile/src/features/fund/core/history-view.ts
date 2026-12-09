@@ -24,7 +24,7 @@ export type HistoryRowView = {
   flowNote: string;
 };
 /** rates: 공시 일일수익률(빈 날 채우기), startDate: 계좌 초기화/시작일. 없으면 실제 기록만(예전과 같음) */
-export type HistoryOptions = { rates?: DisclosureRates; startDate?: string };
+export type HistoryOptions = { rates?: DisclosureRates; startDate?: string; month?: string }; // month: 'YYYY-MM' 이면 그 달만(기간 무시)
 // 당일 손익금 막대 차트 — 누적 평가금은 입금·복리로 늘 우상향이라 흐름이 안 보인다.
 // 좌표는 0..1(1=위). x = 막대 가운데, from = 0원 기준선, to = 값. width = 칸 너비 대비 막대 비율.
 export type HistoryBar = { x: number; from: number; to: number; tone: 'up' | 'down' | 'zero'; filled: boolean }; // filled = 계산·추정한 날(테두리만)
@@ -143,7 +143,8 @@ export function toHistoryView(h: FundHistory, account: string, range: HistoryRan
   const from = days === null || all.length === 0 ? '' : daysBefore(all[all.length - 1].date, days);
   const last = all.length ? all[all.length - 1].date : '';
   const start = from && from <= last ? filled.findIndex((r) => keyDate(r) >= from) : 0; // 가린 날짜로 from 이 넘치면 필터 안 함
-  const shown = filled.slice(Math.max(0, start));
+  const shown = opts.month ? filled.filter((r) => keyDate(r).startsWith(`${opts.month}-`)) : filled.slice(Math.max(0, start));
+  const offset = opts.month ? filled.findIndex((r) => keyDate(r).startsWith(`${opts.month}-`)) : Math.max(0, start);
   const flows = flowsByDate(all, opts.rates ?? {});
   return {
     accounts,
@@ -153,7 +154,7 @@ export function toHistoryView(h: FundHistory, account: string, range: HistoryRan
     chartNeed: Math.max(0, CHART_MIN - all.filter((p) => p.day !== null).length),
     rows: shown
       .map((r, i): HistoryRowView => {
-        const prev = filled[Math.max(0, start) + i - 1];
+        const prev = filled[offset + i - 1];
         if (r.kind === 'sum') {
           return {
             date: `${dot(r.from)}~${md(r.to)}`,

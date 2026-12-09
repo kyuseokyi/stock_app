@@ -156,6 +156,12 @@ describe('toHistoryView — 빈 날 채우기·입출금', () => {
     expect(v.rows[1].day.text).toBe('+100');
   });
 
+  it('month 를 주면 그 달만(기간 무시)', () => {
+    const pts = [p('2026-10-30', 0), p('2026-11-02', 0), p('2026-11-03', 0)];
+    expect(toHistoryView(h({ A: pts }), 'A', '1m', { month: '2026-10' }).rows.map((r) => r.date)).toEqual(['2026.10.30']);
+    expect(toHistoryView(h({ A: pts }), 'A', '1m', { month: '2026-11' }).rows[1].gapFrom).toBeNull(); // 10-30 → 11-02 는 직전 평일
+  });
+
   it('차트 최소 건수는 실제 기록만 센다', () => {
     const pts = [p('2026-11-09', 0, 1, 1), p('2026-11-13', 0, 1, 100)];
     expect(toHistoryView(h({ A: pts }), 'A', 'all', { rates }).chart).toBeNull();
