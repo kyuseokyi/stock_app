@@ -37,7 +37,7 @@ function SourceBadge({ source }: { source: ThemeSource }) {
     <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
       <span
         className={`rounded-full px-2 py-0.5 font-semibold ${
-          kiwoom ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-700'
+          kiwoom ? 'bg-brand-soft text-brand' : 'bg-slate-100 text-slate-700'
         }`}
       >
         출처: {kiwoom ? '키움' : 'KIS 테마 마스터'}
@@ -184,7 +184,7 @@ export default function MarketThemes() {
             type="button"
             disabled={creating}
             onClick={() => void create()}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
           >
             만들기
           </button>

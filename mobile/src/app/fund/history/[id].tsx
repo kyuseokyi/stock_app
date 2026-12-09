@@ -1,6 +1,6 @@
 import { Redirect, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { useAuthStore } from '@/features/auth/store';
@@ -17,15 +17,24 @@ import { loadDisclosureRates } from '@/features/fund/disclosure-rates-store';
 import { fileCache, loadFunds } from '@/features/fund/fund-store';
 import { loadHistory } from '@/features/fund/history-store';
 import { reportColors } from '@/features/fund/report-colors';
-import { Chip, ListState } from '@/ui';
+import { ListState } from '@/ui';
+import { FilterBar, FilterButton } from '@/ui/filter-bar';
+import { SingleSheet } from '@/ui/option-sheet';
+import { Segmented } from '@/ui/segmented';
 
 const RANGES: [HistoryRange, string][] = [
   ['1m', '1개월'],
   ['3m', '3개월'],
   ['all', '전체'],
 ];
+const DEFAULT_RANGE: HistoryRange = '3m';
 
 type Tab = 'day' | 'month';
+type Sheet = 'account' | 'range' | 'year' | null;
+const TABS: [Tab, string][] = [
+  ['day', '일별'],
+  ['month', '월별'],
+];
 
 /** 화면에 실제로 고른 계좌(없으면 첫 계좌 — core 와 같은 규칙)의 시작일. 자기 속성만 본다(toString 같은 계좌명 대비). */
 function startOf(h: FundHistory, account: string, starts: Record<string, string>): string | undefined {
@@ -34,6 +43,8 @@ function startOf(h: FundHistory, account: string, starts: Record<string, string>
   return Object.prototype.hasOwnProperty.call(starts, name) ? starts[name] : undefined;
 }
 
+const rangeLabel = (r: HistoryRange) => (r === 'all' ? '전체 기간' : `최근 ${RANGES.find(([v]) => v === r)?.[1] ?? ''}`);
+
 /** 기기 시간대 기준 오늘(YYYY-MM-DD) — 진행 중인 달 판단 */
 function localToday(): string {
   const d = new Date();
@@ -41,14 +52,16 @@ function localToday(): string {
 }
 
 // 펀드 수익 히스토리 — 기기에 쌓인 계좌별 기록. 일별(빈 날 채우기·입출금) / 월별(월 수익금 장부·연 요약).
-// 계좌·기간·연도 선택은 네이티브 칩. 공시 비율을 못 받으면 실제 기록만 보여준다.
+// 한 줄 필터 바: 계좌 ▾ · 일별/월별 세그먼트 · 기간(또는 연도) ▾ — ▾ 는 하단 시트(docs/mobile_design_language.md 5장 '모양 = 역할').
+// 기본에서 바꾼 필터만 파란 바탕. 공시 비율을 못 받으면 실제 기록만 보여준다.
 export default function FundHistoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { theme } = useUnistyles();
   const user = useAuthStore((s) => s.user);
   const [history, setHistory] = useState<FundHistory | null | undefined>(undefined); // undefined=읽는 중, null=펀드 없음
   const [account, setAccount] = useState('');
-  const [range, setRange] = useState<HistoryRange>('3m');
+  const [range, setRange] = useState<HistoryRange>(DEFAULT_RANGE);
+  const [sheet, setSheet] = useState<Sheet>(null);
   const [tab, setTab] = useState<Tab>('day');
   const [year, setYear] = useState<string | null>(null);
   const [focusMonth, setFocusMonth] = useState<string | null>(null); // 월별에서 누른 달 — 일별을 그 달만
@@ -113,40 +126,71 @@ export default function FundHistoryScreen() {
   return (
     <View style={styles.flex}>
       <View style={styles.bar}>
-        {view.accounts.length > 1 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-            {view.accounts.map((a) => (
-              <Chip key={a} label={a} selected={a === view.account} onPress={() => setAccount(a)} />
-            ))}
-          </ScrollView>
-        ) : null}
-        <View style={styles.chips}>
-          <Chip label="일별" selected={tab === 'day'} onPress={() => setTab('day')} />
-          <Chip label="월별" selected={tab === 'month'} onPress={() => setTab('month')} />
-        </View>
-        {tab === 'day' ? (
-          <View style={styles.chips}>
-            {focusMonth ? (
-              <Chip label={`${Number(focusMonth.slice(5))}월만 보기 ✕`} selected onPress={() => setFocusMonth(null)} />
-            ) : (
-              RANGES.map(([r, label]) => <Chip key={r} label={label} selected={r === range} onPress={() => setRange(r)} />)
-            )}
+        <FilterBar label="기록 보기 조건">
+          {view.accounts.length > 1 ? (
+            <FilterButton
+              label={view.account}
+              active={view.account !== view.accounts[0]}
+              onPress={() => setSheet('account')}
+            />
+          ) : null}
+          {/* 가로 ScrollView 안에서 flex:1 칸이 0 폭으로 접히지 않게 폭을 고정 */}
+          <View style={styles.seg}>
+            <Segmented label="일별 또는 월별" value={tab} options={TABS} onChange={setTab} />
           </View>
-        ) : month && month.years.length > 1 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-            {month.years.map((y) => (
-              <Chip key={y} label={`${y}년`} selected={y === month.year} onPress={() => setYear(y)} />
-            ))}
-          </ScrollView>
-        ) : null}
+          {tab === 'day' ? (
+            <FilterButton
+              label={focusMonth ? `${Number(focusMonth.slice(5))}월만` : rangeLabel(range)}
+              active={focusMonth !== null || range !== DEFAULT_RANGE}
+              onPress={() => setSheet('range')}
+            />
+          ) : month && month.years.length > 1 ? (
+            <FilterButton
+              label={`${month.year}년`}
+              active={month.year !== month.years[0]}
+              onPress={() => setSheet('year')}
+            />
+          ) : null}
+        </FilterBar>
       </View>
       <HistoryView view={tab === 'day' ? view : null} month={month} colors={colors} onMonth={openMonth} />
+      {sheet === 'account' ? (
+        <SingleSheet
+          title="계좌"
+          options={view.accounts.map((a) => ({ value: a, label: a }))}
+          value={view.account}
+          onPick={setAccount}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
+      {sheet === 'range' ? (
+        <SingleSheet<HistoryRange | null>
+          title="기간"
+          description={focusMonth ? `${Number(focusMonth.slice(5))}월만 보고 있어요. 기간을 고르면 해제돼요.` : undefined}
+          options={RANGES.map(([r, label]) => ({ value: r, label }))}
+          value={focusMonth ? null : range}
+          onPick={(r) => {
+            if (r) setRange(r);
+            setFocusMonth(null);
+          }}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
+      {sheet === 'year' && month ? (
+        <SingleSheet
+          title="연도"
+          options={month.years.map((y) => ({ value: y, label: `${y}년` }))}
+          value={month.year}
+          onPick={setYear}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create((theme) => ({
   flex: { flex: 1, backgroundColor: theme.colors.background },
-  bar: { paddingHorizontal: theme.gap(2), paddingTop: theme.gap(1.5), gap: theme.gap(1) },
-  chips: { flexDirection: 'row', gap: theme.gap(1) },
+  bar: { paddingTop: theme.gap(1.5), paddingBottom: theme.gap(0.5) }, // 좌우 여백은 FilterBar 가 준다
+  seg: { width: 128 },
 }));

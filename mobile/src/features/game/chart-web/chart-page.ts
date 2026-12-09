@@ -10,6 +10,7 @@ const inline = (js: string) => js.replace(/<\/script/gi, '<\\/script');
 /** WebView source.html — 모듈 상수(렌더마다 새 문자열이면 WebView 가 다시 로드된다) */
 export const CHART_HTML = `<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="color-scheme" content="light dark">
 <style>html,body{margin:0;padding:0;height:100%;overflow:hidden;background:transparent;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #c{position:absolute;inset:0;touch-action:pan-y}</style></head>
 <body><div id="c"></div><script>${inline(LWC_BUNDLE)}</script><script>${inline(PAGE_SCRIPT)}</script></body></html>`;

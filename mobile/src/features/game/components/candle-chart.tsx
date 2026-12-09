@@ -722,7 +722,8 @@ const styles = StyleSheet.create((theme) => ({
     lineHeight: TAG_H,
     fontSize: 11,
     fontWeight: '700',
-    color: '#ffffff',
+    // 등락 색 바탕 위 글자 — 어두운 화면의 밝은 등락 색(#6E9BFF·#FF6B76) 위 흰 글자는 대비 약 2.7:1 로 안 보여서 onPrimary(밝은 화면 흰색, 어두운 화면 어두운 글자)
+    color: theme.colors.onPrimary,
     paddingHorizontal: 5,
     borderRadius: 3,
     overflow: 'hidden',

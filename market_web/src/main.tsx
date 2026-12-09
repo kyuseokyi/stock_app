@@ -4,6 +4,8 @@ import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import AppToaster from './components/AppToaster'
+// Pretendard(가변·한글 부분 글꼴) — 앱·사용자 웹과 같은 기준 글꼴(docs/mobile_design_language.md 3장). 화면에 나온 글자 조각만 받는다
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import './index.css'
 import { installChunkReload } from './lib/chunkReload'
 import { ConfirmHost } from './lib/confirm'

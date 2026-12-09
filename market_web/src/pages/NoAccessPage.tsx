@@ -24,7 +24,7 @@ export default function NoAccessPage() {
               관리자 콘솔로
             </a>
           )}
-          <button onClick={onLogout} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700">
+          <button onClick={onLogout} className="rounded-lg bg-brand px-3 py-1.5 text-sm font-medium text-white hover:brightness-95">
             로그아웃
           </button>
         </div>

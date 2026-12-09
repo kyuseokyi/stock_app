@@ -164,6 +164,9 @@ export function TvChart({
         showsHorizontalScrollIndicator={false}
         showsVerticalScrollIndicator={false}
         webviewDebuggingEnabled={__DEV__}
+        // 차트 색은 앱 테마가 직접 넘긴다 — 기기 강제 다크(삼성 '앱에 다크 모드 적용' 등)가 캔들·글자색을 다시 칠하지 않게.
+        // 페이지에도 color-scheme 을 선언해 알고리즘 다크닝 대상에서 빠진다(chart-page.ts)
+        forceDarkOn={false}
         style={{ backgroundColor: 'transparent' }}
       />
     </View>

@@ -121,7 +121,7 @@ export default function ThemeDetail({ theme, onChanged, onClose }: Props) {
             type="button"
             disabled={!dirty || busy}
             onClick={save}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
+            className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
           >
             저장
           </button>
@@ -179,7 +179,7 @@ export default function ThemeDetail({ theme, onChanged, onClose }: Props) {
                           type="button"
                           disabled={busy}
                           onClick={() => void act(() => addThemeStock(theme.id, s.ticker, null), true)}
-                          className="text-xs font-semibold text-indigo-600 disabled:opacity-40"
+                          className="text-xs font-semibold text-brand disabled:opacity-40"
                         >
                           복구
                         </button>

@@ -1,45 +1,46 @@
 @import 'tailwindcss';
 
 /*
-  토큰 — 기존 이름(brand·ink·surface…)은 v3 tailwind.config.js 와 같은 이름·같은 값(라이트 기준).
+  토큰 — 이름(brand·ink·surface…)은 그대로, 값은 앱·사용자 웹과 같은 토스식 리뉴얼 값
+  (mobile/unistyles.ts · web_client/tailwind.config.js · docs/mobile_design_language.md 2장, 2026-12-09 맞춤).
+  예전 파스텔 C안(라벤더 바탕·분홍 상승)은 쓰지 않는다 — 같은 종목의 상승 색이 앱과 달라 보이던 문제.
   shadcn/ui 시맨틱 이름(background·primary·muted…)은 같은 CSS 변수에 연결한다.
-  관리자 기존 화면은 기본 팔레트(slate·indigo)를 그대로 쓴다. sky 는 기본 팔레트에 sky-soft 만 더한다.
 */
 :root {
-  --background: #f7f5ff; --foreground: #25223a;
-  --card: #ffffff; --card-foreground: #25223a;
-  --popover: #ffffff; --popover-foreground: #25223a;
-  --primary: #4963c1; --primary-soft: #e2ecff; --primary-foreground: #ffffff;
-  --secondary: #efebfb; --secondary-foreground: #25223a;
-  --muted: #efebfb; --muted-foreground: #6a6681;
-  --accent: #aa5278; --accent-foreground: #ffffff;
-  --up: #b6265d; --up-soft: #fbd6e4; --down: #3c5dc1; --down-soft: #d8e3fd;
+  --background: #F2F3F6; --foreground: #1C1E27;
+  --card: #FFFFFF; --card-foreground: #1C1E27;
+  --popover: #FFFFFF; --popover-foreground: #1C1E27;
+  --primary: #3462E0; --primary-soft: #E8EEFF; --primary-foreground: #FFFFFF;
+  --secondary: #E8EAEE; --secondary-foreground: #1C1E27;
+  --muted: #E8EAEE; --muted-foreground: #5F6473;
+  --accent: #1C1E27; --accent-foreground: #FFFFFF;
+  --up: #D42B37; --up-soft: #FDECEE; --down: #2F64D6; --down-soft: #E6EEFC;
   --destructive: #a14f09; --destructive-soft: #fde7d4;
-  --border: #ebe7f7; --input: #efebfb; --ring: #6f8ef0;
+  --border: #E8EAEE; --input: #E8EAEE; --ring: #3462E0;
 }
-/* 다크 값은 정의만 — dark 클래스를 붙이는 곳이 아직 없다(Phase 6) */
+/* 다크 값은 정의만(앱 다크와 같은 값) — dark 클래스를 붙이는 곳이 아직 없다 */
 .dark {
-  --background: #1a1826; --foreground: #f3f1fa;
-  --card: #24212f; --card-foreground: #f3f1fa;
-  --popover: #24212f; --popover-foreground: #f3f1fa;
-  --primary: #9fb4f7; --primary-soft: #2a3150; --primary-foreground: #1a1826;
-  --secondary: #2c2839; --secondary-foreground: #f3f1fa;
-  --muted: #2c2839; --muted-foreground: #a6a1bd;
-  --accent: #f0a0c0;
-  --up: #ff7aa2; --up-soft: #3d2230; --down: #8aa4ff; --down-soft: #23305a;
+  --background: #15161C; --foreground: #F2F3F6;
+  --card: #1F2027; --card-foreground: #F2F3F6;
+  --popover: #1F2027; --popover-foreground: #F2F3F6;
+  --primary: #7C9BFF; --primary-soft: #232C4A; --primary-foreground: #15161C;
+  --secondary: #2A2C35; --secondary-foreground: #F2F3F6;
+  --muted: #2A2C35; --muted-foreground: #9CA1AE;
+  --accent: #F2F3F6; --accent-foreground: #15161C;
+  --up: #FF6B76; --up-soft: #3A1F24; --down: #6E9BFF; --down-soft: #1F2A48;
   --destructive: #ff8f80; --destructive-soft: #46231f;
-  --border: #322e40; --input: #2c2839; --ring: #9fb4f7;
+  --border: #30323C; --input: #2A2C35; --ring: #7C9BFF;
 }
 @theme inline {
-  /* 기존 이름(라이트 값은 v3 tailwind.config.js 와 같음) */
-  --color-brand: #6f8ef0;
+  /* 기존 이름 */
+  --color-brand: var(--primary);
   --color-brand-soft: var(--primary-soft);
   --color-brand-strong: var(--primary);
   --color-up: var(--up); --color-up-soft: var(--up-soft);
   --color-down: var(--down); --color-down-soft: var(--down-soft);
   --color-ink: var(--foreground); --color-ink-muted: var(--muted-foreground);
   --color-canvas: var(--background); --color-surface: var(--card); --color-fill: var(--secondary);
-  --color-sky-soft: #e2ecff;
+  --color-sky-soft: var(--primary-soft);
   --color-accent: var(--accent);
   --color-danger: var(--destructive); --color-danger-soft: var(--destructive-soft);
   --color-line: var(--border);
@@ -202,7 +203,9 @@
 }
 
 body {
-  @apply bg-slate-50 text-slate-800 antialiased;
+  @apply bg-canvas text-ink antialiased;
+  /* 기준 글꼴 Pretendard(main.tsx 에서 부분 글꼴 CSS) — 받기 전·실패 시엔 시스템 글꼴 */
+  font-family: 'Pretendard Variable', Pretendard, ui-sans-serif, system-ui, sans-serif;
 }
 
 /* 표 숫자 정렬(Phase 6) — 표 안 숫자는 자릿수 폭을 같게 해 위아래 줄의 숫자가 세로로 맞는다.

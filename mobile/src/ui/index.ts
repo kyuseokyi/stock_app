@@ -9,5 +9,6 @@ export { ListRow } from './list-row';
 export { ListState } from './list-state';
 export { ProfileHeaderButton } from './profile-header-button';
 export { SectionHead } from './section-head';
+export { TitleTabs } from './title-tabs';
 export { formatPct, formatSignedWon, formatWon } from './format';
 export { AppToaster, showToast, useAppToastStore } from './app-toast';

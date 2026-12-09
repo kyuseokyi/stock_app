@@ -39,19 +39,19 @@ export default function Layout() {
               ☰
             </button>
             <h1 className="text-lg font-bold text-slate-900">
-              <img src="/favicon.svg" alt="" aria-hidden className="mr-1 inline-block h-6 w-6 align-[-5px]" />FunNote <span className="text-indigo-600">Market</span>
+              <img src="/favicon.svg" alt="" aria-hidden className="mr-1 inline-block h-6 w-6 align-[-5px]" />FunNote <span className="text-brand">Market</span>
             </h1>
           </div>
           <div className="flex items-center gap-3">
             {ADMIN_WEB_URL && (
-              <a href={ADMIN_WEB_URL} target="_blank" rel="noopener noreferrer" className="hidden text-sm font-medium text-indigo-600 hover:underline sm:inline">
+              <a href={ADMIN_WEB_URL} target="_blank" rel="noopener noreferrer" className="hidden text-sm font-medium text-brand hover:underline sm:inline">
                 관리자 콘솔 ↗
               </a>
             )}
             {user && (
               <span className="hidden truncate text-sm text-slate-500 md:inline">
                 {user.nickname || user.email}
-                <span className="ml-1 rounded-full bg-indigo-50 px-2 py-0.5 text-xs text-indigo-600">{tierLabel(user)}</span>
+                <span className="ml-1 rounded-full bg-brand-soft px-2 py-0.5 text-xs text-brand">{tierLabel(user)}</span>
               </span>
             )}
             <button onClick={onLogout} className="shrink-0 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50">

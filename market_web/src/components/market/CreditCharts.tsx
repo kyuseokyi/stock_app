@@ -6,10 +6,10 @@ import { THEME } from '../../leaders/lib/themeColors'
 
 // 신용·자금 차트 — lightweight-charts(관리자 일봉 차트와 같은 라이브러리, 새 의존성 없음).
 // 두 축: 왼쪽·오른쪽 가격 축을 따로 써서 단위가 다른 값(억원·%·예탁금)을 한 그림에 겹친다.
-export const CREDIT_COLOR = '#b6265d'   // 신용융자·신용잔고(올림 색 계열 — 늘수록 위험)
-export const DEPOSIT_COLOR = '#3c5dc1'  // 투자자예탁금
+export const CREDIT_COLOR = THEME.up   // 신용융자·신용잔고(올림 색 계열 — 늘수록 위험)
+export const DEPOSIT_COLOR = THEME.down // 투자자예탁금
 export const RATE_COLOR = '#f97316'     // 신용잔고 비율(%)
-const AMT_BAR_COLOR = 'rgba(182, 38, 93, 0.35)'
+const AMT_BAR_COLOR = 'rgba(212, 43, 55, 0.35)'
 
 const eokFormat = { type: 'custom' as const, minMove: 1, formatter: (p: number) => fmtEok(p) }
 const pctFormat = { type: 'custom' as const, minMove: 0.01, formatter: (p: number) => `${p.toFixed(2)}%` }

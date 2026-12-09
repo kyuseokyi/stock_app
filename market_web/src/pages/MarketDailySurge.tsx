@@ -186,11 +186,14 @@ export default function MarketDailySurge() {
         )}
       </div>
 
-      <div role="tablist" aria-label="보기" className="flex flex-wrap gap-2">
+      {/* 보기 전환 = 화면 전환이라 칩이 아닌 밑줄 탭(web_client TabNav 와 같은 모양) — docs/mobile_design_language.md '모양 = 역할' */}
+      <div role="tablist" aria-label="보기" className="flex flex-wrap gap-x-5 border-b border-line">
         {VIEWS.map((v) => (
           <button key={v.id} type="button" role="tab" aria-selected={view === v.id}
             onClick={() => { setView(v.id); setSortState(DEFAULT_SORT[v.id]); setSelection(null) }}
-            className={`min-h-[44px] ${chipClass(view === v.id)}`}>
+            className={`-mb-px inline-flex min-h-11 items-center whitespace-nowrap border-b-2 text-base transition ${
+              view === v.id ? 'border-ink font-bold text-ink' : 'border-transparent font-semibold text-ink-muted hover:text-ink'
+            }`}>
             {v.label}{current ? <span className="ml-1 opacity-75">{v.count(current)}</span> : null}
           </button>
         ))}
