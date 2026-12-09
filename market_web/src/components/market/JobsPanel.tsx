@@ -130,7 +130,7 @@ export default function JobsPanel({ refreshKey = 0 }: { refreshKey?: number }) {
                   <div className="flex items-center gap-2">
                     <p className="text-sm font-semibold text-slate-800">{job.label}</p>
                     {job.status !== 'idle' && (
-                      <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-700">
+                      <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand">
                         {JOB_STATUS[job.status]}
                       </span>
                     )}
@@ -145,7 +145,7 @@ export default function JobsPanel({ refreshKey = 0 }: { refreshKey?: number }) {
                   disabled={!canRun || job.status !== 'idle' || sending === job.key}
                   title={canRun ? undefined : '데이터 수집·재계산 권한이 없어요'}
                   onClick={() => void run(job)}
-                  className="self-start rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
+                  className="self-start rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
                 >
                   {JOB_STATUS[job.status]}
                 </button>

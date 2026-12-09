@@ -28,7 +28,7 @@ export default function DatasetCard({ data }: { data: Dataset }) {
       <p className="break-keep text-xs text-slate-500">{[count, data.note].filter(Boolean).join(' · ')}</p>
       {data.items && data.items.length > 0 && (
         <>
-          <button type="button" onClick={() => setOpen((o) => !o)} className="mt-2 text-xs font-semibold text-indigo-600">
+          <button type="button" onClick={() => setOpen((o) => !o)} className="mt-2 text-xs font-semibold text-brand">
             {open ? '접기' : `코드별 보기(${data.items.length})`}
           </button>
           {open && (

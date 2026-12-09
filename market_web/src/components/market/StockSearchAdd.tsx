@@ -81,7 +81,7 @@ export default function StockSearchAdd({ disabled, existing, onAdd }: Props) {
               type="button"
               disabled={disabled}
               onClick={() => void submit()}
-              className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40"
+              className="rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white disabled:opacity-40"
             >
               추가
             </button>

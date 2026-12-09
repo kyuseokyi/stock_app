@@ -45,7 +45,7 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-8 shadow-xs">
         <h1 className="mb-1 text-center text-xl font-bold text-slate-900">
-          <img src="/favicon.svg" alt="" aria-hidden className="mr-1 inline-block h-6 w-6 align-[-5px]" />FunNote <span className="text-indigo-600">Market</span>
+          <img src="/favicon.svg" alt="" aria-hidden className="mr-1 inline-block h-6 w-6 align-[-5px]" />FunNote <span className="text-brand">Market</span>
         </h1>
         <p className="mb-6 text-center text-sm text-slate-400">시장 데이터 관리자 로그인</p>
 
@@ -57,7 +57,7 @@ export default function LoginPage() {
             <input
               id="login-id" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false}
               value={loginId} onChange={(e) => setLoginId(e.target.value)} placeholder="아이디"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-hidden"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand focus:outline-hidden"
             />
           </div>
           <div>
@@ -65,12 +65,12 @@ export default function LoginPage() {
             <input
               id="login-password" type="password" autoComplete="current-password"
               value={password} onChange={(e) => setPassword(e.target.value)} placeholder="비밀번호"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-hidden"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand focus:outline-hidden"
             />
           </div>
           <button
             type="submit" disabled={loading}
-            className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="w-full rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-strong disabled:opacity-50"
           >
             {loading ? '로그인 중…' : '로그인'}
           </button>

@@ -17,7 +17,7 @@ const STEP_TEXT: Record<BootstrapStepState, string> = {
   skipped: '건너뜀',
 }
 const stepClass = (s: BootstrapStepState): string =>
-  s === 'failed' ? 'text-red-600' : s === 'ok' ? 'text-emerald-600' : s === 'running' ? 'text-indigo-600' : 'text-slate-400'
+  s === 'failed' ? 'text-red-600' : s === 'ok' ? 'text-emerald-600' : s === 'running' ? 'text-brand' : 'text-slate-400'
 
 export default function BootstrapProgressPanel({
   progress,
