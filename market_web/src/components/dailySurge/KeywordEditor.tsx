@@ -151,7 +151,7 @@ export default function KeywordEditor({ date, stock, onSaved, onKeyword }: Props
             <button type="button" onClick={() => setEditing(false)}
               className="min-h-[36px] rounded-btn bg-surface px-3 text-xs text-ink">키워드 수정 취소</button>
             <button type="button" onClick={save} disabled={busy}
-              className="min-h-[36px] rounded-btn bg-brand px-3 text-xs font-medium text-ink disabled:opacity-50">키워드 저장</button>
+              className="min-h-[36px] rounded-btn bg-brand px-3 text-xs font-medium text-white disabled:opacity-50">키워드 저장</button>
           </div>
         </div>
       ) : (

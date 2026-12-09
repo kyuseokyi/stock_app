@@ -10,7 +10,7 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default: 'bg-primary text-primary-foreground hover:bg-primary/90',
-        brand: 'bg-brand text-ink hover:bg-brand/90',
+        brand: 'bg-brand text-white hover:bg-brand/90',
         outline: 'border border-line bg-surface text-ink hover:bg-fill',
         secondary: 'bg-fill text-ink hover:bg-fill/80',
         ghost: 'text-ink hover:bg-fill',

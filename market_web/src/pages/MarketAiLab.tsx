@@ -201,7 +201,7 @@ export default function MarketAiLab() {
             기본 분석 미리 보기 <span className="ml-1 text-xs text-ink-muted">비용 0원</span>
           </button>
           <button type="button" disabled={!canAnalyze} onClick={() => void doAnalyze(false)}
-            className="h-11 rounded-btn bg-brand px-4 text-sm font-semibold text-ink disabled:opacity-50">
+            className="h-11 rounded-btn bg-brand px-4 text-sm font-semibold text-white disabled:opacity-50">
             {analyzing ? 'AI 분석 중…' : 'AI 분석'}
           </button>
           <button type="button" disabled={!canAnalyze} onClick={() => setPending({ kind: 'force' })}
