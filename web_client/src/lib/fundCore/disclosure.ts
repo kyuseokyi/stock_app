@@ -36,6 +36,54 @@ export function findDisclosureDay(html: string, isoDate: string): DisclosureDay 
   return null;
 }
 
+/** 하루치 공시 일일수익률 — r 은 소수(0.1856% → 0.001856), days 는 누적일수(연휴 다음 날 2 이상) */
+export type DisclosureRate = { r: number; days: number };
+export type DisclosureRates = Record<string, DisclosureRate>; // 'YYYY-MM-DD' → 비율
+
+const RATE_COL = { days: 2, r: 3 } as const;
+const DAYS_RE = /^[1-9]\d*$/; // parseRates 와 같은 기준(1 이상)
+
+/**
+ * 시트의 일간 표(이번 달·지난 달) 전체에서 날짜별 일일수익률. 빈 날 채우기(gap-fill)가 비율로만 쓴다.
+ * 줄 모양이 다르면(누적일수가 정수가 아니거나 수익률이 % 가 아님) 그 줄만 건너뛴다 — 없는 날은 채우지 않는 쪽이 안전.
+ */
+export function parseDisclosureDays(html: string): DisclosureRates {
+  const out: DisclosureRates = {};
+  for (const row of tokenize(html).rows) {
+    const date = row[COL.date]?.text ?? '';
+    if (!ISO_RE.test(date) || date in out) continue;
+    const days = row[RATE_COL.days]?.text ?? '';
+    const pct = row[RATE_COL.r]?.text ?? '';
+    if (!DAYS_RE.test(days) || !PCT_RE.test(pct)) continue;
+    out[date] = { r: Number((Number(pct.slice(0, -1)) / 100).toFixed(10)), days: Number(days) }; // 0.1445/100 의 부동소수 찌꺼기 제거
+  }
+  return out;
+}
+
+/** 기기에 쌓아 둔 비율과 새로 받은 비율 합치기 — 같은 날짜는 새 값(공시 정정 반영). 공시 일간 표는 두 달치만 남아 저장한다. */
+export function mergeRates(stored: DisclosureRates, fresh: DisclosureRates): DisclosureRates {
+  return { ...stored, ...fresh };
+}
+
+/** 저장 파일 검증 — 날짜 키·유한한 r·양의 정수 days 만 남긴다 */
+export function parseRates(raw: string | null): DisclosureRates {
+  if (!raw) return {};
+  try {
+    const d = JSON.parse(raw) as unknown;
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return {};
+    const out: DisclosureRates = {};
+    for (const [k, v] of Object.entries(d as Record<string, unknown>)) {
+      const o = v as Partial<DisclosureRate> | null;
+      if (!ISO_RE.test(k) || !o || typeof o.r !== 'number' || !Number.isFinite(o.r)) continue;
+      if (typeof o.days !== 'number' || !Number.isInteger(o.days) || o.days < 1) continue;
+      out[k] = { r: o.r, days: o.days };
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
 /** 시트를 바이트로 받아 decode 로 해독한다(앱: CP949 표, 웹: TextDecoder('euc-kr')) */
 export async function fetchDisclosureHtml(
   decode: (buf: ArrayBuffer) => string,

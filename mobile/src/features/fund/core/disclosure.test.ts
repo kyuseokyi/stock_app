@@ -2,7 +2,16 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { TextDecoder as NodeTextDecoder } from 'util'; // Expo 가 전역 TextDecoder 를 utf-8 전용으로 덮어쓴다
 
-import { createDisclosureSource, fetchDisclosureHtml, findDisclosureDay, isoOfEvalDate, DISCLOSURE_URL } from './disclosure';
+import {
+  createDisclosureSource,
+  fetchDisclosureHtml,
+  findDisclosureDay,
+  isoOfEvalDate,
+  mergeRates,
+  parseDisclosureDays,
+  parseRates,
+  DISCLOSURE_URL,
+} from './disclosure';
 
 const html = new NodeTextDecoder('euc-kr').decode(readFileSync(join(__dirname, '../__fixtures__/disclosure.euckr.htm')));
 
@@ -88,5 +97,44 @@ describe('createDisclosureSource', () => {
     const src = createDisclosureSource(async () => (n++ === 0 ? Promise.reject(new Error('x')) : 'ok'), () => 0);
     await expect(src.get()).rejects.toThrow('x');
     await expect(src.get()).resolves.toBe('ok');
+  });
+});
+
+describe('parseDisclosureDays', () => {
+  it('이번 달·지난 달 일간 표 전체 — 날짜별 일일수익률(소수)과 누적일수', () => {
+    const m = parseDisclosureDays(html);
+    expect(Object.keys(m)).toHaveLength(29);
+    expect(m['2026-11-12']).toEqual({ r: 0.001445, days: 1 });
+    expect(m['2026-11-09']).toEqual({ r: 0.001201, days: 3 }); // 주말 다음 월요일
+    expect(m['2026-10-01']).toBeDefined();
+    expect(m['2026-11-08']).toBeUndefined(); // 일요일은 줄이 없다
+  });
+
+  it('누적일수가 정수가 아니거나 수익률이 % 가 아닌 줄은 건너뛴다', () => {
+    const row = (cells: string[]) => `<tr>${cells.map((c) => `<td>${c}</td>`).join('')}</tr>`;
+    const t = `<table>${row(['2026-11-12', '목', '1', '-0.5%'])}${row(['2026-11-13', '금', 'x', '0.1%'])}${row(['2026-11-16', '월', '3', '없음'])}</table>`;
+    expect(parseDisclosureDays(t)).toEqual({ '2026-11-12': { r: -0.005, days: 1 } });
+  });
+});
+
+describe('mergeRates · parseRates', () => {
+  it('같은 날짜는 새 값, 없던 날짜는 유지', () => {
+    expect(mergeRates({ a: { r: 1, days: 1 }, b: { r: 2, days: 1 } }, { b: { r: 3, days: 2 } })).toEqual({
+      a: { r: 1, days: 1 },
+      b: { r: 3, days: 2 },
+    });
+  });
+
+  it('저장 파일 — 잘못된 키·값은 버리고 깨진 파일은 빈 값', () => {
+    const raw = JSON.stringify({
+      '2026-11-12': { r: 0.001, days: 1 },
+      '11/13': { r: 0.001, days: 1 },
+      '2026-11-16': { r: 'x', days: 3 },
+      '2026-11-17': { r: 0.002, days: 0 },
+    });
+    expect(parseRates(raw)).toEqual({ '2026-11-12': { r: 0.001, days: 1 } });
+    expect(parseRates('{')).toEqual({});
+    expect(parseRates(null)).toEqual({});
+    expect(parseRates('[]')).toEqual({});
   });
 });

@@ -1,6 +1,6 @@
 # 펀드 월 수익금 장부·통계 기획 (2026-12-08)
 
-> 상태: **기획 초안, 결정 대기(9절)**. 구현 전.
+> 상태: **구현 완료(2026-12-09, 9절 모두 추천안)**. 저장 방식은 4절대로 변경, 코드는 7절.
 > 핵심(사용자 지정): **일별 수익금으로 한 달 수익금을 계산해 저장하고, 지난달 수익금을 확인한다.** 입출금(순입금)도 같은 장부에 함께 기록한다. 리포트 `월간 입출금 총계`를 1순위로 쓴다(3-1, 5-1-1). 주·연 단위와 그 밖의 통계는 덧붙이는 기능이다.
 > 선행 작업: [빈 날 채우기](2026-11-30-fund-history-gap-fill-design.md). 빈 날을 채워야 달 합계에 구멍이 생기지 않는다.
 
@@ -74,36 +74,36 @@
 
 → 잔차가 0이 아니면 반올림 오차가 아니라 실제 입출금이었다. 그래서 허용 오차 없이 **0원 기준**으로 판단한다.
 
-## 4. 저장 (추천안: 같은 히스토리 파일에 추가 — 9절 1번에서 결정)
+## 4. 저장: 날짜별 기록에 리포트 값을 붙이고, 월 장부는 계산한다 (2026-12-09 변경)
 
-계좌별로 `months` 항목을 추가한다. 선택 항목이라 구버전 파일·백업도 그대로 읽힌다.
+- **처음 추천안(히스토리 파일에 `months` 추가)은 근거가 틀렸다.**
+  - `parseHistory`는 `{v, url, accounts}`만 다시 만들고, 기록할 때마다 파일 전체를 다시 쓴다. 백업과 복원도 `accounts`만 주고받는다. 그래서 `months`는 리포트를 한 번 열기만 해도 사라진다.
+- **바꾼 방식**
+  - 날짜별 기록(`HistoryPoint`)에 선택 항목 `flowMonth`·`flowTotal`·`prevMonthEnd`를 붙인다. 커밋 13803e1a.
+  - `parseAccounts`·`mergeAccounts`·백업은 점 객체를 새로 만들지 않고 그대로 옮긴다. 그래서 이 항목들이 읽기·쓰기·백업·복원을 모두 거쳐도 남는다. 테스트로 고정했다.
+  - 월 장부는 이 기록에서 **화면을 그릴 때 계산**한다.
+- **"한 달 수익금 저장"은 그대로 충족된다.** 월 합계의 재료가 모두 리포트 값이고, 날짜별 기록은 지우지 않으며 백업에도 들어간다. 새 항목이 있는 달에는 추정이 섞이지 않으므로, 값을 고정해 둘 필요도 없다.
+- 공시 일일수익율 파일(`fund-disclosure-daily.json`)은 백업에 들어가지 않는다. 잃어도 해당 구간이 "N일 합계" 한 줄로 바뀔 뿐이다.
 
-```ts
-type MonthEntry = {
-  pnl: number;            // 월 수익금(원)
-  rate: number | null;    // 월 수익률(소수, 0.0123 = 1.23%)
-  source: 'report' | 'sum'; // 리포트 월 손익금으로 확정했는지, 일별 합계인지
-  est: boolean;           // 추정한 날을 포함하는지
-  closed: boolean;        // 달이 끝나 확정됐는지
-  days: number;           // 반영한 거래일 수
-  flowNet: number | null; // 월 순입금 = 그 달 마지막 기록의 월간 입출금 총계(없으면 3-1 2순위 계산). 둘 다 안 되면 null
-  flowSource: 'report' | 'calc' | null;
-  flowIn: number;         // 날짜·구간이 확정된 입금 합계
-  flowOut: number;        // 날짜·구간이 확정된 출금 합계(양수로 저장)
-  endValue: number | null; // 월말 평가금(다음 달 계산의 시작값)
-  updatedAt: number;
-};
-// FundHistory.accounts[계좌] 는 그대로 두고, 옆에 붙인다
-type FundHistory = { v: 1; url: string; accounts: HistoryAccounts; months?: Record<string /*계좌*/, Record<string /*YYYY-MM*/, MonthEntry>> };
-```
+### 4-1. 실측 (2026-12-09, 실제 리포트 12-08, 두 계좌, 금액 비출력)
 
-- **왜 저장하나:** 일별 기록에서 언제든 다시 계산할 수 있다. 그래도 저장하는 이유는 세 가지다.
-  - 확정 시점의 값을 고정한다. 나중에 빈 날 채우기 규칙이 바뀌어도 지난달 장부가 흔들리지 않는다.
-  - 목록을 바로 그릴 수 있다.
-  - 백업에 장부가 그대로 남는다.
-- **언제 갱신하나:** 기록을 저장할 때마다(`history-store` 저장 경로) 그 달 항목만 다시 계산한다.
-- **백업 병합:** 같은 달이 양쪽에 있으면 `closed`인 쪽을 먼저 고르고, 둘 다 같으면 `updatedAt`이 최신인 쪽을 고른다.
-- **기존 사용자:** 처음 실행할 때 일별 기록으로 지난달들을 한 번에 채운다(마이그레이션). 이미 지난 달은 바로 `closed`로 둔다.
+| 확인 | 결과 |
+|---|---|
+| `현재평가금 = 전월말 평가금 + 월간 입출금 총계 + 월 손익금` | 두 계좌 **잔차 0원** |
+| 기록으로 추정한 12월 입금(3-1 2순위) = `월간 입출금 총계` | 일치 |
+| 11월 마지막 기록(11-30) 평가금 = `전월말 평가금` | 일치 |
+
+### 4-2. 월 장부 계산 (`core/month-ledger.ts`)
+
+| 그 달 상태 | 월 수익금 | 월 순입금 | 표시 |
+|---|---|---|---|
+| 다음 달에 새 항목이 있는 기록 B가 있음 | `B.prevMonthEnd − 월초 평가금 − 월 순입금` | `(B.flowTotal − B.flowMonth) − 월초 기준 누적` | 정확(월말까지 포함) |
+| 그 달 마지막 기록 L에 `month` 있음(진행 중이거나 옛 달) | `L.month` | `L.flowMonth`(없으면 3-1 2순위 계산) | L 이 월말 거래일보다 앞이면 "월말 N일 미포함" |
+| 기록 없음 | 행 없음 | — | — |
+
+- 월초 평가금 = 그 달 기록의 `prevMonthEnd`(어느 날이든 같은 값), 없으면 전월 마지막 기록의 평가금
+- 월 수익률(수정 디츠) = 월 수익금 ÷ (월초 평가금 + Σ 입출금 × 남은 일수/달 일수). 날짜를 모르는 입출금은 달 가운데로 둔다.
+- 1차 구현은 위 표의 둘째 줄(L.month, L.flowMonth) 중심이다. 첫째 줄은 다음 달 기록이 새 항목을 가질 때 자동으로 정확해지는 보정이다.
 
 ## 5. 화면
 
@@ -177,23 +177,22 @@ type FundHistory = { v: 1; url: string; accounts: HistoryAccounts; months?: Reco
 
 - **수익률을 곱해 잇는 이유:** 입금한 달이 있어도 수익률이 부풀지 않는다(시간가중 수익률). `합계 ÷ 처음 평가금`으로 계산하면 입금한 만큼 틀어진다.
 
-## 7. 코드 구성(안)
+## 7. 코드 구성 (구현 2026-12-09, 브랜치 feature/fund-month-ledger)
 
 | 파일 | 하는 일 |
 |---|---|
-| `core/month-ledger.ts` (새 파일) | 순수 함수. `buildMonth(points, filled, ym, prevValue)` → `MonthEntry`, `updateLedger(history, today)`, `mergeLedger(a, b)` |
-| `core/history.ts` | `FundHistory.months?` 타입, 읽기 검사(잘못된 값은 버림) |
-| `core/backup.ts` | `months` 내보내기와 병합 |
-| `history-store.ts` | 기록 저장 뒤 `updateLedger` 호출, 첫 실행 마이그레이션 |
-| `core/history-view.ts` | `HistoryTab = 'day' \| 'month'`, 월 행과 연도 카드 |
-| `history-web/history-page.ts`, `app/fund/history/[id].tsx` | 탭, 연도 넘기기, 행 누르면 일별로 이동 |
-| `web_client/src/lib/fundCore` | core 파일은 같은 내용을 유지해야 한다. `scripts/check-fund-core-sync.sh` |
+| `core/history.ts` | `HistoryPoint` 선택 항목 `flowMonth`·`flowTotal`·`prevMonthEnd`(리포트에서 읽힌 것만), `startDatesOf(report)` |
+| `core/disclosure.ts` | `parseDisclosureDays`·`mergeRates`·`parseRates` |
+| `core/gap-fill.ts` | `fillGaps(points, rates, startDate?)` → 실제·계산·추정·합계 줄 |
+| `core/month-ledger.ts` | `monthLedger(points, rates, today)` → 달별 수익금·순입금·입출금 내역·수익률·월말 남은 날, `yearSummary` |
+| `core/history-view.ts` | `toHistoryView(..., { rates, startDate, month })` 일별, `toMonthView(...)` 월별 |
+| `history-web/history-page.ts` | 배지·`≈`·합계 줄·입출금 줄·안내, 연 카드·달 막대·달 행(누르면 그 달 일별) |
+| `disclosure-rates-store.ts` | `fund-disclosure-daily.json` 저장(백업 안 함) |
+| `app/fund/history/[id].tsx` | [일별·월별] 탭, 연도 칩, "M월만 보기" |
+| `web_client/src/lib/fundCore` | core 복사본(`scripts/check-fund-core-sync.sh`) |
 
-- 저장 형식에는 항목만 추가하므로 OTA로 배포할 수 있다. 다만 구버전 앱이 파일을 다시 저장할 때 `months`가 사라지지 않는지 확인해야 한다(7-1).
-
-### 7-1. 구버전 호환
-
-구버전 앱이 히스토리 파일을 읽고 다시 쓸 때, 모르는 항목(`months`)을 버릴 수 있다. 그러면 장부가 사라진다. 다만 일별 기록이 남아 있으므로, 새 버전이 다시 계산해 장부를 되살린다(4절 마이그레이션과 같은 경로). 구현할 때 `history-store`의 저장 코드가 객체 전체를 쓰는지, `accounts`만 쓰는지 확인한다.
+- 저장 형식에는 선택 항목만 늘었으므로 OTA 로 배포할 수 있다. 구버전 앱도 점 객체를 그대로 옮기므로 새 항목이 지워지지 않는다.
+- 진행 중인 달은 연 요약의 최고·최저 비교에서 뺀다. 연 수익률은 수익률을 아는 달끼리 이어 붙이고 "(N월부터)"로 표시한다.
 
 ## 8. 테스트 (core, jest)
 

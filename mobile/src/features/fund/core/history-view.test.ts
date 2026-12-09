@@ -1,5 +1,5 @@
 import type { FundHistory, HistoryPoint } from './history';
-import { toHistoryView } from './history-view';
+import { toHistoryView, toMonthView } from './history-view';
 
 const p = (date: string, value: number | null, day: number | null = 0, month: number | null = 0): HistoryPoint => ({
   date, value, day, month, recordedAt: 1,
@@ -132,5 +132,90 @@ describe('gapFrom — 빠진 평일 표시', () => {
   it('기간 필터로 잘린 맨 아래 행도 범위 밖 이전 기록과 비교한다', () => {
     const r = rows(['2026-08-03', '2026-10-21'], '1m');
     expect(r).toEqual([['2026.10.21', '8.3']]);
+  });
+});
+
+describe('toHistoryView — 빈 날 채우기·입출금', () => {
+  const rates = Object.fromEntries(['2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13'].map((d) => [d, { r: 0.01, days: 1 }]));
+
+  it('rates 를 주면 빈 날을 끼우고 kind 로 구분, 채운 날 막대는 filled, 안내 표시', () => {
+    const pts = [p('2026-11-10', 1000, 10, 10), p('2026-11-12', 1050, 20, 60)]; // 11-11 하루 = 30(정확)
+    const v = toHistoryView(h({ A: pts }), 'A', 'all', { rates });
+    expect(v.rows.map((r) => [r.date, r.kind])).toEqual([['2026.11.12', 'real'], ['2026.11.11', 'exact'], ['2026.11.10', 'real']]);
+    expect(v.rows[1].day.text).toBe('+30');
+    expect(v.rows[0].gapFrom).toBeNull(); // 채웠으니 '기록 없음' 표시 안 함
+    expect(v.filled).toBe(true);
+    expect(v.total).toBe(2); // 실제 기록 수
+  });
+
+  it('나눌 수 없는 구간은 합계 한 줄', () => {
+    const r2 = { ...rates, '2026-11-11': { r: -0.01, days: 1 } };
+    const pts = [p('2026-11-09', 0, 0, 0), p('2026-11-13', 0, 0, 100)];
+    const v = toHistoryView(h({ A: pts }), 'A', 'all', { rates: r2 });
+    expect(v.rows[1]).toMatchObject({ kind: 'sum', date: '2026.11.10~11.12', label: '3일 합계' });
+    expect(v.rows[1].day.text).toBe('+100');
+  });
+
+  it('month 를 주면 그 달만(기간 무시)', () => {
+    const pts = [p('2026-10-30', 0), p('2026-11-02', 0), p('2026-11-03', 0)];
+    expect(toHistoryView(h({ A: pts }), 'A', '1m', { month: '2026-10' }).rows.map((r) => r.date)).toEqual(['2026.10.30']);
+    expect(toHistoryView(h({ A: pts }), 'A', '1m', { month: '2026-11' }).rows[1].gapFrom).toBeNull(); // 10-30 → 11-02 는 직전 평일
+  });
+
+  it('차트 최소 건수는 실제 기록만 센다', () => {
+    const pts = [p('2026-11-09', 0, 1, 1), p('2026-11-13', 0, 1, 100)];
+    expect(toHistoryView(h({ A: pts }), 'A', 'all', { rates }).chart).toBeNull();
+  });
+
+  it('입출금 — 리포트 월간 입출금 총계 차이를 그 기록 줄에, 날짜를 모르면 구간 메모', () => {
+    const a = { ...p('2026-12-01', 1300, 0, 0), flowMonth: 300, prevMonthEnd: 1000 };
+    const b = { ...p('2026-12-08', 1500, 0, 0), flowMonth: 500, prevMonthEnd: 1000 };
+    const v = toHistoryView(h({ A: [a, b] }), 'A', 'all');
+    expect(v.rows[0].flow?.text).toBe('+200');
+    expect(v.rows[0].flowNote).toBe('12.2~12.8 사이');
+    expect(v.rows[1].flow?.text).toBe('+300');
+    expect(v.rows[1].flowNote).toBe(''); // 12-01 은 달 첫 평일 — 날짜 확정
+  });
+});
+
+describe('toMonthView', () => {
+  const pts = [
+    p('2026-10-30', 1000, 1, 50),
+    { ...p('2026-11-30', 1380, 6, 80), flowMonth: 300, prevMonthEnd: 1000, flowTotal: 2000 },
+    { ...p('2026-12-08', 1720, 2, 40), flowMonth: 300, prevMonthEnd: 1380, flowTotal: 2300 },
+  ];
+  const v = toMonthView(h({ A: pts }), 'A', null, { today: '2026-12-09' });
+
+  it('최신 달이 위, 진행 중·순입금·수익률', () => {
+    expect(v.year).toBe('2026');
+    expect(v.rows.map((r) => r.label)).toEqual(['2026.12', '2026.11', '2026.10']);
+    expect(v.rows[0]).toMatchObject({ current: true, status: '진행 중' });
+    expect(v.rows[0].pnl.text).toBe('+40');
+    expect(v.rows[0].flow?.text).toBe('+300');
+    expect(v.rows[1].status).toBe(''); // 11-30 이 마지막 평일
+    expect(v.rows[2].rate.text).toBe('—'); // 첫 달은 월초 평가금 모름
+  });
+
+  it('연 요약 — 번 돈·넣은 돈·평가금 증가·최고·최저·누적 입출금 총계', () => {
+    expect(v.card).toMatchObject({ year: '2026', best: { label: '11월' }, worst: { label: '10월' } }); // 12월은 진행 중이라 비교에서 뺀다
+    expect(v.card?.pnl.text).toBe('+170');
+    expect(v.card?.rateLabel).toBe('수익률(11~12월)'); // 10월은 월초 평가금을 몰라 수익률 없음
+    expect(v.card?.flow.text).toBe('+600');
+    expect(v.card?.growth.text).toBe('+770');
+    expect(v.card?.totalIn?.text).toBe('+2,300');
+  });
+
+  it('지난달 같은 날짜까지보다 — 11월 8일까지의 기록이 없으면 null', () => {
+    expect(v.rows[0].mtd).toBeNull();
+    const more = [...pts.slice(0, 1), p('2026-11-06', 1100, 1, 10), ...pts.slice(1)];
+    expect(toMonthView(h({ A: more }), 'A', null, { today: '2026-12-09' }).rows[0].mtd?.diff.text).toBe('+30');
+    const far = [...pts.slice(0, 1), p('2026-11-02', 1100, 1, 10), ...pts.slice(1)]; // 비교일(8일)보다 6일 앞
+    expect(toMonthView(h({ A: far }), 'A', null, { today: '2026-12-09' }).rows[0].mtd).toBeNull();
+  });
+
+  it('달 막대는 2달부터, 없는 연도를 고르면 최신 연도', () => {
+    expect(v.chart?.bars).toHaveLength(3);
+    expect(toMonthView(h({ A: pts }), 'A', '1999', { today: '2026-12-09' }).year).toBe('2026');
+    expect(toMonthView(h({ A: [] }), 'A', null, { today: '2026-12-09' })).toMatchObject({ card: null, chart: null, rows: [] });
   });
 });

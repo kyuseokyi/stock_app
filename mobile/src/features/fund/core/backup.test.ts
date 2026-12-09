@@ -30,6 +30,12 @@ describe('buildBackup', () => {
 });
 
 describe('parseBackup', () => {
+  it('입출금 세 값이 붙은 기록도 백업 → 해석 왕복에서 그대로 남는다', () => {
+    const p: HistoryPoint = { ...pt('2026-12-01', 5), flowMonth: -1, flowTotal: 2, prevMonthEnd: 3 };
+    const b = buildBackup({ funds: [{ id: 'a', name: 'A', url: u(1) }], histories: { [u(1)]: { X: [p] } } }, null, 1);
+    expect(parseBackup(JSON.stringify(b))?.history[u(1)].X).toEqual([p]);
+  });
+
   it('최상위가 깨졌으면 null', () => {
     expect(parseBackup('{')).toBeNull();
     expect(parseBackup('{"v":2,"funds":[]}')).toBeNull();
