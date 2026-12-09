@@ -66,11 +66,15 @@ export default function CommunityScreen() {
       {/* 제목 줄 = 제목 + 게시판 필터(▾ → 하단 시트) + 내정보. 게시판은 화면 전환이 아니라 필터라 제목 탭으로 만들지 않는다 */}
       <View style={styles.titleRow}>
         <Text style={styles.title} accessibilityRole="header">블로그</Text>
-        <FilterButton
-          label={chips.find((c) => c.value === filter)?.label ?? '전체'}
-          active={filter !== null}
-          onPress={() => setSheetOpen(true)}
-        />
+        {/* 긴 게시판 이름이 내정보 버튼을 밀어내지 않게 버튼 쪽만 줄어든다 */}
+        <View style={styles.boardBtn}>
+          <FilterButton
+            name="게시판"
+            label={chips.find((c) => c.value === filter)?.label ?? '전체'}
+            active={filter !== null}
+            onPress={() => setSheetOpen(true)}
+          />
+        </View>
         <ProfileHeaderButton />
       </View>
       {/* 게시판 목록만 실패해도 '전체' 글은 볼 수 있으니 화면을 막지 않는다 */}
@@ -214,6 +218,7 @@ const styles = StyleSheet.create((theme) => ({
     fontWeight: '700',
     color: theme.colors.text,
   },
+  boardBtn: { flexShrink: 1, maxWidth: '55%', marginLeft: theme.gap(1) },
   boardsRetry: { paddingHorizontal: theme.gap(2), paddingVertical: theme.gap(1), minHeight: 44, justifyContent: 'center' },
   boardsRetryText: { fontSize: 14, fontWeight: '600', color: theme.colors.primary },
   list: {

@@ -20,6 +20,9 @@ export function TitleTabs<T extends string>({ title, value, options, onChange, r
       {options.length <= 1 ? (
         <Text style={[styles.tab, styles.tabOn, styles.solo]} accessibilityRole="header">{title}</Text>
       ) : (
+        <>
+        {/* 화면 제목은 보이지 않아도 스크린리더 헤딩 목록에는 남긴다(예전 큰 제목의 header 역할) */}
+        <Text style={styles.srOnly} accessibilityRole="header">{title}</Text>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -43,6 +46,7 @@ export function TitleTabs<T extends string>({ title, value, options, onChange, r
             );
           })}
         </ScrollView>
+        </>
       )}
       {right}
     </View>
@@ -66,4 +70,5 @@ const styles = StyleSheet.create((theme) => ({
   tab: { fontSize: 22, fontWeight: '700', letterSpacing: -0.4, color: theme.colors.textSecondary },
   tabOn: { color: theme.colors.text },
   solo: { flexGrow: 1, fontSize: 24 },
+  srOnly: { position: 'absolute', width: 1, height: 1, opacity: 0, overflow: 'hidden' },
 }));
