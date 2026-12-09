@@ -11,6 +11,8 @@ from dataclasses import dataclass
 
 from shared import security
 
+from .apple import AppleKeys
+
 PROVIDERS: tuple[str, ...] = ("kakao", "naver")
 
 DEFAULT_REDIRECT_BASE = "http://localhost:8001/api/v1/auth/social"
@@ -19,6 +21,8 @@ DEFAULT_APP_RETURN_URL_PROD = "stockapp://auth"
 DEFAULT_APP_RETURN_URL_DEV = "stockapp-dev://auth"
 # 가짜 공급자 모드를 허용하는 APP_ENV — 명시적으로 이 값일 때만(미설정·기타 값은 꺼짐, fail closed)
 FAKE_MODE_ENVS = frozenset({"development", "test"})
+# 상용 앱·개발 앱 번들 ID(mobile/app.config.js) — APPLE_BUNDLE_IDS(쉼표)로 바꿀 수 있다
+DEFAULT_APPLE_BUNDLE_IDS: tuple[str, ...] = ("com.stocknote", "com.stockapp.dev")
 
 
 def _truthy(value: str | None) -> bool:
@@ -33,6 +37,12 @@ class SocialSettings:
     kakao_admin_key: str = ""  # 회원 탈퇴 시 카카오 연결 끊기(선택). 비면 생략
     naver_client_id: str = ""
     naver_client_secret: str = ""
+    # 애플(네이티브) — identity token 의 aud 로 허용할 번들 ID. 로그인은 키 없이 된다
+    apple_bundle_ids: tuple[str, ...] = DEFAULT_APPLE_BUNDLE_IDS
+    # 탈퇴 때 애플 토큰 철회용 Sign in with Apple 키(선택). 셋 중 하나라도 비면 철회 생략
+    apple_team_id: str = ""
+    apple_key_id: str = ""
+    apple_private_key: str = ""
     state_secret: str = ""  # 비면 JWT_SECRET_KEY 로 폴백
     redirect_base: str = DEFAULT_REDIRECT_BASE
     web_return_url: str = DEFAULT_WEB_RETURN_URL
@@ -48,6 +58,10 @@ class SocialSettings:
     def fake_mode(self) -> bool:
         """가짜 공급자 모드 — APP_ENV 가 명시적으로 development/test 이고 플래그가 켜졌을 때만."""
         return self.fake_provider_requested and self.app_env in FAKE_MODE_ENVS
+
+    @property
+    def apple_keys(self) -> AppleKeys:
+        return AppleKeys(self.apple_team_id, self.apple_key_id, self.apple_private_key)
 
     @property
     def effective_state_secret(self) -> str:
@@ -83,6 +97,12 @@ def load_social_settings() -> SocialSettings:
         kakao_admin_key=env("KAKAO_ADMIN_KEY", ""),
         naver_client_id=env("NAVER_CLIENT_ID", ""),
         naver_client_secret=env("NAVER_CLIENT_SECRET", ""),
+        apple_bundle_ids=tuple(x.strip() for x in env("APPLE_BUNDLE_IDS", "").split(",") if x.strip())
+        or DEFAULT_APPLE_BUNDLE_IDS,
+        apple_team_id=env("APPLE_TEAM_ID", "").strip(),
+        apple_key_id=env("APPLE_KEY_ID", "").strip(),
+        # .env 한 줄에 넣느라 줄바꿈을 \n 으로 적은 PEM 을 되돌린다
+        apple_private_key=env("APPLE_PRIVATE_KEY", "").replace("\\n", "\n").strip(),
         state_secret=env("SOCIAL_STATE_SECRET", ""),
         redirect_base=env("SOCIAL_REDIRECT_BASE", "") or DEFAULT_REDIRECT_BASE,
         web_return_url=env("SOCIAL_WEB_RETURN_URL", "") or DEFAULT_WEB_RETURN_URL,

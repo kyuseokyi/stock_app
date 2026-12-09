@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 
+import httpx
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from shared.models import AuthProvider, User, UserRole
 from shared.nickname_filter import safe_nickname
 
+from .apple import AppleTokenError, nonce_hash, verify_identity_token
 from .pkce import verifier_matches
 from .providers import Provider, ProviderError, ProviderProfile
 from .store import SocialStore
@@ -105,6 +107,37 @@ async def complete_social_login(
     if not user.is_active:
         raise SocialLoginError("inactive")
     return await store.issue_exchange_code(user.id, cc, client)
+
+
+APPLE_INVALID_MESSAGE = "애플 로그인을 확인하지 못했어요. 다시 시도해 주세요."
+
+
+async def apple_native_login(
+    db: AsyncSession,
+    store: SocialStore,
+    *,
+    identity_token: str,
+    raw_nonce: str,
+    audiences: tuple[str, ...],
+    transport: httpx.AsyncBaseTransport | None = None,
+) -> User:
+    """애플 identity token 검증 → 사용자(없으면 생성). nonce 는 1회만(재전송 방지). 실패는 ExchangeError."""
+    try:
+        ident = await verify_identity_token(
+            identity_token, raw_nonce=raw_nonce, audiences=audiences, transport=transport
+        )
+    except AppleTokenError as exc:
+        logger.warning("apple login rejected: %s", exc)
+        raise ExchangeError(401, "APPLE_TOKEN_INVALID", APPLE_INVALID_MESSAGE) from exc
+    if not await store.use_nonce(f"apple:{nonce_hash(raw_nonce)}"):
+        raise ExchangeError(401, "APPLE_TOKEN_INVALID", APPLE_INVALID_MESSAGE)
+    try:
+        user = await find_or_create_user(db, AuthProvider.APPLE, ProviderProfile(id=ident.sub, nickname=None))
+    except SocialLoginError as exc:
+        raise ExchangeError(401, "APPLE_TOKEN_INVALID", APPLE_INVALID_MESSAGE) from exc
+    if not user.is_active:
+        raise ExchangeError(403, "SOCIAL_ACCOUNT_INACTIVE", "비활성화된 계정입니다.")
+    return user
 
 
 async def redeem_exchange_code(

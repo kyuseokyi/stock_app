@@ -29,6 +29,7 @@ from ..social.providers import build_provider, get_http_transport
 from ..social.service import (
     ExchangeError,
     SocialLoginError,
+    apple_native_login,
     complete_social_login,
     redeem_exchange_code,
 )
@@ -171,4 +172,34 @@ async def exchange(
     except ExchangeError as exc:
         raise HTTPException(exc.status_code, detail={"code": exc.code, "message": exc.message}) from exc
     tokens = await issue_login_token(db, redis, user, client)
+    return schemas.token_response(tokens, user)
+
+
+@router.post("/apple/native", response_model=schemas.TokenResponse)
+async def apple_native(
+    payload: schemas.AppleNativeLoginRequest,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+    settings: SocialSettings = Depends(get_social_settings),
+    store: SocialStore = Depends(get_social_store),
+    redis=Depends(get_redis),
+    transport: httpx.AsyncBaseTransport | None = Depends(get_http_transport),
+):
+    """iOS 애플 로그인(네이티브) — identity token + nonce 원문 → 서비스 JWT(앱 플랫폼).
+
+    카카오·네이버의 start/callback/exchange 리다이렉트 없이 한 번에 끝난다. 키 없이 동작(공개 JWKS 검증).
+    """
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        user = await apple_native_login(
+            db,
+            store,
+            identity_token=payload.identity_token,
+            raw_nonce=payload.nonce,
+            audiences=settings.apple_bundle_ids,
+            transport=transport,
+        )
+    except ExchangeError as exc:
+        raise HTTPException(exc.status_code, detail={"code": exc.code, "message": exc.message}) from exc
+    tokens = await issue_login_token(db, redis, user, "app")
     return schemas.token_response(tokens, user)
