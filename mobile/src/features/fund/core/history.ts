@@ -76,6 +76,20 @@ export function snapshotOf(report: FundReport, recordedAt: number): Snapshot | n
   return Object.keys(points).length ? { date, points } : null;
 }
 
+/** 계좌별 초기화/시작일(YYYY-MM-DD) — 빈 날 채우기가 시작일 전 날을 채우지 않도록. snapshotOf 와 같은 섹션·계좌 규칙. */
+export function startDatesOf(report: FundReport): Record<string, string> {
+  const sec = report.sections.find((s) => s.kind === 'accounts' && s.evalDate);
+  if (!sec || sec.kind !== 'accounts') return {};
+  const out: Record<string, string> = {};
+  for (const a of sec.accounts) {
+    if (BAD_KEYS.has(a.name) || own(out, a.name) !== undefined) continue;
+    const raw = [...a.values, ...a.remarks].find(([k]) => k.replace(/\s/g, '') === '초기화/시작일')?.[1];
+    const iso = raw ? toIsoDate(raw) : null;
+    if (iso) out[a.name] = iso;
+  }
+  return out;
+}
+
 const byDate = (a: HistoryPoint, b: HistoryPoint) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
 
 /** 점 하나 넣기 — 같은 날짜는 force 거나 recordedAt 이 더 늦을 때만 교체 */

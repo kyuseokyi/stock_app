@@ -6,6 +6,7 @@ import {
   mergePoint,
   parseHistory,
   snapshotOf,
+  startDatesOf,
   toIsoDate,
   type FundHistory,
   type HistoryPoint,
@@ -82,6 +83,12 @@ describe('snapshotOf', () => {
 
   it('최종평가일이 없으면 null', () => {
     expect(snapshotOf({ title: '', investorNo: '', investorName: '', notice: null, sections: [] }, 1)).toBeNull();
+  });
+});
+
+describe('startDatesOf', () => {
+  it('계좌별 초기화/시작일을 YYYY-MM-DD 로', () => {
+    expect(startDatesOf(current as FundReport)['홍길동(월초700)']).toBe('8046-07-16');
   });
 });
 
