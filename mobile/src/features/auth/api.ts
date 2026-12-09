@@ -114,9 +114,33 @@ export async function exchangeSocialCode(code: string, codeVerifier: string): Pr
 /** 탈퇴 확인 문구 — 서버(DELETE /api/v1/auth/me)가 정확히 이 값을 요구한다 */
 export const DELETE_CONFIRM_TEXT = '탈퇴';
 
-/** 회원 탈퇴 — DELETE /api/v1/auth/me (204). 실패는 ApiError(status, body.detail.code) */
-export async function deleteAccount(): Promise<void> {
-  await authApi.del<void>('/api/v1/auth/me', { confirm: DELETE_CONFIRM_TEXT });
+/** 애플 시트 결과(로그인·탈퇴 재인증 공통). nonce 는 원문(애플에는 해시를 넘겼다) */
+export type AppleCredential = { identityToken: string; authorizationCode: string; nonce: string };
+
+/** iOS 애플 로그인 — identity token + nonce 원문 → 서비스 JWT. POST /api/v1/auth/social/apple/native */
+export async function appleNativeLogin(identityToken: string, nonce: string): Promise<LoginResult> {
+  const raw = await authApi.post<RawTokenResponse>('/api/v1/auth/social/apple/native', {
+    identity_token: identityToken,
+    nonce,
+  });
+  return toLoginResult(raw);
+}
+
+/**
+ * 회원 탈퇴 — DELETE /api/v1/auth/me (204). 실패는 ApiError(status, body.detail.code).
+ * apple: 애플 가입자가 탈퇴 직전 다시 받은 애플 로그인 — 서버가 애플 토큰을 철회한다(App Store 5.1.1(v))
+ */
+export async function deleteAccount(apple?: AppleCredential): Promise<void> {
+  await authApi.del<void>('/api/v1/auth/me', {
+    confirm: DELETE_CONFIRM_TEXT,
+    ...(apple
+      ? {
+          apple_identity_token: apple.identityToken,
+          apple_authorization_code: apple.authorizationCode,
+          apple_nonce: apple.nonce,
+        }
+      : {}),
+  });
 }
 
 /** 현재 약관 동의 — POST /api/v1/auth/me/terms (멱등). 실패는 ApiError(409 TERMS_VERSION_MISMATCH·401) */

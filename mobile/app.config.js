@@ -65,6 +65,8 @@ export default {
       // 상용 패키지·번들 ID 는 com.stocknote(com.stockapp 은 Play 에서 이미 사용 중 — docs/deploy/package-rename-stocknote.md).
       // 개발은 com.stockapp.dev 그대로(기기 데이터·Firebase·EAS 설정 유지), 스킴·slug 도 그대로.
       bundleIdentifier: isDev ? 'com.stockapp.dev' : 'com.stocknote',
+      // 애플 로그인(App Store 4.8 — 카카오·네이버와 함께 필수) entitlement. 네이티브 변경 → 새 빌드 필요(OTA 불가)
+      usesAppleSignIn: true,
     },
     android: {
       package: isDev ? 'com.stockapp.dev' : 'com.stocknote',
@@ -132,6 +134,7 @@ export default {
       './plugins/with-ios-script-sandbox-off', // iOS Debug 실기기 빌드의 ip.txt 쓰기 막힘 방지(ENABLE_USER_SCRIPT_SANDBOXING=NO)
       // Drive 백업 Google 로그인 — iOS 는 클라이언트 ID 에서 계산한 URL 스킴으로 로그인 결과를 돌려받는다
       ['@react-native-google-signin/google-signin', { iosUrlScheme: GOOGLE_IOS_URL_SCHEME }],
+      'expo-apple-authentication', // iOS 애플 로그인 시트(src/features/auth/apple.ts)
     ],
     experiments: {
       typedRoutes: true,

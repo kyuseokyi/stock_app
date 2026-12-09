@@ -18,6 +18,7 @@ import {
   guestLogin,
   reviewLogin as reviewLoginApi,
   toUserOrNull,
+  type AppleCredential,
   type LoginResult,
 } from './api';
 import { ensureInstallCleanup } from './install-cleanup';
@@ -46,7 +47,7 @@ type AuthState = {
   /** 사용자 로그아웃 — 로컬 즉시 삭제, 서버 정리(필요 시 갱신 → 훅 → /auth/logout)는 백그라운드 */
   logout: () => void;
   /** 회원 탈퇴(DELETE /auth/me) 성공 시 로그아웃. 실패는 그대로 throw(ApiError) — 로그인 상태 유지 */
-  deleteAccount: () => Promise<void>;
+  deleteAccount: (apple?: AppleCredential) => Promise<void>;
   hydrate: () => Promise<void>;
   /** 현재 약관 동의(POST /auth/me/terms) → user 갱신·저장. 실패는 그대로 throw(ApiError) — 시트가 문구 표시 */
   agreeTerms: () => Promise<void>;
@@ -177,8 +178,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
     logout: () => endSession('user'),
 
-    deleteAccount: async () => {
-      await deleteAccountApi();
+    deleteAccount: async (apple) => {
+      await deleteAccountApi(apple);
       endSession('deleted');
     },
 

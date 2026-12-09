@@ -23,10 +23,11 @@ export function deleteAccountErrorMessage(status: number | undefined, body: unkn
   return (code && CODE_MESSAGES[code]) || DEFAULT_MESSAGE;
 }
 
-/** 시트 안내 문구(웹과 동일) */
+/** 시트 안내 문구(웹과 동일 + 앱 전용 애플 한 줄 — 애플 로그인은 iOS 앱에만 있다) */
 export const DELETE_ACCOUNT_NOTICES = [
   '게임 계좌·거래·퀘스트·출석·퀴즈 기록과 댓글이 삭제돼요',
   "명예의 전당·주간 랭킹 기록은 '탈퇴한 회원'으로 남아요",
   '탈퇴하면 되돌릴 수 없어요',
   '네이버로 가입했다면 연결은 네이버 설정에서 해제할 수 있어요',
+  '애플로 가입했다면 탈퇴할 때 애플 계정 확인 창이 한 번 더 떠요',
 ] as const;

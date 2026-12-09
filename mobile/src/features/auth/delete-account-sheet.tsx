@@ -6,6 +6,8 @@ import { purgeFundAccount } from '@/features/fund/account-purge';
 import { ApiError } from '@/lib/api';
 import { BottomSheet, Button } from '@/ui';
 
+import type { AppleCredential } from './api';
+import { isAppleLoginAvailable, requestAppleCredential } from './apple';
 import { DELETE_ACCOUNT_NOTICES, deleteAccountErrorMessage } from './delete-account';
 import { useAuthStore } from './store';
 
@@ -25,9 +27,26 @@ export function DeleteAccountSheet({ onClose, onDeleted }: Props) {
   const handleDelete = async () => {
     setSubmitting(true);
     setError('');
-    const uid = useAuthStore.getState().user?.id ?? null; // 탈퇴가 끝나면 로그아웃돼 읽을 수 없으므로 먼저 잡는다
+    const me = useAuthStore.getState().user;
+    const uid = me?.id ?? null; // 탈퇴가 끝나면 로그아웃돼 읽을 수 없으므로 먼저 잡는다
+    // 애플 가입자: 애플 확인을 한 번 더 받아 서버가 애플 토큰을 철회하게 한다(App Store 5.1.1(v)).
+    //   시트를 닫으면 탈퇴하지 않는다. 시트 자체가 실패하면(구형 기기 등) 철회 없이 탈퇴는 진행한다.
+    let apple: AppleCredential | undefined;
+    if (me?.provider === 'APPLE' && (await isAppleLoginAvailable())) {
+      try {
+        const c = await requestAppleCredential();
+        if (c === 'cancel') {
+          setSubmitting(false);
+          setError('애플 계정 확인을 취소해 탈퇴하지 않았어요.');
+          return;
+        }
+        apple = c;
+      } catch {
+        apple = undefined;
+      }
+    }
     try {
-      await deleteAccount();
+      await deleteAccount(apple);
       // 성공했을 때만 그 계정의 기기 펀드 데이터 정리 + Google 로그아웃(실패해도 탈퇴 완료 흐름은 막지 않는다)
       if (uid !== null) void purgeFundAccount(uid).catch(() => {});
       onDeleted();
