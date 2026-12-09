@@ -482,7 +482,7 @@ uv run pytest tests/test_universe_cooldown.py    # 특정 파일
 | `REFRESH_EXPIRE_DAYS` | auth | `30` | 앱 리프레시 토큰 수명(일, 갱신마다 새로 시작) |
 | `KAKAO_REST_API_KEY` / `KAKAO_CLIENT_SECRET` | auth | (빈값) | 카카오 로그인 키(시크릿은 콘솔에서 사용 설정 시만). 비면 카카오 버튼 숨김 |
 | `NAVER_CLIENT_ID` / `NAVER_CLIENT_SECRET` | auth | (빈값) | 네이버 로그인 키. 비면 네이버 버튼 숨김 |
-| `APPLE_BUNDLE_IDS` | auth | `com.stocknote,com.stockapp.dev` | 애플 로그인(iOS 네이티브) identity token 의 aud 로 허용할 번들 ID(쉼표). 로그인은 키 없이 동작 |
+| `APPLE_BUNDLE_IDS` | auth | `com.stocknote,com.stockapp.dev` | 애플 로그인(iOS 네이티브) identity token 의 aud 로 허용할 번들 ID(쉼표). 로그인은 키 없이 동작. 상용 서버는 `com.stocknote` 만 |
 | `APPLE_TEAM_ID` / `APPLE_KEY_ID` / `APPLE_PRIVATE_KEY` | auth | (빈값) | 탈퇴 때 애플 토큰 철회용 Sign in with Apple 키(.p8). 셋 중 하나라도 비면 철회만 생략(탈퇴는 성공). `APPLE_PRIVATE_KEY` 는 한 줄로 쓸 때 줄바꿈을 `\n` 으로, 또는 `APPLE_PRIVATE_KEY_FILE=<.p8 경로>` |
 | `SOCIAL_STATE_SECRET` | auth | (JWT_SECRET_KEY 폴백) | OAuth state 서명 키 — 운영은 별도 값(미설정 시 기동 경고) |
 | `SOCIAL_REDIRECT_BASE` | auth | `http://localhost:8001/api/v1/auth/social` | 공급자 Redirect URI 앞부분(`/{kakao\|naver}/callback`). 개발 서버: `https://auth.haezean.com/api/v1/auth/social` (운영에서 기본값이면 기동 경고) |

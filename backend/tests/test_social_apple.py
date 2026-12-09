@@ -65,6 +65,7 @@ class _Apple:
     def __init__(self):
         self.calls: list[tuple[str, dict[str, str]]] = []
         self.token_status, self.revoke_status = 200, 200
+        self.code_sub = SUB  # code 교환 응답 id_token 의 sub(=code 를 받은 애플 계정)
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         form = dict(httpx.QueryParams(request.content.decode())) if request.content else {}
@@ -72,7 +73,8 @@ class _Apple:
         if request.url.path == "/auth/keys":
             return httpx.Response(200, json={"keys": [_jwk]})
         if request.url.path == "/auth/token":
-            return httpx.Response(self.token_status, json={"refresh_token": "apple-rt", "access_token": "apple-at"})
+            body = {"refresh_token": "apple-rt", "access_token": "apple-at", "id_token": _token(sub=self.code_sub, nonce=None)}
+            return httpx.Response(self.token_status, json=body)
         if request.url.path == "/auth/revoke":
             return httpx.Response(self.revoke_status)
         return httpx.Response(404)
@@ -307,5 +309,52 @@ async def test_apple_fields_ignored_for_kakao_user(ctx):
 
 async def test_broken_private_key_returns_false():
     keys = apple.AppleKeys(TEAM, KEY_ID, "not-a-pem")
-    ok = await apple.revoke_with_code("c", client_id="com.stocknote", keys=keys, transport=httpx.MockTransport(_Apple()))
+    ok = await apple.revoke_with_code(
+        "c", client_id="com.stocknote", keys=keys, expected_sub=SUB, transport=httpx.MockTransport(_Apple())
+    )
     assert ok is False
+
+
+# ------------------------------------------------------------------ 리뷰 반영
+async def test_code_from_other_account_is_not_revoked(ctx):
+    """identity token 은 본인 것이어도 code 가 다른 계정 것이면(교환 id_token sub 불일치) 철회하지 않는다."""
+    _keyed(ctx)
+    token = await _apple_login_token(ctx)
+    ctx.apple.code_sub = "someone-else"
+    assert (await _delete(ctx, token, **_reauth())).status_code == 204
+    assert "/auth/token" in ctx.apple.paths() and "/auth/revoke" not in ctx.apple.paths()
+    assert await _apple_users(ctx) == 0
+
+
+async def test_unknown_kid_refetch_is_rate_limited(ctx):
+    assert (await _login(ctx)).status_code == 200  # 첫 조회
+    for _ in range(5):
+        assert (await _login(ctx, _token(kid="random-kid"))).status_code == 401
+    assert ctx.apple.paths().count("/auth/keys") == 1  # 쿨다운 안에서는 다시 받지 않는다
+
+
+async def test_stale_keys_used_when_refetch_fails(ctx, monkeypatch):
+    assert (await _login(ctx)).status_code == 200
+    apple._jwks["at"] -= apple.JWKS_TTL_SECONDS + 1  # 만료
+    ctx.transport = httpx.MockTransport(lambda req: httpx.Response(503))
+    r = await _login(ctx, _token(nonce=apple.nonce_hash(OTHER_NONCE)), nonce=OTHER_NONCE)
+    assert r.status_code == 200
+
+
+async def test_nonce_kept_until_token_expiry(ctx):
+    long_exp = int(time.time()) + 3600
+    assert (await _login(ctx, _token(exp=long_exp))).status_code == 200
+    key = f"auth:social:nonce:apple:{apple.nonce_hash(NONCE)}"
+    assert await ctx.redis.ttl(key) >= 3600
+
+
+async def test_revoke_exception_does_not_turn_into_500(ctx, monkeypatch):
+    _keyed(ctx)
+    token = await _apple_login_token(ctx)
+
+    async def boom(*a, **k):
+        raise RuntimeError("unexpected")
+
+    monkeypatch.setattr("apps.auth.services.account_deletion.verify_identity_token", boom)
+    assert (await _delete(ctx, token, **_reauth())).status_code == 204
+    assert await _apple_users(ctx) == 0

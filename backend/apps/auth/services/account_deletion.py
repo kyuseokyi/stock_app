@@ -97,7 +97,10 @@ async def delete_account(
     if provider == AuthProvider.KAKAO and kakao_admin_key and provider_id:
         await _kakao_unlink(kakao_admin_key, provider_id, transport)
     if provider == AuthProvider.APPLE and apple is not None and apple_keys is not None and provider_id:
-        await _apple_revoke(apple, provider_id, apple_audiences, apple_keys, transport)
+        try:
+            await _apple_revoke(apple, provider_id, apple_audiences, apple_keys, transport)
+        except Exception as exc:  # noqa: BLE001 — 베스트 에포트(탈퇴는 이미 커밋됨, 500 으로 바꾸지 않는다)
+            log.warning("애플 토큰 철회 중 예외: %s", type(exc).__name__)
 
 
 async def _cleanup_rankings(redis, uid: int, season_ids: list[int]) -> None:
@@ -146,7 +149,9 @@ async def _apple_revoke(
     if ident.sub != provider_id:
         log.warning("애플 재인증 계정이 탈퇴 계정과 다름 — 철회 건너뜀")
         return
-    if await revoke_with_code(reauth.authorization_code, client_id=ident.audience, keys=keys, transport=transport):
+    if await revoke_with_code(
+        reauth.authorization_code, client_id=ident.audience, keys=keys, expected_sub=provider_id, transport=transport
+    ):
         log.info("애플 토큰 철회 완료")
 
 

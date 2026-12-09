@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import logging
+import time
 
 import httpx
 from sqlalchemy import select
@@ -110,6 +111,7 @@ async def complete_social_login(
 
 
 APPLE_INVALID_MESSAGE = "애플 로그인을 확인하지 못했어요. 다시 시도해 주세요."
+APPLE_NONCE_TTL_MARGIN_SECONDS = 120
 
 
 async def apple_native_login(
@@ -129,7 +131,9 @@ async def apple_native_login(
     except AppleTokenError as exc:
         logger.warning("apple login rejected: %s", exc)
         raise ExchangeError(401, "APPLE_TOKEN_INVALID", APPLE_INVALID_MESSAGE) from exc
-    if not await store.use_nonce(f"apple:{nonce_hash(raw_nonce)}"):
+    # 토큰이 유효한 동안은 같은 nonce 를 다시 받지 않도록 exp 이후까지 기록(+여유 60초)
+    ttl = int(ident.expires_at - time.time()) + APPLE_NONCE_TTL_MARGIN_SECONDS
+    if not await store.use_nonce(f"apple:{nonce_hash(raw_nonce)}", ttl):
         raise ExchangeError(401, "APPLE_TOKEN_INVALID", APPLE_INVALID_MESSAGE)
     try:
         user = await find_or_create_user(db, AuthProvider.APPLE, ProviderProfile(id=ident.sub, nickname=None))
