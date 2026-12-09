@@ -20,7 +20,7 @@ describe('fillGaps', () => {
     const a = P('2026-11-09', null, 0, 0);
     const b = P('2026-11-13', null, 0, 100);
     const rows = filled(fillGaps([a, b], R({ '2026-11-10': 0.01, '2026-11-11': 0.01, '2026-11-12': 0.01, '2026-11-13': 0.01 })));
-    const days = rows.map((r) => (r.kind === 'sum' ? NaN : r.day));
+    const days = rows.map((r) => (r.kind === 'sum' ? NaN : (r.day as number)));
     expect(rows.every((r) => r.kind === 'est')).toBe(true);
     expect(days).toEqual([33, 33, 34]); // w = .01, .0101, .010201 → 32.99, 33.32, 33.65 → 반올림 33·33·34
     expect(days.reduce((x, y) => x + y, 0)).toBe(100);
