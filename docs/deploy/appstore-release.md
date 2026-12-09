@@ -24,23 +24,25 @@
 - [x] App Store Connect → **새 앱**(2026-12-08, SKU `FUNNOTE_IOS`): 이름 FunNote, 번들 ID `com.stocknote`, 기본 언어 한국어, SKU 임의, **카테고리 금융**, 무료 앱 약관 동의
 - [ ] **EU DSA 상태** — 배포 지역을 한국만으로 하면 비거래자. EU 에도 배포하면 판매자 + 공개 연락처
 - [ ] **키 발급**(U9) — 받으면 Claude 에게 알려 D2·D7 진행(값은 채팅·문서에 적지 않는다)
-  - [ ] 애플 로그인: App ID 에 Sign in with Apple 켜기, **Services ID**(웹 로그인용), **Sign in with Apple 키**(.p8, Key ID, Team ID)
+  - [ ] 애플 로그인: App ID 에 Sign in with Apple 켜기(완료), **Sign in with Apple 키**(.p8, Key ID, Team ID) → 서버 `.env.production` 에 `APPLE_TEAM_ID`·`APPLE_KEY_ID`·`APPLE_PRIVATE_KEY`(또는 `APPLE_PRIVATE_KEY_FILE`) — 탈퇴 철회용. Services ID 는 웹 로그인을 안 하므로 불필요
   - [ ] **APNs 키** → EAS 자격 증명(`eas credentials`)에 등록 — 푸시
   - [ ] **Google OAuth 클라이언트(Drive 백업)** — 개발 `FunNote Dev`·상용 `FunNote` 프로젝트 분리, Android·iOS 함께 → [`google-drive-oauth.md`](google-drive-oauth.md)
 
 ## 2. Claude: 코드 작업
 
-- [ ] **D2 애플 로그인**
-  - auth 서버: APPLE 공급자(identity token 검증, 사용자 식별자 저장), 첫 로그인 때만 오는 이름·이메일 처리(이메일은 받지 않는 현재 원칙 유지)
-  - 앱: `expo-apple-authentication` 버튼 — 카카오·네이버와 **같은 위치·크기**, iOS 에서만 표시
-  - 회원 탈퇴 때 Apple REST API 로 **토큰 철회**(5.1.1(v))
-  - 네이티브 모듈이라 **새 빌드 필요**(OTA 불가)
+- [x] **D2 애플 로그인** — 코드 완료(2026-12-09, dev). 실기기 확인은 3절 TestFlight
+  - [x] auth 서버: `POST /api/v1/auth/social/apple/native` — 애플 JWKS 로 서명·iss·aud(`APPLE_BUNDLE_IDS`)·exp·nonce 확인, `sub` 로 사용자(`APPLE`). **이름·이메일은 요청하지 않는다**(닉네임은 '유저####'). 로그인은 키 없이 동작
+  - [x] 앱: `expo-apple-authentication` 공식 버튼 — 카카오·네이버 아래 **같은 높이 56·radius**, iOS 13+ 에서만 표시
+  - [x] 회원 탈퇴 때 **토큰 철회**(5.1.1(v)) — 애플 토큰을 저장하지 않는 원칙 때문에, 탈퇴 직전 애플 확인 창을 한 번 더 띄워 받은 code 로 토큰을 받아 바로 철회한다(창을 닫으면 탈퇴 안 함). **키(`APPLE_TEAM_ID`·`APPLE_KEY_ID`·`APPLE_PRIVATE_KEY`)를 서버 `.env.production` 에 넣어야 실제로 철회된다** — 없으면 철회만 생략
+  - [x] 네이티브 모듈이라 **새 빌드 필요**(OTA 불가). Android 지문도 바뀐다(`3b35291` → 새 값) → 다음 개발 OTA 전 새 APK
+  - [ ] 개발 앱 `com.stockapp.dev` App ID 에도 Sign in with Apple 켜기(Xcode 자동 서명이 대개 켜 준다 — 실기기 빌드 때 확인)
+  - 웹 애플 로그인(Services ID)은 만들지 않는다 — 4.8 은 iOS 앱에만 적용
 - [ ] **D7 iOS 설정**(`mobile/app.config.js`) — 키가 필요 없는 3개 완료(2026-12-08)
   - [x] `ios.privacyManifests` — Required Reason API(UserDefaults·FileTimestamp·SystemBootTime·DiskSpace)
   - [x] `ITSAppUsesNonExemptEncryption: false`(HTTPS 만 사용 → 수출 규정 면제, `ios.config.usesNonExemptEncryption`)
   - [x] `supportsTablet: false` — Android OTA 지문이 바뀌므로 다음 OTA 전 새 APK 필요
   - [x] iOS 스크립트 샌드박스 끄기 플러그인(Debug 실기기 빌드의 `ip.txt` 쓰기 실패 해결)
-  - [ ] Google 로그인 `iosUrlScheme` 실제 값(지금 `com.googleusercontent.apps.unset` → iOS Drive 백업 안 됨)
+  - [x] Google 로그인 `iosUrlScheme` — `app.config.js` 가 `.env.<mode>` 의 iOS 클라이언트 ID 에서 자동 계산(2026-12-09 확인: 개발·상용 모두 `unset` 아님)
 - [ ] 무음 푸시 백그라운드 모드는 **유지**(펀드 공시 알림 깨우기가 실제로 사용, R4) → 심사 메모에 목적 기재
 
 ## 3. 빌드와 테스트
