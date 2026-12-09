@@ -38,7 +38,7 @@ export function HistoryView({ view, month, colors, onMonth }: Props) {
       setReady(true);
       const { view: v, month: m, colors: c } = latest.current;
       ref.current?.injectJavaScript(toHistoryScript({ type: 'render', view: v, month: m, colors: c })); // 페이지 재로드 대비
-    } else if (msg.type === 'month' && typeof msg.key === 'string' && /^\d{4}-\d{2}$/.test(msg.key)) {
+    } else if (msg.type === 'month' && typeof msg.key === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(msg.key)) {
       latest.current.onMonth?.(msg.key);
     }
   };

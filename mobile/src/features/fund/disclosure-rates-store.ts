@@ -23,9 +23,13 @@ export async function loadDisclosureRates(): Promise<DisclosureRates> {
   try {
     const merged = mergeRates(stored, parseDisclosureDays(await disclosureSource.get()));
     if (JSON.stringify(merged) !== JSON.stringify(stored)) {
-      const f = ratesFile();
-      if (!f.exists) f.create();
-      f.write(JSON.stringify(merged));
+      try {
+        const f = ratesFile();
+        if (!f.exists) f.create();
+        f.write(JSON.stringify(merged));
+      } catch {
+        // 저장 실패해도 이번에 받은 공시는 화면에 쓴다
+      }
     }
     return merged;
   } catch {

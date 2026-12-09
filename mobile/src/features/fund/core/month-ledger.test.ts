@@ -80,6 +80,27 @@ describe('monthLedger — 월말 남은 날', () => {
   });
 });
 
+describe('monthLedger — 기록 없는 달이 낀 경우', () => {
+  it('10월·12월만 기록 — 10월을 12월 기록의 전월말 평가금으로 확정하지 않고, 12월 월초도 10월 값으로 잡지 않는다', () => {
+    const oct = P('2026-10-30', 1000, 1, 50, { prevMonthEnd: 900, flowMonth: 0, flowTotal: 100 });
+    const dec = P('2026-12-01', 2000, 5, 5, { flowMonth: 0, flowTotal: 100 }); // 전월말 평가금 없음
+    const rows = monthLedger([oct, dec], {}, '2026-12-01');
+    expect(byYm(rows, '2026-10')).toMatchObject({ pnl: 50, exactEnd: false });
+    expect(byYm(rows, '2026-12')).toMatchObject({ startValue: null, rate: null });
+  });
+});
+
+describe('monthLedger — 공시가 그 달 중간부터만 저장됨', () => {
+  it('첫 기록보다 뒤부터 있는 공시로는 입출금 날짜를 확정하지 않는다', () => {
+    const pts = [
+      P('2026-12-03', 1000, 0, 0, { prevMonthEnd: 1000, flowMonth: 0 }),
+      P('2026-12-10', 1100, 0, 0, { prevMonthEnd: 1000, flowMonth: 100 }),
+    ];
+    const [dec] = monthLedger(pts, R('2026-12-10', '2026-12-15'), '2026-12-15');
+    expect(dec.flows).toEqual([{ from: '2026-12-04', to: '2026-12-10', amount: 100, source: 'report' }]);
+  });
+});
+
 describe('monthLedger — 출금', () => {
   it('출금은 flowOut 에 양수로', () => {
     const pts = [
@@ -112,9 +133,10 @@ describe('yearSummary', () => {
   });
 
   it('수익률 없는 달은 빼고 이어 붙이고 시작 달을 알린다, 달이 하나면 최저 없음', () => {
-    expect(yearSummary([row('2026-02', 5, 0.1), row('2026-01', 5, null)], '2026')).toMatchObject({ rateFrom: '2026-02' });
+    expect(yearSummary([row('2026-02', 5, 0.1), row('2026-01', 5, null)], '2026')).toMatchObject({ rateSpan: ['2026-02', '2026-02'] });
+    expect(yearSummary([row('2026-03', 5, null), row('2026-02', 5, 0.1), row('2026-01', 5, 0.1)], '2026').rateSpan).toEqual(['2026-01', '2026-02']);
     expect(yearSummary([row('2026-02', 5, 0.1), row('2026-01', 5, null)], '2026').rate).toBeCloseTo(0.1, 10);
-    expect(yearSummary([row('2026-01', 5, null)], '2026')).toMatchObject({ rate: null, rateFrom: null, best: { ym: '2026-01' }, worst: null });
+    expect(yearSummary([row('2026-01', 5, null)], '2026')).toMatchObject({ rate: null, rateSpan: null, best: { ym: '2026-01' }, worst: null });
     expect(yearSummary([], '2026')).toMatchObject({ pnl: 0, rate: null, best: null, months: 0 });
   });
 });

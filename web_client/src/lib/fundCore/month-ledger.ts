@@ -75,6 +75,12 @@ function flowsOf(pts: HistoryPoint[], startValue: number | null, rates: Disclosu
   return out;
 }
 
+/** 'YYYY-MM' 다음 달 */
+function nextYm(m: string): string {
+  const [y, mo] = m.split('-').map(Number);
+  return new Date(Date.UTC(y, mo, 1)).toISOString().slice(0, 7);
+}
+
 function next(iso: string): string {
   const [y, mo, d] = iso.split('-').map(Number);
   return new Date(Date.UTC(y, mo - 1, d + 1)).toISOString().slice(0, 10);
@@ -112,8 +118,10 @@ export function monthLedger(points: HistoryPoint[], rates: DisclosureRates, toda
   const rows = months.map((m, idx): MonthRow => {
     const pts = byMonth.get(m) as HistoryPoint[];
     const last = pts[pts.length - 1];
-    const covered = Object.keys(rates).some((d) => ym(d) === m) && has(rates, last.date);
-    const prevPts = idx > 0 ? (byMonth.get(months[idx - 1]) as HistoryPoint[]) : [];
+    // 공시가 그 달 첫 기록 이전부터 마지막 기록까지 덮을 때만 공시로 거래일을 판단(중간부터만 저장된 경우 제외)
+    const covered = Object.keys(rates).some((d) => ym(d) === m && d <= pts[0].date) && has(rates, last.date);
+    // 이웃 달만 쓴다 — 기록 없는 달이 끼면 전월·다음 달 값으로 이 달을 계산하지 않는다
+    const prevPts = idx > 0 && nextYm(months[idx - 1]) === m ? (byMonth.get(months[idx - 1]) as HistoryPoint[]) : [];
     const prevLast = prevPts[prevPts.length - 1];
     // 월초 평가금: 리포트 전월말 평가금, 없으면 전월 마지막 기록이 전월 마지막 거래일일 때 그 평가금
     const reported = pts.find((p) => num(p.prevMonthEnd))?.prevMonthEnd ?? null;
@@ -126,7 +134,7 @@ export function monthLedger(points: HistoryPoint[], rates: DisclosureRates, toda
     let endValue = last.value;
     let exactEnd = false;
     // 다음 달 첫 기록 B 의 리포트 값으로 월말까지 확정(마지막 기록 뒤 빈 날 포함)
-    const b = idx + 1 < months.length ? (byMonth.get(months[idx + 1]) as HistoryPoint[])[0] : undefined;
+    const b = idx + 1 < months.length && months[idx + 1] === nextYm(m) ? (byMonth.get(months[idx + 1]) as HistoryPoint[])[0] : undefined;
     const a = pts.find((p) => num(p.flowTotal) && num(p.flowMonth));
     if (b && a && num(b.prevMonthEnd) && num(b.flowTotal) && num(b.flowMonth) && num(startValue)) {
       endValue = b.prevMonthEnd;
@@ -134,7 +142,9 @@ export function monthLedger(points: HistoryPoint[], rates: DisclosureRates, toda
       pnl = endValue - startValue - flowNet;
       exactEnd = true;
       const known = flows.reduce((s, f) => s + f.amount, 0);
-      if (flowNet !== known) flows.push({ from: next(last.date), to: `${m}-${daysInMonth(m)}`, amount: flowNet - known, source: 'report' });
+      const end = `${m}-${daysInMonth(m)}`;
+      // 마지막 기록 뒤 월말까지의 입출금(남은 차이). 마지막 기록이 월말이면 그날로 둔다(구간 역전 방지)
+      if (flowNet !== known) flows.push({ from: last.date < end ? next(last.date) : end, to: end, amount: flowNet - known, source: 'report' });
     } else if (flowNet === null && num(startValue) && num(last.value) && num(last.month)) {
       flowNet = last.value - startValue - last.month; // 평가금 항등식(4-1 실측: 리포트와 원 단위 일치)
     }
@@ -168,7 +178,7 @@ export type YearSummary = {
   year: string;
   pnl: number; // 수익금 합(값 있는 달만)
   rate: number | null; // 수익률을 아는 달끼리 곱해 이은 연 수익률(하나도 없으면 null)
-  rateFrom: string | null; // 앞쪽 달에 수익률이 없어 일부 달만 이었으면 그 첫 달 'YYYY-MM'
+  rateSpan: [string, string] | null; // 수익률 없는 달이 있어 일부 달만 이었으면 이은 첫 달·끝 달 'YYYY-MM'
   flowNet: number; // 순입금 합(값 있는 달만)
   best: MonthRow | null; // 끝난 달 중
   worst: MonthRow | null;
@@ -180,13 +190,14 @@ export function yearSummary(rows: MonthRow[], year: string): YearSummary {
   const pnl = ms.reduce((s, r) => s + (r.pnl as number), 0);
   const rated = ms.filter((r) => num(r.rate));
   const rate = rated.length ? rated.reduce((g, r) => g * (1 + (r.rate as number)), 1) - 1 : null;
-  const rateFrom = rated.length && rated.length < ms.length ? rated[rated.length - 1].ym : null; // ms 는 최신 달이 앞
+  const rateSpan: [string, string] | null =
+    rated.length && rated.length < ms.length ? [rated[rated.length - 1].ym, rated[0].ym] : null; // ms 는 최신 달이 앞
   const sorted = ms.filter((r) => !r.current).sort((x, y) => (y.pnl as number) - (x.pnl as number)); // 진행 중인 달은 비교에서 뺀다
   return {
     year,
     pnl,
     rate,
-    rateFrom,
+    rateSpan,
     flowNet: ms.reduce((s, r) => s + (r.flowNet ?? 0), 0),
     best: sorted[0] ?? null,
     worst: sorted.length > 1 ? sorted[sorted.length - 1] : null,

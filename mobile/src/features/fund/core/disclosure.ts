@@ -41,7 +41,7 @@ export type DisclosureRate = { r: number; days: number };
 export type DisclosureRates = Record<string, DisclosureRate>; // 'YYYY-MM-DD' → 비율
 
 const RATE_COL = { days: 2, r: 3 } as const;
-const DAYS_RE = /^\d+$/;
+const DAYS_RE = /^[1-9]\d*$/; // parseRates 와 같은 기준(1 이상)
 
 /**
  * 시트의 일간 표(이번 달·지난 달) 전체에서 날짜별 일일수익률. 빈 날 채우기(gap-fill)가 비율로만 쓴다.

@@ -130,7 +130,9 @@ const flowNote = (f: FlowEvent) => (f.from === f.to ? '' : `${md(f.from)}~${md(f
 function flowsByDate(all: HistoryPoint[], rates: DisclosureRates): Map<string, FlowEvent> {
   const out = new Map<string, FlowEvent>();
   if (!all.length) return out;
-  for (const m of monthLedger(all, rates, all[all.length - 1].date)) for (const f of m.flows) out.set(f.to, f);
+  const dates = new Set(all.map((p) => p.date));
+  for (const m of monthLedger(all, rates, all[all.length - 1].date))
+    for (const f of m.flows) if (dates.has(f.to) && !out.has(f.to)) out.set(f.to, f); // 월말 남은 차이는 기록 줄에 붙이지 않는다
   return out;
 }
 
@@ -206,7 +208,7 @@ export type YearCardView = {
   year: string;
   pnl: ViewCell; // 올해 번 돈
   rate: ViewCell; // 월 수익률을 곱해 이은 연 수익률
-  rateLabel: string; // '수익률' 또는 '수익률(11월부터)'
+  rateLabel: string; // '수익률' 또는 '수익률(11~12월)'
   flow: ViewCell; // 올해 넣은 돈(순입금)
   growth: ViewCell; // 평가금 증가 = 넣은 돈 + 번 돈
   best: { label: string; pnl: ViewCell } | null;
@@ -228,6 +230,9 @@ const MONTH_CHART_MIN = 2;
 const ymDot = (m: string) => m.replace('-', '.');
 const rateCell = (r: number | null) => (r === null ? cell('', null) : formatValue('수익율', `${(r * 100).toFixed(4)}%`));
 const dom = (iso: string) => Number(iso.slice(8, 10));
+const monthNo = (m: string) => Number(m.slice(5));
+const spanLabel = ([a, b]: [string, string]) => (a === b ? `${monthNo(a)}월` : `${monthNo(a)}~${monthNo(b)}월`);
+const MTD_MAX_GAP = 4; // 지난달 비교 줄이 비교일보다 이만큼(달력 일) 넘게 앞이면 비교하지 않는다(주말·연휴 정도만 허용)
 
 function statusOf(m: MonthRow): string {
   if (m.current) return '진행 중';
@@ -243,7 +248,7 @@ function mtdOf(cur: MonthRow, filled: FilledRow[]): MonthRowView['mtd'] {
   const prev = new Date(Date.UTC(y, mo - 2, 1)).toISOString().slice(0, 7);
   const day = dom(cur.lastDate);
   const hit = filled.filter((r): r is DayRow => isDayRow(r) && r.date.startsWith(prev) && dom(r.date) <= day && r.month !== null).pop();
-  if (!hit) return null;
+  if (!hit || day - dom(hit.date) > MTD_MAX_GAP) return null;
   return { diff: cell('월 손익금', cur.pnl - (hit.month as number)), est: hit.kind === 'est' };
 }
 
@@ -274,7 +279,7 @@ export function toMonthView(
           year: y,
           pnl: cell('손익금', sum.pnl),
           rate: rateCell(sum.rate),
-          rateLabel: sum.rateFrom ? `수익률(${Number(sum.rateFrom.slice(5))}월부터)` : '수익률',
+          rateLabel: sum.rateSpan ? `수익률(${spanLabel(sum.rateSpan)})` : '수익률',
           flow: flowCell(sum.flowNet),
           growth: cell('손익금', sum.pnl + sum.flowNet),
           best: sum.best ? { label: `${Number(sum.best.ym.slice(5))}월`, pnl: cell('손익금', sum.best.pnl) } : null,

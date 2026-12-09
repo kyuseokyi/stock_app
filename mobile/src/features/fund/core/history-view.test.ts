@@ -199,7 +199,7 @@ describe('toMonthView', () => {
   it('연 요약 — 번 돈·넣은 돈·평가금 증가·최고·최저·누적 입출금 총계', () => {
     expect(v.card).toMatchObject({ year: '2026', best: { label: '11월' }, worst: { label: '10월' } }); // 12월은 진행 중이라 비교에서 뺀다
     expect(v.card?.pnl.text).toBe('+170');
-    expect(v.card?.rateLabel).toBe('수익률(11월부터)'); // 10월은 월초 평가금을 몰라 수익률 없음
+    expect(v.card?.rateLabel).toBe('수익률(11~12월)'); // 10월은 월초 평가금을 몰라 수익률 없음
     expect(v.card?.flow.text).toBe('+600');
     expect(v.card?.growth.text).toBe('+770');
     expect(v.card?.totalIn?.text).toBe('+2,300');
@@ -209,6 +209,8 @@ describe('toMonthView', () => {
     expect(v.rows[0].mtd).toBeNull();
     const more = [...pts.slice(0, 1), p('2026-11-06', 1100, 1, 10), ...pts.slice(1)];
     expect(toMonthView(h({ A: more }), 'A', null, { today: '2026-12-09' }).rows[0].mtd?.diff.text).toBe('+30');
+    const far = [...pts.slice(0, 1), p('2026-11-02', 1100, 1, 10), ...pts.slice(1)]; // 비교일(8일)보다 6일 앞
+    expect(toMonthView(h({ A: far }), 'A', null, { today: '2026-12-09' }).rows[0].mtd).toBeNull();
   });
 
   it('달 막대는 2달부터, 없는 연도를 고르면 최신 연도', () => {
