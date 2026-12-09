@@ -121,6 +121,8 @@ const PAGE_SCRIPT = String.raw`
     ]);
   }
 
+  // 그래프 위 계산·추정 안내 — 너무 자세해 숨김(2026-12-09). 지우지 않고 남겨 둔다. 배지·≈ 는 그대로 보인다
+  var SHOW_LEGEND = false;
   function legend() {
     return h('div', 'card legend muted', [
       h('div', '', [h('b', '', ['계산']), '리포트 값으로 계산한 정확한 값']),
@@ -135,7 +137,7 @@ const PAGE_SCRIPT = String.raw`
       app.appendChild(h('p', 'empty', ['리포트를 열 때마다 하루 한 건씩 기록돼요']));
       return;
     }
-    if (v.filled) app.appendChild(legend());
+    if (SHOW_LEGEND && v.filled) app.appendChild(legend());
     app.appendChild(v.chart ? chart(v.chart, '당일 손익') : noChart(v));
     app.appendChild(h('div', 'card', [h('div', 'kv', v.rows.map(row))]));
   }

@@ -33,6 +33,11 @@ describe('history-page', () => {
     expect(HISTORY_HTML).toContain('입금일을 몰라');
   });
 
+  it('그래프 위 안내 상자는 코드는 남기고 숨긴다', () => {
+    expect(HISTORY_HTML).toContain('var SHOW_LEGEND = false;');
+    expect(HISTORY_HTML).toContain('if (SHOW_LEGEND && v.filled) app.appendChild(legend());');
+  });
+
   it('리포트와 같은 스타일 토큰을 쓴다', () => {
     expect(HISTORY_HTML).toContain('--accent');
     expect(HISTORY_HTML).toContain('.row {');
