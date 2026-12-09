@@ -22,7 +22,10 @@ export type HistoryRowView = {
   label: string;
   flow: ViewCell | null;
   flowNote: string;
+  valueNote: string; // 채운 날 평가금을 비운 이유(사이 입출금·달 바뀜으로 입금일을 모름). 그 밖엔 ''
 };
+/** 채운 날 평가금은 두 기록 사이 입출금이 없을 때만 계산된다(gap-fill 3-5) — 비면 이유를 보여 준다 */
+export const VALUE_NOTE_NO_FLOW_DATE = '입출금일 몰라 평가금 생략';
 /** rates: 공시 일일수익률(빈 날 채우기), startDate: 계좌 초기화/시작일. 없으면 실제 기록만(예전과 같음) */
 export type HistoryOptions = { rates?: DisclosureRates; startDate?: string; month?: string }; // month: 'YYYY-MM' 이면 그 달만(기간 무시)
 // 당일 손익금 막대 차트 — 누적 평가금은 입금·복리로 늘 우상향이라 흐름이 안 보인다.
@@ -168,6 +171,7 @@ export function toHistoryView(h: FundHistory, account: string, range: HistoryRan
             label: `${r.days}일 합계`,
             flow: null,
             flowNote: '',
+            valueNote: '',
           };
         }
         const f = r.kind === 'real' ? flows.get(r.date) : undefined;
@@ -181,6 +185,7 @@ export function toHistoryView(h: FundHistory, account: string, range: HistoryRan
           label: '',
           flow: f ? flowCell(f.amount) : null,
           flowNote: f ? flowNote(f) : '',
+          valueNote: r.kind !== 'real' && r.value === null ? VALUE_NOTE_NO_FLOW_DATE : '',
         };
       })
       .reverse(),

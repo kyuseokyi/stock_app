@@ -28,6 +28,11 @@ describe('history-page', () => {
     expect(HISTORY_HTML).toContain('renderMonth(msg.month)');
   });
 
+  it('채운 날 평가금을 비웠으면 대시 대신 화면 모델의 이유 문구, 안내에도 설명', () => {
+    expect(HISTORY_HTML).toContain("r.valueNote ? h('div', 'vnote', [r.valueNote])");
+    expect(HISTORY_HTML).toContain('입금일을 몰라');
+  });
+
   it('리포트와 같은 스타일 토큰을 쓴다', () => {
     expect(HISTORY_HTML).toContain('--accent');
     expect(HISTORY_HTML).toContain('.row {');

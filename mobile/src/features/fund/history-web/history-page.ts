@@ -32,6 +32,7 @@ const CSS = `
   background:var(--surface-2); color:var(--text-2); vertical-align:1px; }
 .badge.now { background:var(--accent-soft); color:var(--accent); }
 .hrow.soft .v, .hrow.soft .sub .num { opacity:.62; }
+.hrow .vnote { font-size:12px; color:var(--text-2); white-space:nowrap; }
 .hrow .flow { margin-top:2px; text-align:right; font-size:12px; color:var(--text-2); }
 .legend { font-size:12px; line-height:1.6; }
 .legend b { display:inline-block; margin-right:4px; }
@@ -114,7 +115,7 @@ const PAGE_SCRIPT = String.raw`
       ]);
     }
     return h('div', 'hrow' + (r.kind === 'real' ? '' : ' soft'), [
-      h('div', 'line', [h('div', 'k', date), val(approx(r.value, est), 'v', 'div')]),
+      h('div', 'line', [h('div', 'k', date), r.valueNote ? h('div', 'vnote', [r.valueNote]) : val(approx(r.value, est), 'v', 'div')]),
       h('div', 'sub', [h('span', 'muted', ['당일 ']), val(approx(r.day, est)), h('span', 'muted', [' · 월 ']), val(approx(r.month, est))]),
       r.flow ? h('div', 'flow', ['입출금 ', val(r.flow), r.flowNote ? ' (' + r.flowNote + ')' : '']) : null
     ]);
@@ -123,7 +124,8 @@ const PAGE_SCRIPT = String.raw`
   function legend() {
     return h('div', 'card legend muted', [
       h('div', '', [h('b', '', ['계산']), '리포트 값으로 계산한 정확한 값']),
-      h('div', '', [h('b', '', ['추정']), '펀드공시 수익률로 나눈 값이에요. 실제와 수십 원 차이 날 수 있어요'])
+      h('div', '', [h('b', '', ['추정']), '펀드공시 수익률로 나눈 값이에요. 실제와 수십 원 차이 날 수 있어요']),
+      h('div', '', ['평가금이 빠진 날은 그 사이 입출금이 있거나 달이 바뀌어 입금일을 몰라 손익만 채웠어요'])
     ]);
   }
 

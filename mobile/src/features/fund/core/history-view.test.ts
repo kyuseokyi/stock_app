@@ -146,6 +146,16 @@ describe('toHistoryView — 빈 날 채우기·입출금', () => {
     expect(v.rows[0].gapFrom).toBeNull(); // 채웠으니 '기록 없음' 표시 안 함
     expect(v.filled).toBe(true);
     expect(v.total).toBe(2); // 실제 기록 수
+    expect(v.rows[1].value.text).toBe('1,030'); // 입출금 없음 → 평가금도 채움
+    expect(v.rows.every((r) => r.valueNote === '')).toBe(true);
+  });
+
+  it('채운 날 평가금을 모르면(사이 입출금·달 바뀜) 이유 문구', () => {
+    const pts = [p('2026-11-10', 1000, 10, 10), p('2026-11-12', 1550, 20, 60)]; // 평가금 +550 중 손익 50 → 입금 500 섞임
+    const v = toHistoryView(h({ A: pts }), 'A', 'all', { rates });
+    expect(v.rows[1]).toMatchObject({ kind: 'exact', valueNote: '입출금일 몰라 평가금 생략' });
+    expect(v.rows[1].value.text).toBe('—');
+    expect(v.rows[0].valueNote).toBe(''); // 실제 기록은 문구 없음
   });
 
   it('나눌 수 없는 구간은 합계 한 줄', () => {
