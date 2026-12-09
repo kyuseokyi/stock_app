@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet } from 'react-native-unistyles';
 import { useShallow } from 'zustand/react/shallow';
@@ -12,11 +12,13 @@ import { useBlogList } from '@/features/blog/use-blog-list';
 import { boardChips, resolveBoardFilter, type BoardFilter } from '@/features/boards/filter';
 import { useBoardStore } from '@/features/boards/store';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
-import { Chip, ProfileHeaderButton } from '@/ui';
+import { ProfileHeaderButton } from '@/ui';
+import { FilterButton } from '@/ui/filter-bar';
+import { SingleSheet } from '@/ui/option-sheet';
 
 const PAGE_SIZE = 10;
 
-/** 블로그 탭(구 커뮤니티, 라우트 /community 유지) — 기본은 '전체'(활성 게시판의 새 글), 칩으로 게시판을 고른다. '전체'일 때만 카드에 게시판 이름을 붙인다.
+/** 블로그 탭(구 커뮤니티, 라우트 /community 유지) — 기본은 '전체'(활성 게시판의 새 글), 제목 줄 '게시판 ▾' 시트로 게시판을 고른다. '전체'일 때만 카드에 게시판 이름을 붙인다.
  *  탭 화면은 Stack 헤더가 없어 상단 안전 영역을 직접 비운다 */
 export default function CommunityScreen() {
   const insets = useSafeAreaInsets();
@@ -26,6 +28,7 @@ export default function CommunityScreen() {
   const refreshBoards = useBoardStore((s) => s.refresh);
   const [selected, setSelected] = useState<BoardFilter>(null);
   const [page, setPage] = useState(1);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const ads = useAdConfig();
   const adEvery = infeedInterval(ads, 'MOB_COMMUNITY_INFEED');
 
@@ -54,22 +57,31 @@ export default function CommunityScreen() {
     setPage(1);
   };
 
+  const chips = boardChips(boards);
   const boardName = (id: number) => boards.find((b) => b.id === id)?.name;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
+      {/* 제목 줄 = 제목 + 게시판 필터(▾ → 하단 시트) + 내정보. 게시판은 화면 전환이 아니라 필터라 제목 탭으로 만들지 않는다 */}
       <View style={styles.titleRow}>
         <Text style={styles.title} accessibilityRole="header">블로그</Text>
+        <FilterButton
+          label={chips.find((c) => c.value === filter)?.label ?? '전체'}
+          active={filter !== null}
+          onPress={() => setSheetOpen(true)}
+        />
         <ProfileHeaderButton />
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsBar} contentContainerStyle={styles.chips}>
-        {boardChips(boards).map((c) => (
-          <Chip key={c.value ?? 'all'} label={c.label} selected={c.value === filter} onPress={() => handleSelect(c.value)} />
-        ))}
-        {/* 게시판 목록만 실패해도 '전체' 글은 볼 수 있으니 화면을 막지 않는다 */}
-        {boardsError ? <Chip label="게시판 다시 불러오기" onPress={loadBoards} /> : null}
-      </ScrollView>
+      {/* 게시판 목록만 실패해도 '전체' 글은 볼 수 있으니 화면을 막지 않는다 */}
+      {boardsError ? (
+        <Pressable onPress={loadBoards} accessibilityRole="button" style={styles.boardsRetry}>
+          <Text style={styles.boardsRetryText}>게시판을 못 불러왔어요. 다시 불러오기</Text>
+        </Pressable>
+      ) : null}
+      {sheetOpen ? (
+        <SingleSheet title="게시판" options={chips} value={filter} onPick={handleSelect} onClose={() => setSheetOpen(false)} />
+      ) : null}
 
       {/* 처음 불러올 때만 전체 로딩. 빈 상태·오류도 목록 안에 둬서 당겨서 새로고침이 되게 한다 */}
       {loading && data.length === 0 ? (
@@ -197,12 +209,13 @@ const styles = StyleSheet.create((theme) => ({
     paddingTop: theme.gap(2),
   },
   title: {
+    flexGrow: 1, // 게시판 버튼·내정보를 오른쪽으로
     fontSize: 24,
     fontWeight: '700',
     color: theme.colors.text,
   },
-  chipsBar: { flexGrow: 0, flexShrink: 0 }, // ScrollView 기본 flexShrink:1 — 목록이 길면 칩 줄이 눌린다
-  chips: { gap: theme.gap(1), paddingHorizontal: theme.gap(2), paddingVertical: theme.gap(1.5) },
+  boardsRetry: { paddingHorizontal: theme.gap(2), paddingVertical: theme.gap(1), minHeight: 44, justifyContent: 'center' },
+  boardsRetryText: { fontSize: 14, fontWeight: '600', color: theme.colors.primary },
   list: {
     flex: 1,
     backgroundColor: theme.colors.background,
