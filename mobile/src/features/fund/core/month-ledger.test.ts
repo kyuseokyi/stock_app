@@ -104,6 +104,13 @@ describe('yearSummary', () => {
     expect(y.worst?.ym).toBe('2026-02');
   });
 
+  it('진행 중인 달은 합계에는 넣고 최고·최저 비교에서는 뺀다', () => {
+    const cur = { ...row('2026-03', -50, -0.01), current: true };
+    const y = yearSummary([cur, row('2026-02', 10, 0.01), row('2026-01', 20, 0.02)], '2026');
+    expect(y.pnl).toBe(-20);
+    expect([y.best?.ym, y.worst?.ym]).toEqual(['2026-01', '2026-02']);
+  });
+
   it('수익률 없는 달이 있으면 연 수익률 null, 달이 하나면 최저 없음', () => {
     expect(yearSummary([row('2026-01', 5, null)], '2026')).toMatchObject({ rate: null, best: { ym: '2026-01' }, worst: null });
     expect(yearSummary([], '2026')).toMatchObject({ pnl: 0, rate: null, best: null, months: 0 });

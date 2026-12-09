@@ -169,7 +169,7 @@ export type YearSummary = {
   pnl: number; // 수익금 합(값 있는 달만)
   rate: number | null; // 월 수익률을 곱해 이은 연 수익률 — 수익률 없는 달이 있으면 null
   flowNet: number; // 순입금 합(값 있는 달만)
-  best: MonthRow | null;
+  best: MonthRow | null; // 끝난 달 중
   worst: MonthRow | null;
   months: number; // 수익금이 있는 달 수
 };
@@ -178,7 +178,7 @@ export function yearSummary(rows: MonthRow[], year: string): YearSummary {
   const ms = rows.filter((r) => r.ym.startsWith(`${year}-`) && num(r.pnl));
   const pnl = ms.reduce((s, r) => s + (r.pnl as number), 0);
   const rate = ms.length && ms.every((r) => num(r.rate)) ? ms.reduce((g, r) => g * (1 + (r.rate as number)), 1) - 1 : null;
-  const sorted = [...ms].sort((x, y) => (y.pnl as number) - (x.pnl as number));
+  const sorted = ms.filter((r) => !r.current).sort((x, y) => (y.pnl as number) - (x.pnl as number)); // 진행 중인 달은 비교에서 뺀다
   return {
     year,
     pnl,
