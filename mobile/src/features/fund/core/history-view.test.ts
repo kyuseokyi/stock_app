@@ -199,6 +199,7 @@ describe('toMonthView', () => {
   it('연 요약 — 번 돈·넣은 돈·평가금 증가·최고·최저·누적 입출금 총계', () => {
     expect(v.card).toMatchObject({ year: '2026', best: { label: '11월' }, worst: { label: '10월' } }); // 12월은 진행 중이라 비교에서 뺀다
     expect(v.card?.pnl.text).toBe('+170');
+    expect(v.card?.rateLabel).toBe('수익률(11월부터)'); // 10월은 월초 평가금을 몰라 수익률 없음
     expect(v.card?.flow.text).toBe('+600');
     expect(v.card?.growth.text).toBe('+770');
     expect(v.card?.totalIn?.text).toBe('+2,300');

@@ -206,6 +206,7 @@ export type YearCardView = {
   year: string;
   pnl: ViewCell; // 올해 번 돈
   rate: ViewCell; // 월 수익률을 곱해 이은 연 수익률
+  rateLabel: string; // '수익률' 또는 '수익률(11월부터)'
   flow: ViewCell; // 올해 넣은 돈(순입금)
   growth: ViewCell; // 평가금 증가 = 넣은 돈 + 번 돈
   best: { label: string; pnl: ViewCell } | null;
@@ -273,6 +274,7 @@ export function toMonthView(
           year: y,
           pnl: cell('손익금', sum.pnl),
           rate: rateCell(sum.rate),
+          rateLabel: sum.rateFrom ? `수익률(${Number(sum.rateFrom.slice(5))}월부터)` : '수익률',
           flow: flowCell(sum.flowNet),
           growth: cell('손익금', sum.pnl + sum.flowNet),
           best: sum.best ? { label: `${Number(sum.best.ym.slice(5))}월`, pnl: cell('손익금', sum.best.pnl) } : null,

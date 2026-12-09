@@ -144,7 +144,7 @@ const PAGE_SCRIPT = String.raw`
   function yearCard(c) {
     var lines = [
       kvLine('번 돈', c.pnl),
-      kvLine('수익률', c.rate),
+      kvLine(c.rateLabel, c.rate),
       kvLine('넣은 돈(순입금)', c.flow),
       kvLine('평가금 증가', c.growth)
     ];
@@ -166,7 +166,7 @@ const PAGE_SCRIPT = String.raw`
     var el = h('div', 'hrow mrow', [
       h('div', 'line', [h('div', 'k', title), val(r.pnl, 'v', 'div')]),
       h('div', 'sub', sub),
-      r.flowNote ? h('div', 'flow', ['입출금 ' + r.flowNote]) : null,
+      r.flowNote ? h('div', 'flow', ['입출금일 ' + r.flowNote]) : null,
       r.mtd ? h('div', 'flow', ['지난달 이맘때보다 ', val(approx(r.mtd.diff, r.mtd.est))]) : null
     ]);
     el.addEventListener('click', function () { post({ type: 'month', key: r.key }); });

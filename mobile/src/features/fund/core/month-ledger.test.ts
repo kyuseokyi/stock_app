@@ -111,8 +111,10 @@ describe('yearSummary', () => {
     expect([y.best?.ym, y.worst?.ym]).toEqual(['2026-01', '2026-02']);
   });
 
-  it('수익률 없는 달이 있으면 연 수익률 null, 달이 하나면 최저 없음', () => {
-    expect(yearSummary([row('2026-01', 5, null)], '2026')).toMatchObject({ rate: null, best: { ym: '2026-01' }, worst: null });
+  it('수익률 없는 달은 빼고 이어 붙이고 시작 달을 알린다, 달이 하나면 최저 없음', () => {
+    expect(yearSummary([row('2026-02', 5, 0.1), row('2026-01', 5, null)], '2026')).toMatchObject({ rateFrom: '2026-02' });
+    expect(yearSummary([row('2026-02', 5, 0.1), row('2026-01', 5, null)], '2026').rate).toBeCloseTo(0.1, 10);
+    expect(yearSummary([row('2026-01', 5, null)], '2026')).toMatchObject({ rate: null, rateFrom: null, best: { ym: '2026-01' }, worst: null });
     expect(yearSummary([], '2026')).toMatchObject({ pnl: 0, rate: null, best: null, months: 0 });
   });
 });

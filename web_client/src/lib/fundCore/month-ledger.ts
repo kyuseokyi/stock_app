@@ -167,7 +167,8 @@ function rowsTailComplete(last: HistoryPoint, rates: DisclosureRates): boolean {
 export type YearSummary = {
   year: string;
   pnl: number; // 수익금 합(값 있는 달만)
-  rate: number | null; // 월 수익률을 곱해 이은 연 수익률 — 수익률 없는 달이 있으면 null
+  rate: number | null; // 수익률을 아는 달끼리 곱해 이은 연 수익률(하나도 없으면 null)
+  rateFrom: string | null; // 앞쪽 달에 수익률이 없어 일부 달만 이었으면 그 첫 달 'YYYY-MM'
   flowNet: number; // 순입금 합(값 있는 달만)
   best: MonthRow | null; // 끝난 달 중
   worst: MonthRow | null;
@@ -177,12 +178,15 @@ export type YearSummary = {
 export function yearSummary(rows: MonthRow[], year: string): YearSummary {
   const ms = rows.filter((r) => r.ym.startsWith(`${year}-`) && num(r.pnl));
   const pnl = ms.reduce((s, r) => s + (r.pnl as number), 0);
-  const rate = ms.length && ms.every((r) => num(r.rate)) ? ms.reduce((g, r) => g * (1 + (r.rate as number)), 1) - 1 : null;
+  const rated = ms.filter((r) => num(r.rate));
+  const rate = rated.length ? rated.reduce((g, r) => g * (1 + (r.rate as number)), 1) - 1 : null;
+  const rateFrom = rated.length && rated.length < ms.length ? rated[rated.length - 1].ym : null; // ms 는 최신 달이 앞
   const sorted = ms.filter((r) => !r.current).sort((x, y) => (y.pnl as number) - (x.pnl as number)); // 진행 중인 달은 비교에서 뺀다
   return {
     year,
     pnl,
     rate,
+    rateFrom,
     flowNet: ms.reduce((s, r) => s + (r.flowNet ?? 0), 0),
     best: sorted[0] ?? null,
     worst: sorted.length > 1 ? sorted[sorted.length - 1] : null,
