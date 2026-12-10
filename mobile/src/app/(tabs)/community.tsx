@@ -113,7 +113,7 @@ export default function CommunityScreen() {
           ListEmptyComponent={
             error ? (
               <View style={styles.center}>
-                <Text style={styles.errorTitle}>블로그 글을 불러오지 못했습니다</Text>
+                <Text style={styles.errorTitle}>블로그 글을 불러오지 못했어요</Text>
                 <Text style={styles.hint}>{error}</Text>
                 <Pressable style={styles.retry} onPress={reload}>
                   <Text style={styles.retryText}>다시 시도</Text>
@@ -121,7 +121,7 @@ export default function CommunityScreen() {
               </View>
             ) : (
               <View style={styles.center}>
-                <Text style={styles.hint}>아직 글이 없습니다</Text>
+                <Text style={styles.hint}>아직 글이 없어요</Text>
                 <Text style={styles.hint}>화면을 아래로 당기면 새로고침돼요</Text>
               </View>
             )

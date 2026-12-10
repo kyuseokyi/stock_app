@@ -36,8 +36,8 @@ export function HomeMovers({ gainers, losers, initialSide, updatedAt, onOpenStoc
           {items.map((m) => <MoverRow key={m.ticker} item={m} onPress={() => onOpenStock(m.ticker, m.stockName)} />)}
         </View>
       )}
-      <Pressable style={styles.more} onPress={onMore} hitSlop={8} accessibilityRole="button" accessibilityLabel="마켓에서 급등락 더 보기">
-        <Text style={styles.moreText}>마켓에서 더 보기 ›</Text>
+      <Pressable style={styles.more} onPress={onMore} hitSlop={8} accessibilityRole="button" accessibilityLabel="시장에서 급등락 더 보기">
+        <Text style={styles.moreText}>시장에서 더 보기 ›</Text>
       </Pressable>
     </View>
   );

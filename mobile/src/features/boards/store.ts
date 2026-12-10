@@ -28,7 +28,7 @@ export const useBoardStore = create<BoardState>((set, get) => ({
       const boards = await fetchBoards();
       set({ boards, loaded: true, loading: false, error: '' });
     } catch {
-      set({ loading: false, error: '게시판을 불러오지 못했습니다. 백엔드(8000)가 실행 중인지 확인하세요.' });
+      set({ loading: false, error: '게시판을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.' });
     }
   },
   refresh: async () => {

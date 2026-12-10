@@ -29,8 +29,8 @@ export function useFeaturedPosts(size = 20) {
         (e: unknown) => {
           const msg =
             e instanceof ApiError
-              ? `서버 오류 (${e.status})`
-              : '네트워크 오류 — blog 서비스(:8000)가 실행 중인지 확인하세요';
+              ? '잠시 후 다시 시도해 주세요.'
+              : '인터넷 연결을 확인하고 다시 시도해 주세요.';
           setState({ data: [], loading: false, error: msg });
         },
       ),

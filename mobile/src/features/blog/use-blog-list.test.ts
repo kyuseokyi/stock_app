@@ -125,13 +125,13 @@ describe('useBlogList', () => {
     expect(result.current).toMatchObject({ page: 2, loading: false });
   });
 
-  it('서버 오류면 목록을 비우고 total 0, 요청한 쪽 번호, "서버 오류 (상태)" 문구', async () => {
+  it('서버 오류면 목록을 비우고 total 0, 요청한 쪽 번호, "잠시 후 다시 시도" 문구', async () => {
     mockFetch.mockResolvedValueOnce(res([1, 2], 1));
     const { result, rerender } = await setup({ boardId: 1, page: 1 });
     await waitFor(() => expect(ids(result.current.data)).toEqual([1, 2]));
     mockFetch.mockRejectedValueOnce(new ApiError(500, 'boom'));
     await rerender({ boardId: 1, page: 4 });
-    await waitFor(() => expect(result.current.error).toBe('서버 오류 (500)'));
+    await waitFor(() => expect(result.current.error).toBe('잠시 후 다시 시도해 주세요.'));
     expect(result.current).toMatchObject({ data: [], total: 0, page: 4, loading: false });
   });
 
@@ -139,14 +139,14 @@ describe('useBlogList', () => {
     mockFetch.mockRejectedValueOnce(new TypeError('Network request failed'));
     const { result } = await setup({ boardId: 1, page: 1 });
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current.error).toBe('네트워크 오류 — blog 서비스(:8000)가 실행 중인지 확인하세요');
+    expect(result.current.error).toBe('인터넷 연결을 확인하고 다시 시도해 주세요.');
     expect(result.current.data).toEqual([]);
   });
 
   it('실패 뒤 조건을 바꾸면 빈 목록으로 loading(이전 오류는 지움), 받으면 채운다', async () => {
     mockFetch.mockRejectedValueOnce(new ApiError(503, 'x'));
     const { result, rerender } = await setup({ boardId: 1, page: 1 });
-    await waitFor(() => expect(result.current.error).toBe('서버 오류 (503)'));
+    await waitFor(() => expect(result.current.error).toBe('잠시 후 다시 시도해 주세요.'));
     const d = deferred<BlogListResponse>();
     mockFetch.mockReturnValueOnce(d.promise);
     await rerender({ boardId: 2, page: 1 });
@@ -159,7 +159,7 @@ describe('useBlogList', () => {
   it('[다시 시도](reload): 받는 동안 loading·오류 지움·빈 목록, 성공하면 채운다', async () => {
     mockFetch.mockRejectedValueOnce(new ApiError(500, 'x'));
     const { result } = await setup({ boardId: 1, page: 1 });
-    await waitFor(() => expect(result.current.error).toBe('서버 오류 (500)'));
+    await waitFor(() => expect(result.current.error).toBe('잠시 후 다시 시도해 주세요.'));
     const d = deferred<BlogListResponse>();
     mockFetch.mockReturnValueOnce(d.promise);
     let p!: Promise<void>;
@@ -193,7 +193,7 @@ describe('useBlogList', () => {
       d.reject(new ApiError(502, 'x'));
       await p;
     });
-    await waitFor(() => expect(result.current.error).toBe('서버 오류 (502)'));
+    await waitFor(() => expect(result.current.error).toBe('잠시 후 다시 시도해 주세요.'));
     expect(result.current).toMatchObject({ data: [], total: 0, loading: false });
     expect(mockFetch).toHaveBeenCalledTimes(2);
   });
@@ -201,7 +201,7 @@ describe('useBlogList', () => {
   it('당겨서 새로고침(refresh) 성공: loading 을 켜지 않고 목록만 바꾸며, 오류 화면도 지운다', async () => {
     mockFetch.mockRejectedValueOnce(new ApiError(500, 'x'));
     const { result } = await setup({ boardId: 1, page: 1 });
-    await waitFor(() => expect(result.current.error).toBe('서버 오류 (500)'));
+    await waitFor(() => expect(result.current.error).toBe('잠시 후 다시 시도해 주세요.'));
     const d = deferred<BlogListResponse>();
     mockFetch.mockReturnValueOnce(d.promise);
     let p!: Promise<void>;
@@ -209,7 +209,7 @@ describe('useBlogList', () => {
       p = result.current.refresh();
     });
     await flush();
-    expect(result.current).toMatchObject({ loading: false, error: '서버 오류 (500)' });
+    expect(result.current).toMatchObject({ loading: false, error: '잠시 후 다시 시도해 주세요.' });
     await act(async () => {
       d.resolve(res([4, 5], 1, 2));
       await p;

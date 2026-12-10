@@ -56,7 +56,7 @@ export default function BlockedUsersScreen() {
 
   if (!loggedIn) return <Redirect href="/profile" />;
   if (state.loading) return <ListState mode="loading" />;
-  if (state.error) return <ListState mode="error" onRetry={retry} />;
+  if (state.error) return <ListState mode="error" title="차단한 사용자 목록을 불러오지 못했어요" onRetry={retry} />;
 
   return (
     <ScrollView

@@ -82,7 +82,7 @@ const CODE_MESSAGES: Record<string, string> = {
 };
 
 const DEFAULT_MESSAGES: Record<CommentAction, string> = {
-  submit: '댓글 등록에 실패했습니다.',
+  submit: '댓글을 등록하지 못했어요. 잠시 후 다시 시도해 주세요.',
   delete: '댓글을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.',
   report: '신고하지 못했어요. 잠시 후 다시 시도해 주세요.',
   block: '차단하지 못했어요. 잠시 후 다시 시도해 주세요.',
@@ -104,10 +104,10 @@ export function errorCode(body: unknown): string | undefined {
  */
 export function commentErrorMessage(action: CommentAction, status: number | undefined, body: unknown): string {
   if (status === undefined) return '서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.';
-  if (status === 401) return '세션이 만료되었습니다. 다시 로그인해주세요.';
+  if (status === 401) return '로그인이 만료되었어요. 다시 로그인해 주세요.';
   const code = errorCode(body);
   if (code && CODE_MESSAGES[code]) return CODE_MESSAGES[code];
-  if (action === 'submit' && status === 403) return '이 게시판은 댓글이 비활성화되어 있습니다.';
+  if (action === 'submit' && status === 403) return '이 게시판은 댓글을 쓸 수 없어요.';
   if (action === 'report' && status === 422) return '신고 사유를 확인해 주세요.';
   return DEFAULT_MESSAGES[action];
 }

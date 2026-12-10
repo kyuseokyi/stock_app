@@ -25,12 +25,12 @@ export const takeProfitLabel = (p: number | null): string => (p === null ? '없�
 export function slTpHint(sl: number | null, tp: number | null, leverage: number): string {
   if (sl === null && tp === null) return '손절·익절 %는 진입가 대비 주가 변동 기준이에요';
   if (sl !== null && sl * leverage >= MARGIN_CALL_ROI) {
-    return `${leverage}x에선 주가 -${pctNum(sl)}% 전에 강제청산(수익률 -80%)이 먼저 일어나요`;
+    return `${leverage}배에선 주가 -${pctNum(sl)}% 전에 자동 청산(수익률 -80%)이 먼저 일어나요`;
   }
   const parts: string[] = [];
   if (sl !== null) parts.push(`손절 약 -${pctNum(sl * leverage)}%`);
   if (tp !== null) parts.push(`익절 약 +${pctNum(tp * leverage)}%`);
-  return `주가 기준 · ${leverage}x 수익률 ${parts.join(' / ')}`;
+  return `주가 기준 · ${leverage}배 수익률 ${parts.join(' / ')}`;
 }
 
 /** 포지션 카드 한 줄: '손절 67,640원 · 익절 —'. 둘 다 없으면 null */
@@ -45,4 +45,4 @@ export const ALL_RATIOS: readonly Ratio[] = [...RATIO_CHIPS, ...RATIO_MORE].sort
 
 /** 하단 고정 주문바의 설정 요약 한 줄: '25% · 1x · 손절 없음 · 익절 없음' */
 export const orderSummary = (ratio: Ratio, leverage: number, sl: number | null, tp: number | null): string =>
-  `${ratioLabel(ratio)} · ${leverage}x · 손절 ${stopLossLabel(sl)} · 익절 ${takeProfitLabel(tp)}`;
+  `${ratioLabel(ratio)} · ${leverage}배 · 손절 ${stopLossLabel(sl)} · 익절 ${takeProfitLabel(tp)}`;

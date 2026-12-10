@@ -49,13 +49,13 @@ describe('slTpHint (주가 기준 → 배율 반영 수익률)', () => {
     expect(slTpHint(null, null, 2)).toBe('손절·익절 %는 진입가 대비 주가 변동 기준이에요');
   });
   test('배율 곱한 수익률(약)', () => {
-    expect(slTpHint(0.05, 0.1, 2)).toBe('주가 기준 · 2x 수익률 손절 약 -10% / 익절 약 +20%');
-    expect(slTpHint(0.03, null, 5)).toBe('주가 기준 · 5x 수익률 손절 약 -15%');
-    expect(slTpHint(null, 0.05, 1)).toBe('주가 기준 · 1x 수익률 익절 약 +5%');
+    expect(slTpHint(0.05, 0.1, 2)).toBe('주가 기준 · 2배 수익률 손절 약 -10% / 익절 약 +20%');
+    expect(slTpHint(0.03, null, 5)).toBe('주가 기준 · 5배 수익률 손절 약 -15%');
+    expect(slTpHint(null, 0.05, 1)).toBe('주가 기준 · 1배 수익률 익절 약 +5%');
   });
-  test('손절 × 배율 ≥ 80% 면 강제청산 먼저 경고', () => {
-    expect(slTpHint(0.2, null, 5)).toBe('5x에선 주가 -20% 전에 강제청산(수익률 -80%)이 먼저 일어나요');
-    expect(slTpHint(0.15, null, 5)).toBe('주가 기준 · 5x 수익률 손절 약 -75%');
+  test('손절 × 배율 ≥ 80% 면 자동 청산 먼저 경고', () => {
+    expect(slTpHint(0.2, null, 5)).toBe('5배에선 주가 -20% 전에 자동 청산(수익률 -80%)이 먼저 일어나요');
+    expect(slTpHint(0.15, null, 5)).toBe('주가 기준 · 5배 수익률 손절 약 -75%');
   });
 });
 
@@ -71,8 +71,8 @@ describe('slTpLine (포지션 카드)', () => {
 
 describe('하단 주문바 요약', () => {
   it('비중 · 배율 · 손절 · 익절 한 줄', () => {
-    expect(orderSummary(0.25, 1, null, null)).toBe('25% · 1x · 손절 없음 · 익절 없음');
-    expect(orderSummary(0.75, 2, 0.05, 0.1)).toBe('75% · 2x · 손절 -5% · 익절 +10%');
+    expect(orderSummary(0.25, 1, null, null)).toBe('25% · 1배 · 손절 없음 · 익절 없음');
+    expect(orderSummary(0.75, 2, 0.05, 0.1)).toBe('75% · 2배 · 손절 -5% · 익절 +10%');
   });
 
   it('설정 시트용 전체 비중은 칩 + 기타를 오름차순으로', () => {

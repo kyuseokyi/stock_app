@@ -12,7 +12,7 @@ export function HomeBriefBanner({ brief, onPress }: { brief: MorningBrief; onPre
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`AI 장전 브리핑 ${formatShortDate(brief.date)}, ${brief.headline}`}
-      accessibilityHint="마켓 탭에서 보기"
+      accessibilityHint="시장 탭에서 보기"
     >
       <View style={styles.badgeRow}>
         <Text style={styles.badge}>AI 장전 브리핑</Text>

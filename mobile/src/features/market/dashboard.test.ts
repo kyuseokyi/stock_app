@@ -63,8 +63,8 @@ describe('marketSession (장운영 뱃지)', () => {
   it('평일 09:00 전은 장 시작 전, 장 후·주말은 장마감', () => {
     const kr = [{ region: 'KR', live: false }];
     expect(marketSession(kr, kst('2026-10-30T08:10:00'))).toBe('장 시작 전'); // 금
-    expect(marketSession(kr, kst('2026-10-30T16:00:00'))).toBe('장마감');
-    expect(marketSession(kr, kst('2026-10-31T08:10:00'))).toBe('장마감'); // 토
+    expect(marketSession(kr, kst('2026-10-30T16:00:00'))).toBe('장 마감');
+    expect(marketSession(kr, kst('2026-10-31T08:10:00'))).toBe('장 마감'); // 토
   });
 });
 

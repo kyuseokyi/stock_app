@@ -12,7 +12,7 @@ export const TERMS_SUMMARY = [
 
 /** 내정보 정책 링크 위 정보 제공 고지(웹과 같은 문구) */
 export const INFO_NOTICE =
-  'FunNote는 투자 정보를 참고용으로 제공하며 투자 권유·자문을 하지 않습니다. 모의투자는 가상 자금으로 진행돼요.';
+  'FunNote는 투자 정보를 참고용으로 제공하고 투자 권유·자문을 하지 않아요. 모의투자는 가상 자금으로 진행돼요.';
 
 /** [동의하지 않음] → 로그아웃 뒤 토스트 */
 export const TERMS_DECLINED_MESSAGE = '약관에 동의해야 회원 기능을 쓸 수 있어요';

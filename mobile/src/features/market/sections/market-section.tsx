@@ -59,7 +59,7 @@ type Props = {
  * 남는 것: AI 브리핑(텍스트) · 국내 지수(국내 지수 공개 스위치일 때 코스피·코스닥) · 미국 거시(FRED) · 일정(공모주는 서버가 뺌).
  */
 /** 수급 전광판 출처 라벨 */
-const FLOW_SOURCE_LABEL: Record<FlowSource, string> = { kiwoom: '키움', pykrx: 'KRX(pykrx)', kis: 'KIS' };
+const FLOW_SOURCE_LABEL: Record<FlowSource, string> = { kiwoom: '키움', pykrx: 'KRX', kis: 'KIS' };
 
 export function MarketSection({ onMore, onOpenGroup, onHeader, access }: Props) {
   const router = useRouter();
@@ -124,7 +124,7 @@ export function MarketSection({ onMore, onOpenGroup, onHeader, access }: Props) 
   if (nothingYet) return <ListState mode="loading" />;
   if (allFailed) {
     return (
-      <ListState mode="error" title="시장 데이터를 불러오지 못했어요" hint={`잠시 후 다시 시도해 주세요 (오류: ${overview.error})`} onRetry={reloadAll} />
+      <ListState mode="error" title="시장 데이터를 불러오지 못했어요" hint="잠시 후 다시 시도해 주세요" onRetry={reloadAll} />
     );
   }
 
@@ -196,7 +196,7 @@ export function MarketSection({ onMore, onOpenGroup, onHeader, access }: Props) 
         <View style={styles.card}>
           <SectionHead
             title="수급 전광판"
-            caption={[fl.date ? `${formatShortDate(fl.date)} 기준` : null, fl.source ? `출처 ${FLOW_SOURCE_LABEL[fl.source]}` : null]
+            caption={[fl.date ? `${formatShortDate(fl.date)} 기준` : null, fl.source ? `출처: ${FLOW_SOURCE_LABEL[fl.source]}` : null]
               .filter(Boolean)
               .join(' · ') || null}
           />

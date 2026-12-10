@@ -103,7 +103,7 @@ export function OrderPanel({ hasPosition, academyUnlocked, submitting, onOrder, 
               return (
                 <Chip
                   key={l}
-                  label={`${l}x${locked ? ' 🔒' : ''}`}
+                  label={`${l}배${locked ? ' 🔒' : ''}`}
                   selected={leverage === l}
                   onPress={() => {
                     if (locked) closeThen(onLockedLeverage);

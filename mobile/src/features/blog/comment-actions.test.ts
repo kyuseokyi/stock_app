@@ -33,19 +33,19 @@ describe('commentMenu', () => {
 
 describe('commentView', () => {
   it('가려진 댓글은 안내 문구만', () => {
-    expect(commentView({ hidden: true, authorName: null, content: '' }, '게스트')).toEqual({
+    expect(commentView({ hidden: true, authorName: null, content: '' }, '익명')).toEqual({
       hidden: true,
       text: HIDDEN_COMMENT_TEXT,
     });
     expect(HIDDEN_COMMENT_TEXT).toBe('신고로 가려진 댓글이에요');
   });
   it('보통 댓글은 작성자(없으면 대체 이름)와 내용', () => {
-    expect(commentView({ hidden: false, authorName: '철수', content: '안녕' }, '게스트')).toEqual({
+    expect(commentView({ hidden: false, authorName: '철수', content: '안녕' }, '익명')).toEqual({
       hidden: false,
       author: '철수',
       text: '안녕',
     });
-    expect(commentView({ hidden: false, authorName: null, content: 'a' }, '게스트')).toMatchObject({ author: '게스트' });
+    expect(commentView({ hidden: false, authorName: null, content: 'a' }, '익명')).toMatchObject({ author: '익명' });
   });
 });
 
@@ -93,10 +93,10 @@ describe('commentErrorMessage', () => {
     expect(commentErrorMessage('block', 404, err('USER_NOT_FOUND'))).toBe('이미 탈퇴한 사용자예요');
   });
   it('코드 없는 403 작성은 기존 "댓글 비활성" 문구 유지', () => {
-    expect(commentErrorMessage('submit', 403, { detail: 'Comments disabled' })).toBe('이 게시판은 댓글이 비활성화되어 있습니다.');
+    expect(commentErrorMessage('submit', 403, { detail: 'Comments disabled' })).toBe('이 게시판은 댓글을 쓸 수 없어요.');
   });
   it('401·네트워크·422·기본 문구', () => {
-    expect(commentErrorMessage('report', 401, undefined)).toBe('세션이 만료되었습니다. 다시 로그인해주세요.');
+    expect(commentErrorMessage('report', 401, undefined)).toBe('로그인이 만료되었어요. 다시 로그인해 주세요.');
     expect(commentErrorMessage('block', undefined, undefined)).toContain('서버에 연결할 수 없어요');
     expect(commentErrorMessage('report', 422, { detail: [] })).toBe('신고 사유를 확인해 주세요.');
     expect(commentErrorMessage('delete', 500, null)).toBe('댓글을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.');

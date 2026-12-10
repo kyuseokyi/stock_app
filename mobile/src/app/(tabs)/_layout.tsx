@@ -103,7 +103,7 @@ export default function TabsLayout() {
         <Tabs.Screen
           name="profile"
           options={{
-            title: '내정보',
+            title: '내 정보',
             href: null, // 탭 버튼만 숨김 — /profile 라우트·화면(로그인·알림·차단·약관·탈퇴 메뉴)은 그대로
             tabBarIcon: ({ color, size }) => <Ionicons name="person-outline" color={color} size={size} />,
           }}

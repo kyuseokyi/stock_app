@@ -147,7 +147,7 @@ export default function BlogDetailScreen() {
   if (error || !post) {
     return (
       <View style={styles.center}>
-        <Text style={styles.errorTitle}>글을 불러오지 못했습니다</Text>
+        <Text style={styles.errorTitle}>글을 불러오지 못했어요</Text>
         <Text style={styles.hint}>{error}</Text>
         <Pressable style={styles.retry} onPress={reload}>
           <Text style={styles.retryText}>다시 시도</Text>
@@ -239,7 +239,7 @@ export default function BlogDetailScreen() {
             <Text style={styles.emptyComments}>첫 댓글을 남겨보세요</Text>
           ) : (
             comments.map((c) => {
-              const view = commentView(c, '게스트');
+              const view = commentView(c, '익명');
               if (view.hidden) {
                 return (
                   <View key={c.id} style={styles.commentItem}>
@@ -275,7 +275,7 @@ export default function BlogDetailScreen() {
           {submitError ? <Text style={styles.submitError}>{submitError}</Text> : null}
 
           {!commentsEnabled ? (
-            <Text style={styles.disabledNotice}>이 게시판은 댓글이 비활성화되어 있습니다.</Text>
+            <Text style={styles.disabledNotice}>이 게시판은 댓글을 쓸 수 없어요.</Text>
           ) : token ? (
             <View style={styles.composeBox}>
               <TextInput

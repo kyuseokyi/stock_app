@@ -45,6 +45,6 @@ describe('riskBannerText', () => {
 describe('errorText', () => {
   it('Drive 오류 분류별 문구', () => {
     expect(errorText(driveError('auth', 'x'))).toBe('Google 연결이 끊겼어요. 다시 연결해 주세요.');
-    expect(errorText(new Error('x'))).toBe('처리하지 못했어요. 다시 시도해 주세요.');
+    expect(errorText(new Error('x'))).toBe('Google Drive 백업 작업을 마치지 못했어요. 다시 시도해 주세요.');
   });
 });

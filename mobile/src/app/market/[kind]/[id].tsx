@@ -51,7 +51,7 @@ function GroupDetailBody({ kind, id }: { kind: GroupKind; id: string }) {
   if (loading && !data) return <ListState mode="loading" />;
   if (notFound) return <NotFound />;
   if (error || !data) {
-    return <ListState mode="error" title="상세를 불러오지 못했어요" hint={`잠시 후 다시 시도해 주세요 (오류: ${error ?? 'NETWORK'})`} onRetry={reload} />;
+    return <ListState mode="error" title="상세를 불러오지 못했어요" hint="잠시 후 다시 시도해 주세요" onRetry={reload} />;
   }
 
   return (
