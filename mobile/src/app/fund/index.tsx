@@ -34,7 +34,7 @@ import { LegacyImportSheet } from '@/features/fund/components/legacy-import-shee
 import { isBackupConfigured } from '@/features/fund/google-auth';
 import { deleteHistory } from '@/features/fund/history-store';
 import { loadLegacyFunds, previewLegacyImport, type LegacyImportPreview } from '@/features/fund/legacy-funds';
-import { Button, ListState, ProfileHeaderButton, showToast } from '@/ui';
+import { Button, ListState, plainHeaderRight, ProfileHeaderButton, showToast } from '@/ui';
 import { Section } from '@/ui/section';
 import { FundRow, FundTotal } from '@/features/fund/components/fund-row';
 import { useFundFigures } from '@/features/fund/use-fund-figures';
@@ -313,7 +313,7 @@ export function FundListScreen({ variant }: { variant: 'stack' | 'tab' }) {
       {inTab ? null : (
         <Stack.Screen
           options={{
-            headerRight: () => (
+            ...plainHeaderRight(() => (
               <View style={styles.headerActions}>
                 {status.running ? <ActivityIndicator /> : null}
                 <Pressable
@@ -325,7 +325,7 @@ export function FundListScreen({ variant }: { variant: 'stack' | 'tab' }) {
                   <Ionicons name="cloud-upload-outline" size={20} color={theme.colors.text} />
                 </Pressable>
               </View>
-            ),
+            )),
           }}
         />
       )}
