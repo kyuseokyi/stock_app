@@ -58,7 +58,7 @@ describe('KeywordEditor', () => {
     delete s.reason_meta
     renderWithClient(<KeywordEditor date="2026-12-04" stock={{ ...s, reason_summary: null, reason_us_linked: false }}
       onSaved={() => {}} />)
-    expect(screen.getByText(/아직 자동으로 찾은 키워드가 없습니다/)).toBeTruthy()
+    expect(screen.getByText(/아직 자동으로 찾은 키워드가 없어요/)).toBeTruthy()
   })
 
   it('수정해서 저장하면 쉼표·엔터로 나눈 키워드(최대 5)와 요약·미국장 연동을 보낸다', async () => {

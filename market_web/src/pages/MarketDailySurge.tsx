@@ -133,17 +133,17 @@ export default function MarketDailySurge() {
     if (!runDate) return
     try {
       await rebuildM.mutateAsync(runDate)
-      showToast(`${runDate} 집계를 시작했습니다. 3~5분 뒤 '새로 고침'을 누르세요.`, { icon: '🔄' })
+      showToast(`${runDate} 집계를 시작했어요. 3~5분 뒤 '새로고침'을 누르세요.`, { icon: '🔄' })
     } catch (e) {
       const code = apiErrorDetail(e)?.code
-      showToast(code === 'ALREADY_RUNNING' ? '이미 집계 중입니다.' : apiErrorMessage(e), { icon: '⚠️' })
+      showToast(code === 'ALREADY_RUNNING' ? '이미 집계 중이에요.' : apiErrorMessage(e), { icon: '⚠️' })
     }
   }
 
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="급등락·거래대금 분석"
-        description="장 마감 종가 기준 거래대금 상위·급등·급락 종목을 조회하고, 종목별 테마·공시·원인 키워드·이유 메모·네이버 뉴스를 확인합니다. '장전'은 NXT 프리마켓(08:30 무렵) 변동 종목, '장중 15시'는 종가매매용 상승 종목·동반 테마입니다." />
+        description="장 마감 종가 기준 거래대금 상위·급등·급락 종목을 조회하고, 종목별 테마·공시·원인 키워드·이유 메모·네이버 뉴스를 확인해요. '장전'은 NXT 프리마켓(08:30 무렵) 변동 종목, '장중 15시'는 종가매매용 상승 종목·동반 테마예요." />
 
       {/* 시간대 전환 — 아래 '보기' 탭(거래대금·급등·급락)과 겹치지 않게 탭이 아닌 눌림 버튼 묶음 */}
       <div role="group" aria-label="시간대" className="flex gap-2">
@@ -172,7 +172,7 @@ export default function MarketDailySurge() {
           테마 출처: {themeSource ? THEME_SOURCE_LABEL[themeSource] ?? themeSource : '-'}
         </span>
         <button type="button" onClick={() => { void datesQ.refetch(); refreshList() }}
-          className="h-11 rounded-btn bg-surface px-3 text-sm text-ink">새로 고침</button>
+          className="h-11 rounded-btn bg-surface px-3 text-sm text-ink">새로고침</button>
         {canRebuild && (
           <div className="ml-auto flex flex-wrap items-center gap-2 rounded-btn bg-surface px-2 py-1">
             <label htmlFor="surge-run-date" className="text-xs text-ink-muted">수동 집계</label>
@@ -238,11 +238,11 @@ export default function MarketDailySurge() {
         </div>
       </div>
 
-      {state === 'failed' && <p className="rounded-card bg-danger-soft p-4 text-sm text-danger">자료를 불러오지 못했습니다.</p>}
+      {state === 'failed' && <p className="rounded-card bg-danger-soft p-4 text-sm text-danger">급등락 목록을 불러오지 못했어요.</p>}
       {state === 'ok' && dates.length === 0 && (
         <p className="rounded-card bg-surface p-6 text-center text-sm text-ink-muted">
-          아직 집계된 날짜가 없습니다. 평일 22:10 에 자동으로 집계됩니다.
-          {canRebuild ? ' 지금 보려면 위의 수동 집계에서 날짜를 고르고 \'집계 실행\'을 누른 뒤 3~5분 뒤 \'새로 고침\'을 누르세요.' : ' 수동 집계는 데이터 파이프라인 권한이 있는 관리자가 할 수 있습니다.'}
+          아직 집계된 날짜가 없어요. 평일 22:10 에 자동으로 집계돼요.
+          {canRebuild ? ' 지금 보려면 위의 수동 집계에서 날짜를 고르고 \'집계 실행\'을 누른 뒤 3~5분 뒤 \'새로고침\'을 누르세요.' : ' 수동 집계는 데이터 파이프라인 권한이 있는 관리자가 할 수 있어요.'}
         </p>
       )}
 

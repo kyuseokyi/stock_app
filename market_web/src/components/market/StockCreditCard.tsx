@@ -14,7 +14,7 @@ export default function StockCreditCard({ ticker, showEmpty = false }: { ticker:
     return (
       <section aria-label="신용잔고 추이" className="rounded-card bg-surface p-4 text-sm text-ink-muted">
         {q.isError
-          ? '신용잔고를 불러오지 못했어요. 잠시 뒤 다시 열어 보세요.'
+          ? '신용잔고를 불러오지 못했어요. 잠시 후 다시 열어 보세요.'
           : '수집된 신용잔고가 없어요(KIS 신용잔고는 매일 20:30 파이프라인에서 받아요).'}
       </section>
     )

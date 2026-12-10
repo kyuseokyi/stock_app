@@ -18,7 +18,7 @@ function Board({ title, rows, highlight }: { title: string; rows: BoardRow[]; hi
   return (
     <section className="flex flex-col gap-2" aria-label="테마 종목 성적표">
       <h3 className="text-sm font-bold text-ink">{title}</h3>
-      {rows.length === 0 && <p className="text-sm text-ink-muted">그날 일봉이 있는 구성 종목이 없습니다.</p>}
+      {rows.length === 0 && <p className="text-sm text-ink-muted">그날 일봉이 있는 구성 종목이 없어요.</p>}
       {rows.map((r) => (
         <div key={r.ticker}
           className={`flex items-center justify-between gap-2 rounded-field px-3 py-2 text-sm ${
@@ -60,7 +60,7 @@ export default function DetailPanel({ date, selection, onChanged, onKeyword }: {
 
   if (state === 'idle') return <p className="text-sm text-ink-muted">왼쪽에서 종목을 고르세요.</p>
   if (state === 'loading') return <p className="text-sm text-ink-muted">불러오는 중…</p>
-  if (state === 'failed') return <p className="text-sm text-danger">상세를 불러오지 못했습니다.</p>
+  if (state === 'failed') return <p className="text-sm text-danger">종목·테마 상세를 불러오지 못했어요.</p>
 
   if (theme) {
     const g = theme.group
@@ -131,7 +131,7 @@ export default function DetailPanel({ date, selection, onChanged, onKeyword }: {
       {stock.group ? (
         <Board title={`대표 테마 [${stock.group.theme_name}] 종목 성적표`} rows={stock.board} highlight={s.ticker} />
       ) : (
-        <p className="text-sm text-ink-muted">동반 묶음 없음 — 같은 테마에서 함께 ±10% 넘게 움직인 종목이 없습니다(위 소속 테마 참고).</p>
+        <p className="text-sm text-ink-muted">동반 묶음 없음 — 같은 테마에서 함께 ±10% 넘게 움직인 종목이 없어요(위 소속 테마 참고).</p>
       )}
       <SearchRoutineLinks stock={s} />
       <NaverNewsList kind="stock" date={date} target={s.ticker} />

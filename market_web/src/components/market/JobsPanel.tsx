@@ -73,9 +73,9 @@ export default function JobsPanel({ refreshKey = 0 }: { refreshKey?: number }) {
   }, [active, load])
 
   const run = async (job: AdminJob) => {
-    // 작업별 확인 문구가 있으면 그 문구로(초기 데이터 준비), 없으면 기존 기본 문구
-    const message = job.confirm ?? `${job.label}을(를) 실행할까요?\n예상 시간: ${job.eta} · KIS 호출 없음`
-    if (!await confirmAction(message)) return
+    // 작업별 확인 문구가 있으면 그 문구로(초기 데이터 준비), 없으면 기본 문구 — KIS 호출 여부는 카드와 같은 판정
+    const message = job.confirm ?? `${job.label}을(를) 실행할까요?\n예상 시간: ${job.eta} · ${kisNote(job)}`
+    if (!await confirmAction(message, { confirmLabel: '실행' })) return
     setSending(job.key)
     try {
       await runJob(job.key)
@@ -95,17 +95,19 @@ export default function JobsPanel({ refreshKey = 0 }: { refreshKey?: number }) {
     }
   }
 
-  // 실행 불가 시간대는 서버가 내려준 window_block 에서 만든다(하드코딩 금지)
-  const wb = data?.jobs.find((j) => j.key === 'bootstrap')?.window_block
-  const blockText = wb ? `(${wb[0]}~${wb[1]} 실행 불가)` : ''
+  // KIS 를 부르는 작업·실행 불가 시간대는 서버가 내려준 uses_kis·window_block 에서 만든다(하드코딩 금지)
+  const kisJobs = (data?.jobs ?? [])
+    .filter((j) => j.uses_kis)
+    .map((j) => `${j.label}${j.window_block ? `(${j.window_block[0]}~${j.window_block[1]} 실행 불가)` : ''}`)
+    .join(', ')
 
   return (
     <section className="min-w-0 space-y-3">
       <div>
-        <h2 className="text-lg font-bold text-slate-800">계산 수동 실행</h2>
+        <h2 className="text-lg font-bold text-slate-800">작업 수동 실행</h2>
         <p className="text-sm text-slate-500">
-          계산 작업은 KIS 를 호출하지 않아요. 초기 데이터 준비만 KIS 를 대량 호출해요{blockText}. 같은 작업은 한
-          번에 하나만 돌아요.
+          {kisJobs && <>KIS 대량 호출: {kisJobs}. 나머지 작업은 KIS 를 호출하지 않아요. </>}같은 작업은 한 번에 하나만
+          돌아요.
         </p>
       </div>
       {!data && error ? (

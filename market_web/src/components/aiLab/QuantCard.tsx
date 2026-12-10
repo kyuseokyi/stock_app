@@ -33,7 +33,7 @@ export function SepaTable({ sepa }: { sepa: Sepa }) {
     <Section title="SEPA 추세 템플릿 8조건" label="SEPA 8조건"
       aside={sepa.evaluable ? `${sepa.pass_count} / 8 통과 · 단계 ${sepa.stage ?? '-'}` : undefined}>
       {!sepa.evaluable ? (
-        <p className="rounded-field bg-fill px-3 py-2 text-sm text-ink-muted">{sepa.reason ?? '판정할 수 없습니다.'}</p>
+        <p className="rounded-field bg-fill px-3 py-2 text-sm text-ink-muted">{sepa.reason ?? '판정할 수 없어요.'}</p>
       ) : (
         <ul className="flex flex-col divide-y divide-line">
           {sepa.conditions.map((c) => (
@@ -66,7 +66,7 @@ export function BacktestTable({ bt }: { bt: Backtest }) {
           오늘 해당 셋업: {bt.today.map((k) => `${k} ${bt.setups[k]?.label ?? ''}`).join(', ')}
         </p>
       ) : (
-        <p className="text-sm text-ink-muted">오늘 해당하는 셋업이 없습니다.</p>
+        <p className="text-sm text-ink-muted">오늘 해당하는 셋업이 없어요.</p>
       )}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[520px] text-sm">
@@ -109,7 +109,7 @@ export function BacktestTable({ bt }: { bt: Backtest }) {
       </div>
       <p className="text-xs text-ink-muted">
         승률 = 수익률 0 초과 비율. MFE·MAE = D+1~D+20 최고가·최저가 기준 평균. 같은 셋업이 직전 집계 신호 뒤 {bt.cooldown}봉 안에
-        다시 나오면 겹침을 막으려고 집계에서 뺍니다(쿨다운 {bt.cooldown}봉). D+20 봉이 아직 없는 최근 신호도 뺍니다.
+        다시 나오면 겹침을 막으려고 집계에서 빼요(쿨다운 {bt.cooldown}봉). D+20 봉이 아직 없는 최근 신호도 빼요.
       </p>
     </Section>
   )
@@ -145,7 +145,7 @@ export function Exposure({ breadth, stop, position, positionError }: {
           <span className={signClass(stop.stop_distance_pct)}> ({pct(stop.stop_distance_pct, 1)})</span>
           <span className="text-ink-muted"> · 근거: {stop.basis}</span>
         </p>
-      ) : <p className="text-sm text-ink-muted">손절가를 계산할 수 없습니다.</p>}
+      ) : <p className="text-sm text-ink-muted">손절가를 계산할 수 없어요.</p>}
       {position ? (
         <dl className="grid grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
           {([
@@ -163,11 +163,11 @@ export function Exposure({ breadth, stop, position, positionError }: {
           ))}
         </dl>
       ) : (
-        <p className="text-sm text-ink-muted">포지션 크기를 계산할 수 없습니다{positionError ? ` — ${positionError}` : ''}.</p>
+        <p className="text-sm text-ink-muted">포지션 크기를 계산할 수 없어요{positionError ? ` — ${positionError}` : ''}.</p>
       )}
       {position?.capped_by_capital && (
         <p className="rounded-field bg-danger-soft px-3 py-2 text-xs text-danger">
-          리스크 기준 주식 수가 자본으로 살 수 있는 양을 넘어, 자본 한도까지로 줄였습니다(자본 한도 적용).
+          리스크 기준 주식 수가 자본으로 살 수 있는 양을 넘어, 자본 한도까지로 줄였어요(자본 한도 적용).
         </p>
       )}
     </Section>
@@ -178,7 +178,7 @@ function DartList({ dart }: { dart: DartFacts }) {
   return (
     <Section title={`DART 공시 분류 (최근 ${dart.days}일)`} label="DART 공시 분류"
       aside={dart.available ? `호재 ${dart.positive_count} · 악재 ${dart.negative_count}` : undefined}>
-      {!dart.available && <p className="text-sm text-ink-muted">DART 키가 없거나 불러오지 못해 공시를 넣지 못했습니다.</p>}
+      {!dart.available && <p className="text-sm text-ink-muted">DART 키가 없거나 불러오지 못해 공시를 넣지 못했어요.</p>}
       {dart.available && (
         <div className="flex flex-wrap gap-2 text-xs">
           <span className={`rounded-sm px-1.5 py-0.5 font-medium ${dart.overhang ? 'bg-danger-soft text-danger' : 'bg-fill text-ink-muted'}`}>
@@ -187,7 +187,7 @@ function DartList({ dart }: { dart: DartFacts }) {
           {dart.fatal && <span className="rounded-sm bg-danger-soft px-1.5 py-0.5 font-medium text-danger">감사의견·관리종목 경고</span>}
         </div>
       )}
-      {dart.available && dart.items.length === 0 && <p className="text-sm text-ink-muted">공시가 없습니다.</p>}
+      {dart.available && dart.items.length === 0 && <p className="text-sm text-ink-muted">공시가 없어요.</p>}
       {dart.items.length > 0 && (
         <ul className="flex max-h-72 flex-col overflow-y-auto">
           {dart.items.map((d, i) => (
@@ -249,7 +249,7 @@ function Earnings({ et }: { et: EarningsTrend }) {
   return (
     <Section title="분기 실적 추세 (최근 4분기, 전년 같은 분기 대비)" label="분기 실적 추세"
       aside={et.accelerating ? '영업이익 증가율 가속' : et.decelerating ? '영업이익 증가율 감속' : undefined}>
-      {et.quarters.length === 0 ? <p className="text-sm text-ink-muted">분기 실적 자료가 없습니다.</p> : (
+      {et.quarters.length === 0 ? <p className="text-sm text-ink-muted">분기 실적 자료가 없어요.</p> : (
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-line">

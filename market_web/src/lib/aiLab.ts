@@ -131,7 +131,7 @@ export function kstDateTime(iso: string | null | undefined): string {
 
 /** 분할·병합 의심 경고 — "3월 4일 이전 일봉은 분할·병합 의심으로 제외" */
 export const splitCutMessage = (s: SplitCut): string =>
-  `${monthDay(s.date)} 이전 일봉 ${s.dropped.toLocaleString('ko-KR')}개는 분할·병합 의심으로 제외했습니다` +
+  `${monthDay(s.date)} 이전 일봉 ${s.dropped.toLocaleString('ko-KR')}개는 분할·병합 의심으로 제외했어요` +
   `${s.jump_pct != null ? ` (그날 종가 변동 ${pct(s.jump_pct, 1)})` : ''}.`
 
 /** 3줄 요약 — 리포트는 줄바꿈으로 이은 문자열 */
@@ -183,15 +183,15 @@ export function analyzeErrorMessage(e: unknown): string {
   const reason = typeof d?.reason === 'string' ? d.reason : null
   switch (code) {
     case 'GEMINI_UNAVAILABLE':
-      return 'Gemini 키 미설정 — AI 분석을 할 수 없습니다(정량 미리 보기는 됩니다).'
+      return 'Gemini 키 미설정 — AI 분석을 할 수 없어요(정량 미리 보기는 돼요).'
     case 'AI_RESPONSE_INVALID':
       return `AI 응답 검증 실패, 저장 안 함${reason ? ` (사유: ${reason})` : ''}`
     case 'ANALYZING':
-      return '분석 중 — 이 종목을 다른 곳에서 분석하고 있습니다. 잠시 뒤 다시 시도하세요.'
+      return '분석 중 — 이 종목을 다른 곳에서 분석하고 있어요. 잠시 후 다시 시도하세요.'
     case 'NOT_FOUND':
-      return '종목 없음 — 일봉 자료가 없는 종목입니다.'
+      return '종목 없음 — 일봉 자료가 없는 종목이에요.'
     case 'UNKNOWN_SKILL':
-      return `알 수 없는 스킬이 있습니다${typeof d?.message === 'string' ? ` (${d.message})` : ''}.`
+      return `알 수 없는 스킬이 있어요${typeof d?.message === 'string' ? ` (${d.message})` : ''}.`
     default:
       return apiErrorMessage(e)
   }
@@ -200,7 +200,7 @@ export function analyzeErrorMessage(e: unknown): string {
 /** 일괄 분석 오류 → 문구 */
 export function batchErrorMessage(e: unknown): string {
   const code = apiErrorDetail(e)?.code
-  if (code === 'ALREADY_RUNNING') return '이미 진행 중 — 일괄 분석이 돌고 있습니다. 끝난 뒤 다시 시도하세요.'
+  if (code === 'ALREADY_RUNNING') return '이미 진행 중 — 일괄 분석이 돌고 있어요. 끝난 뒤 다시 시도하세요.'
   return apiErrorMessage(e)
 }
 

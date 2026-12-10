@@ -25,16 +25,16 @@ export default function LoginPage() {
       // 서버 /login 은 일반 회원도 토큰을 준다 — 시장 데이터 웹은 관리자 전용이라 여기서 되돌린다
       if (res.user.role !== 'ADMIN') {
         logout()
-        setError('관리자 권한이 필요합니다.')
+        setError('관리자 권한이 필요해요.')
         return
       }
       setMe(res.user)
       navigate(target, { replace: true })
     } catch (caught) {
       const err = caught as AxiosError
-      if (!err.response) setError('서버에 연결할 수 없습니다. 인증 서버(8001)가 실행 중인지 확인하세요.')
-      else if (err.response.status === 401) setError('아이디 또는 비밀번호가 올바르지 않습니다.')
-      else if (err.response.status === 403) setError('사용 중지된 계정입니다. 슈퍼 관리자에게 문의하세요.')
+      if (!err.response) setError('서버에 연결할 수 없어요. 인증 서버(8001)가 실행 중인지 확인하세요.')
+      else if (err.response.status === 401) setError('아이디 또는 비밀번호가 올바르지 않아요.')
+      else if (err.response.status === 403) setError('사용 중지된 계정이에요. 슈퍼 관리자에게 문의하세요.')
       else setError(`로그인 실패 (HTTP ${err.response.status})`)
     } finally {
       setLoading(false)

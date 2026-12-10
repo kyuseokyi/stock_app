@@ -39,11 +39,11 @@ describe('NaverNewsList', () => {
   it('없음·실패는 같은 안내', async () => {
     getNews.mockResolvedValueOnce({ ...news('x', []), unavailable: true })
     const v = renderWithClient(<NaverNewsList kind="theme" date="2026-11-26" target="1" />)
-    expect(await screen.findByText('뉴스가 없거나 불러오지 못했습니다.')).toBeTruthy()
+    expect(await screen.findByText('뉴스가 없거나 불러오지 못했어요.')).toBeTruthy()
     v.unmount()
     getNews.mockRejectedValueOnce(new Error('x'))
     renderWithClient(<NaverNewsList kind="theme" date="2026-11-26" target="2" />)
-    expect(await screen.findByText('뉴스가 없거나 불러오지 못했습니다.')).toBeTruthy()
+    expect(await screen.findByText('뉴스가 없거나 불러오지 못했어요.')).toBeTruthy()
   })
 
   it('대상이 바뀌면 다시 받는 동안 머리글 검색어는 직전 값', async () => {
@@ -70,7 +70,7 @@ describe('NaverNewsList', () => {
     await refetchActiveFailing(client, () => getNews.mockRejectedValue(new Error('x')))
     expect(getNews).toHaveBeenCalledTimes(2)
     expect(screen.getByText('기사 하나')).toBeTruthy()
-    expect(screen.queryByText('뉴스가 없거나 불러오지 못했습니다.')).toBeNull()
+    expect(screen.queryByText('뉴스가 없거나 불러오지 못했어요.')).toBeNull()
   })
 
   it('[단독] 목록은 variant=exclusive 로 따로 부르고 이름표로 구분한다', async () => {

@@ -64,7 +64,7 @@ export default function CanslimFilters({ value, onChange }: { value: ScreenFilte
           title="종가가 역대 최고가의 85% 이상(보유한 일봉 전체 기준, 약 3년)"
           onClick={() => set({ nearAth: !value.nearAth })}
         >
-          역대 신고가
+          신고가 근접
         </button>
       </ScrollRow>
       <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-ink-muted">

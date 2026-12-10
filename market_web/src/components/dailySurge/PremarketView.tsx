@@ -18,12 +18,12 @@ const DIRS: { id: Dir; label: string }[] = [
 const LIMIT_UP = 29 // 상한가 근접 표시(+29% 이상)
 
 const NOTE: Record<MoverSession, string> = {
-  pre: 'NXT 거래 종목 · 프리마켓(08:00~08:50) 08:30 무렵 기준 · 거래대금 5억·등락률 ±3% 이상 보통주(최대 50) · 원인은 직전 거래일 15:30 ~ 당일 08:30 기사·공시에서 찾습니다.',
-  close_bet: '통합(KRX+NXT) 시세 15:00 무렵 기준 · 상승률 +4%·거래대금 30억 이상 보통주(최대 200) · 같은 테마 2종목 이상이면 동반 상승 묶음 · 원인 키워드는 거래대금 상위 80종목만, 직전 거래일 15:30 ~ 당일 15:00 기사·공시에서 찾습니다.',
+  pre: 'NXT 거래 종목 · 프리마켓(08:00~08:50) 08:30 무렵 기준 · 거래대금 5억·등락률 ±3% 이상 보통주(최대 50) · 원인은 직전 거래일 15:30 ~ 당일 08:30 기사·공시에서 찾아요.',
+  close_bet: '통합(KRX+NXT) 시세 15:00 무렵 기준 · 상승률 +4%·거래대금 30억 이상 보통주(최대 200) · 같은 테마 2종목 이상이면 동반 상승 묶음 · 원인 키워드는 거래대금 상위 80종목만, 직전 거래일 15:30 ~ 당일 15:00 기사·공시에서 찾아요.',
 }
 const EMPTY: Record<MoverSession, string> = {
-  pre: '아직 장전 집계가 없습니다. 평일 08:32 에 자동으로 집계됩니다.',
-  close_bet: '아직 15시 집계가 없습니다. 평일 15:00 에 자동으로 집계됩니다(종가 단일가 전).',
+  pre: '아직 장전 집계가 없어요. 평일 08:32 에 자동으로 집계돼요.',
+  close_bet: '아직 15시 집계가 없어요. 평일 15:00 에 자동으로 집계돼요(종가 단일가 전).',
 }
 
 const httpOnly = (u: string | undefined | null): string | null => (u && /^https?:\/\//i.test(u) ? u : null)
@@ -207,7 +207,7 @@ export default function PremarketView({ session = 'pre' }: { session?: MoverSess
         </select>
         <span className="text-xs text-ink-muted">수집 {capturedLabel(listQ.data?.captured_at ?? null)}</span>
         <button type="button" onClick={() => { void datesQ.refetch(); if (date) void listQ.refetch() }}
-          className="h-11 rounded-btn bg-surface px-3 text-sm text-ink">새로 고침</button>
+          className="h-11 rounded-btn bg-surface px-3 text-sm text-ink">새로고침</button>
       </div>
       <div className="flex flex-wrap items-center gap-2 rounded-card bg-surface p-3">
         {/* 15시는 상승 종목만 모아 방향 거르기가 필요 없다 */}
@@ -229,7 +229,7 @@ export default function PremarketView({ session = 'pre' }: { session?: MoverSess
         )}
       </div>
 
-      {failed && <p className="rounded-card bg-danger-soft p-4 text-sm text-danger">자료를 불러오지 못했습니다.</p>}
+      {failed && <p className="rounded-card bg-danger-soft p-4 text-sm text-danger">{session === 'pre' ? '장전' : '15시'} 집계를 불러오지 못했어요.</p>}
       {!failed && loading && <p className="text-sm text-ink-muted">불러오는 중…</p>}
       {!failed && !loading && dates.length === 0 && (
         <p className="rounded-card bg-surface p-6 text-center text-sm text-ink-muted">
@@ -241,7 +241,7 @@ export default function PremarketView({ session = 'pre' }: { session?: MoverSess
           <GroupCards groups={groups} active={themeId}
             onPick={(g) => choose({ themeId: themeId === g.theme_id ? null : g.theme_id })} />
           {shown.length === 0
-            ? <p className="rounded-card bg-surface p-6 text-center text-sm text-ink-muted">조건에 맞는 종목이 없습니다.</p>
+            ? <p className="rounded-card bg-surface p-6 text-center text-sm text-ink-muted">조건에 맞는 종목이 없어요.</p>
             : (
               <ul className="flex flex-col overflow-hidden rounded-card bg-surface" aria-label={session === 'pre' ? '장전 변동 종목' : '15시 상승 종목'}>
                 {shown.map((s, i) => <Row key={s.ticker} s={s} rank={(cur - 1) * PAGE_SIZE + i + 1} date={listQ.data?.date ?? date ?? ""}

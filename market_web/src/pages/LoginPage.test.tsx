@@ -44,7 +44,7 @@ describe('LoginPage', () => {
     login.mockResolvedValue({ access_token: 't', token_type: 'bearer', user: { id: 2, role: 'FREE' } })
     renderLogin()
     await submit()
-    expect(await screen.findByRole('alert')).toHaveTextContent('관리자 권한이 필요합니다.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('관리자 권한이 필요해요.')
     expect(logout).toHaveBeenCalled()
     expect(useMeStore.getState().user).toBeNull()
   })

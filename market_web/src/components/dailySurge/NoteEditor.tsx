@@ -82,10 +82,10 @@ export default function NoteEditor({ date, scope, target, value, inherited, onSa
         </div>
       ) : (
         <p className={`text-sm ${shown ? 'text-ink' : 'text-ink-muted'}`}>
-          {shown ?? '아직 메모가 없습니다. 아래 뉴스·공시를 보고 이유를 한 줄 적어 주세요.'}
+          {shown ?? '아직 메모가 없어요. 아래 뉴스·공시를 보고 이유를 한 줄 적어 주세요.'}
         </p>
       )}
-      <p className="text-xs text-ink-muted">날짜별로 저장됩니다. 종목 메모가 있으면 테마 메모보다 먼저 보입니다.</p>
+      <p className="text-xs text-ink-muted">날짜별로 저장돼요. 종목 메모가 있으면 테마 메모보다 먼저 보여요.</p>
     </section>
   )
 }

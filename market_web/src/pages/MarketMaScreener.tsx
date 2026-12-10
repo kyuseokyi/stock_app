@@ -101,7 +101,7 @@ export default function MarketMaScreener() {
       </Card>
 
       {state === 'failed' && (
-        <Card><EmptyState emoji="⚠️" title="목록을 불러오지 못했어요" description="잠시 뒤 다시 시도해 주세요." /></Card>
+        <Card><EmptyState emoji="⚠️" title="목록을 불러오지 못했어요" description="잠시 후 다시 시도해 주세요." /></Card>
       )}
       {state === 'loading' && <ListSkeleton />}
       {state === 'ready' && date === null && (
@@ -223,7 +223,7 @@ function ScreenerDatasetStatus() {
         to="/status"
         className="flex shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-brand hover:bg-slate-50"
       >
-        수집 현황에서 재계산 →
+        데이터 현황에서 재계산 →
       </Link>
     </div>
   )

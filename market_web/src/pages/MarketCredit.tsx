@@ -70,7 +70,7 @@ function MarketFunds() {
       {q.isPending && <p className="text-sm text-ink-muted">불러오는 중…</p>}
       {q.isError && !q.isFetching && (
         <p className="flex flex-wrap items-center gap-2 rounded-card bg-danger-soft p-4 text-sm text-danger">
-          시장 자금을 불러오지 못했습니다.
+          시장 자금을 불러오지 못했어요.
           <button type="button" onClick={() => void q.refetch()} className="rounded-btn bg-surface px-3 py-1 text-ink">다시 시도</button>
         </p>
       )}
@@ -158,7 +158,7 @@ export default function MarketCredit() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="신용·자금 현황"
-        description="시장 전체 신용융자·투자자예탁금(금융투자협회)과 종목별 신용잔고(KIS) 순위를 봅니다. 신용잔고는 결제일 기준이라 2거래일 늦은 값이에요." />
+        description="시장 전체 신용융자·투자자예탁금(금융투자협회)과 종목별 신용잔고(KIS) 순위를 봐요. 신용잔고는 결제일 기준이라 2거래일 늦은 값이에요." />
 
       <MarketFunds />
 
@@ -201,7 +201,7 @@ export default function MarketCredit() {
 
         {q.isError && !q.isFetching && (
           <p className="flex flex-wrap items-center gap-2 rounded-card bg-danger-soft p-4 text-sm text-danger">
-            신용잔고 순위를 불러오지 못했습니다.
+            신용잔고 순위를 불러오지 못했어요.
             <button type="button" onClick={() => void q.refetch()} className="rounded-btn bg-surface px-3 py-1 text-ink">다시 시도</button>
           </p>
         )}
