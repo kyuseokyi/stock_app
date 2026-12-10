@@ -5,6 +5,7 @@ export { Button } from './button';
 export { Card } from './card';
 export { Chip } from './chip';
 export { HeaderBack } from './header-back';
+export { plainHeaderLeft, plainHeaderRight } from './header-items';
 export { ListRow } from './list-row';
 export { ListState } from './list-state';
 export { ProfileHeaderButton } from './profile-header-button';

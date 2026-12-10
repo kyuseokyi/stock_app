@@ -16,7 +16,7 @@ import { lastScreenerFeatures } from '@/features/screener/use-screener-features'
 import { stockBackHref } from '@/features/screener/visibility';
 import { useSystemTheme } from '@/hooks/use-system-theme';
 import { getQueryClient } from '@/lib/query-client';
-import { ApiProgressBar, AppToaster, HeaderBack } from '@/ui';
+import { ApiProgressBar, AppToaster, HeaderBack, plainHeaderLeft } from '@/ui';
 
 /** 탭 밖 화면 헤더 — iOS·Android 같은 모양(꺾쇠 + 가운데 제목). fallback: 푸시·딥링크로 바로 열었을 때 돌아갈 곳.
  *  bottom: 아래 시스템 바(내비게이션 바·홈 인디케이터) 높이 — Android 15+ edge-to-edge 에선 화면이 그 밑까지 그려져
@@ -28,7 +28,7 @@ function detail(title: string, fallback: Href | (() => Href), bottom: number) {
     title,
     headerTitleAlign: 'center' as const,
     headerShadowVisible: false,
-    headerLeft: () => <HeaderBack fallback={fallback} />,
+    ...plainHeaderLeft(() => <HeaderBack fallback={fallback} />), // iOS 26 유리 배경 끔(header-items)
   };
 }
 

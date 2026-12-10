@@ -21,7 +21,7 @@ import { disclosureSource } from '@/features/fund/disclosure-source';
 import { fileCache, loadFunds, renameFundAs } from '@/features/fund/fund-store';
 import { recordFetched } from '@/features/fund/record';
 import { reportColors } from '@/features/fund/report-colors';
-import { Button, ListState } from '@/ui';
+import { Button, ListState, plainHeaderRight } from '@/ui';
 
 // 펀드 리포트 — 캐시를 먼저 보여주고 열 때마다 원본을 다시 가져온다(헤더 새로고침 버튼으로 수동 갱신).
 export default function FundReportScreen() {
@@ -103,7 +103,7 @@ export default function FundReportScreen() {
     <Stack.Screen
       options={{
         title: fund ? displayName(fund) : '펀드 리포트',
-        headerRight: () => (
+        ...plainHeaderRight(() => (
           <View style={styles.headerActions}>
             {fund ? (
               <Pressable
@@ -123,7 +123,7 @@ export default function FundReportScreen() {
               </Pressable>
             )}
           </View>
-        ),
+        )),
       }}
     />
   );
