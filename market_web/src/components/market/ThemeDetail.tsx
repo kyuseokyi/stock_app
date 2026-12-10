@@ -7,7 +7,7 @@ import type { AdminTheme, ThemeStockRow } from '../../types/marketAdmin'
 import StockSearchAdd from './StockSearchAdd'
 import { confirmAction } from '@/lib/confirm'
 
-export const THEME_SAVED_MESSAGE = '저장했어요. 테마 순위는 잠시 뒤 다시 계산돼요'
+export const THEME_SAVED_MESSAGE = '저장했어요. 테마 순위는 잠시 후 다시 계산돼요'
 
 interface Props {
   theme: AdminTheme

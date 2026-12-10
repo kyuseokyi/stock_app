@@ -174,13 +174,13 @@ describe('useComments', () => {
     mockFetchComments.mockRejectedValueOnce(new Error('x'));
     const { result } = await renderHook(() => useComments(5));
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current).toMatchObject({ data: [], error: '댓글을 불러오지 못했습니다.' });
+    expect(result.current).toMatchObject({ data: [], error: '댓글을 불러오지 못했어요.' });
   });
 
   it('잘못된 글 번호는 요청 없이 오류 문구', async () => {
     const { result } = await renderHook(() => useComments(Number.NaN));
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current).toMatchObject({ data: [], error: '잘못된 글 번호입니다' });
+    expect(result.current).toMatchObject({ data: [], error: '글을 찾을 수 없어요' });
     expect(mockFetchComments).not.toHaveBeenCalled();
   });
 
@@ -298,11 +298,11 @@ describe('useFeaturedPosts', () => {
     mockFetchList.mockRejectedValueOnce(new ApiError(503, 'x'));
     const a = await renderHook(() => useFeaturedPosts());
     await waitFor(() => expect(a.result.current.loading).toBe(false));
-    expect(a.result.current).toMatchObject({ data: [], error: '서버 오류 (503)' });
+    expect(a.result.current).toMatchObject({ data: [], error: '잠시 후 다시 시도해 주세요.' });
     mockFetchList.mockRejectedValueOnce(new TypeError('Network request failed'));
     const b = await renderHook(() => useFeaturedPosts());
     await waitFor(() => expect(b.result.current.loading).toBe(false));
-    expect(b.result.current.error).toBe('네트워크 오류 — blog 서비스(:8000)가 실행 중인지 확인하세요');
+    expect(b.result.current.error).toBe('인터넷 연결을 확인하고 다시 시도해 주세요.');
   });
 
   it('size 가 바뀌면 목록을 둔 채 loading 으로 바꾸고 다시 받는다', async () => {

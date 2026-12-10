@@ -78,7 +78,7 @@ export default function ReportCard({ report, saved, mode = 'brief' }: { report: 
   )
   const evBlock = (
     ev?.scenarios && (
-      <Section title="3시나리오 기대값 (EV)" label="EV 시나리오"
+      <Section title="3시나리오 기댓값 (EV)" label="EV 시나리오"
         aside={`기준 종가 ${won(ev.base_close)}`}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[520px] text-sm">
@@ -115,7 +115,7 @@ export default function ReportCard({ report, saved, mode = 'brief' }: { report: 
           <span className="text-xs text-ink-muted"> (파이썬 재계산 = Σ (목표가 ÷ 기준 종가 − 1) × 확률)</span>
         </p>
         {ev.normalized && (
-          <p className="text-xs text-danger">AI 확률 합이 {ev.prob_sum_raw}%라 비율대로 100%로 맞췄습니다.</p>
+          <p className="text-xs text-danger">AI 확률 합이 {ev.prob_sum_raw}%라 비율대로 100%로 맞췄어요.</p>
         )}
       </Section>
     )
@@ -142,7 +142,7 @@ export default function ReportCard({ report, saved, mode = 'brief' }: { report: 
             </li>
           ))}
         </ul>
-      ) : <p className="text-sm text-ink-muted">랭킹에 올릴 공시가 없습니다.</p>}
+      ) : <p className="text-sm text-ink-muted">랭킹에 올릴 공시가 없어요.</p>}
     </Section>
   )
   const commentsBlock = (
@@ -180,7 +180,7 @@ export default function ReportCard({ report, saved, mode = 'brief' }: { report: 
           {report.stock_name} {report.ticker} · 기준일 {report.as_of_date} · 모델 {report.model_name || '-'} · 갱신 {kstDateTime(report.updated_at ?? report.created_at)}
         </p>
         <p className="rounded-field bg-fill px-3 py-2 text-xs text-ink-muted">
-          숫자는 파이썬 계산값, 문장은 AI 해석입니다. AI 입력은 정량 자료와 DART 공시뿐이며 네이버 뉴스는 쓰지 않습니다.
+          숫자는 파이썬 계산값, 문장은 AI 해석이에요. AI 입력은 정량 자료와 DART 공시뿐이고 네이버 뉴스는 쓰지 않아요.
         </p>
       </header>
 

@@ -114,7 +114,7 @@ describe('오늘 결정 요약', () => {
     expect(actionSummary({ ...base, action_type: 'ENTER_SHORT' })).toContain('하락');
   });
   it('관망·유지·청산', () => {
-    expect(actionSummary({ ...base, action_type: 'HOLD_WATCH', stop_loss_price: null, take_profit_price: null })).toBe('홀드');
+    expect(actionSummary({ ...base, action_type: 'HOLD_WATCH', stop_loss_price: null, take_profit_price: null })).toBe('관망');
     expect(actionSummary({ ...base, action_type: 'KEEP_POS' })).toBe('포지션 유지 · 손절 47,500 / 익절 55,000');
     expect(actionSummary({ ...base, action_type: 'PARTIAL_CLOSE', realized_pnl: 12_345 })).toBe('50% 부분 청산 · 50,000원 · 실현 +12,345원');
     expect(actionSummary({ ...base, action_type: 'FULL_CLOSE', realized_pnl: -500 })).toBe('전량 청산 · 50,000원 · 실현 -500원');

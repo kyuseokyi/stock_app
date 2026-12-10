@@ -27,7 +27,7 @@ function IndexTile({ index, onPress }: { index: MarketIndex; onPress: () => void
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${index.name} ${formatIndex(index.close)}, 전일 대비 ${formatChg(index.chg1d)}${caption ? `, ${caption} 기준` : ''}`}
-      accessibilityHint="마켓 탭에서 보기"
+      accessibilityHint="시장 탭에서 보기"
     >
       <View style={styles.head}>
         <Text style={styles.name} numberOfLines={1}>{index.name}</Text>

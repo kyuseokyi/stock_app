@@ -14,7 +14,7 @@ export function ProfileHeaderButton() {
     <Pressable
       onPress={() => router.push('/profile')}
       accessibilityRole="button"
-      accessibilityLabel="내정보"
+      accessibilityLabel="내 정보"
       style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
       <Ionicons name="person-circle-outline" size={28} color={theme.colors.text} />
     </Pressable>

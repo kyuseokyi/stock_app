@@ -17,10 +17,10 @@ export default function AccountDeletionPage() {
       <PolicySection title="1. 바로 삭제하기">
         <ul>
           <li>
-            <strong>앱</strong>: 내정보 → 맨 아래 &lsquo;회원 탈퇴&rsquo; → 확인
+            <strong>앱</strong>: 내 정보 → 맨 아래 &lsquo;회원 탈퇴&rsquo; → 확인
           </li>
           <li>
-            <strong>웹</strong>: <Link to="/me" className="font-semibold text-ink underline underline-offset-2">내정보</Link>{' '}
+            <strong>웹</strong>: <Link to="/me" className="font-semibold text-ink underline underline-offset-2">내 정보</Link>{' '}
             에서 로그인 → &lsquo;회원 탈퇴&rsquo; → 확인
           </li>
         </ul>
@@ -29,7 +29,7 @@ export default function AccountDeletionPage() {
 
       <PolicySection title="2. 로그인할 수 없을 때 — 메일로 요청">
         <p>
-          <SupportMail /> 로 &lsquo;계정 삭제 요청&rsquo;이라고 보내 주세요. 가입할 때 쓴 간편 로그인 종류(카카오·네이버)와
+          <SupportMail /> 로 &lsquo;계정 삭제 요청&rsquo;이라고 보내 주시기 바랍니다. 가입할 때 쓴 간편 로그인 종류(카카오·네이버)와
           서비스에서 쓰던 닉네임을 적어 주시면 본인 확인 후 영업일 기준 7일 안에 삭제하고 결과를 회신합니다.
         </p>
       </PolicySection>
@@ -55,7 +55,7 @@ export default function AccountDeletionPage() {
           </li>
           <li>
             카카오 간편 로그인 연결은 탈퇴 시 자동으로 해제됩니다. 네이버는 네이버 내정보 → 이력관리 → 외부 사이트 연결에서
-            FunNote 연결을 해제해 주세요.
+            FunNote 연결을 해제해 주시기 바랍니다.
           </li>
         </ul>
         <p>

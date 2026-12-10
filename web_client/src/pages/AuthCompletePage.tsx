@@ -6,7 +6,7 @@ import EmptyState from '../components/ui/EmptyState'
 import { socialErrorMessage, takeLoginReturn, takeSocialVerifier } from '../lib/socialLogin'
 import { useAuthStore } from '../store/auth'
 
-const INVALID_ACCESS = '잘못된 접근이에요. 다시 로그인해 주세요.'
+const INVALID_ACCESS = '로그인 요청 정보를 찾지 못했어요. 처음부터 다시 로그인해 주세요.'
 
 // 간편 로그인 완료 라우트(/auth/complete) — auth 콜백이 ?code=교환코드 또는 ?error=코드 로 보낸다.
 export default function AuthCompletePage() {

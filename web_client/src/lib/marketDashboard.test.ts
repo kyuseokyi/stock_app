@@ -29,7 +29,7 @@ describe('formatShortDate', () => {
   })
 })
 
-describe('marketSession (장운영 뱃지)', () => {
+describe('marketSession (장운영 배지)', () => {
   const kst = (iso: string) => new Date(`${iso}+09:00`)
   it('국내 지수 없으면 null', () => {
     expect(marketSession([{ region: 'US', live: false }], kst('2026-10-30T10:00:00'))).toBeNull()
@@ -37,11 +37,11 @@ describe('marketSession (장운영 뱃지)', () => {
   it('장중 값이면 정규장', () => {
     expect(marketSession([{ region: 'KR', live: true }], kst('2026-10-30T10:00:00'))).toBe('정규장')
   })
-  it('평일 09:00 전은 장 시작 전, 장 후·주말은 장마감', () => {
+  it('평일 09:00 전은 장 시작 전, 장 후·주말은 장 마감', () => {
     const kr = [{ region: 'KR', live: false }]
     expect(marketSession(kr, kst('2026-10-30T08:10:00'))).toBe('장 시작 전') // 금
-    expect(marketSession(kr, kst('2026-10-30T16:00:00'))).toBe('장마감')
-    expect(marketSession(kr, kst('2026-10-31T08:10:00'))).toBe('장마감') // 토
+    expect(marketSession(kr, kst('2026-10-30T16:00:00'))).toBe('장 마감')
+    expect(marketSession(kr, kst('2026-10-31T08:10:00'))).toBe('장 마감') // 토
   })
 })
 
@@ -84,7 +84,7 @@ describe('indexHeaderBasis', () => {
 
 describe('flowCaption', () => {
   it('기준일·출처', () => {
-    expect(flowCaption({ date: '2026-10-30', source: 'pykrx' })).toBe('10.30 기준 · 출처 KRX(pykrx)')
+    expect(flowCaption({ date: '2026-10-30', source: 'pykrx' })).toBe('10.30 기준 · 출처 KRX')
     expect(flowCaption({ date: null, source: 'kis' })).toBe('출처 KIS')
     expect(flowCaption({ date: '2026-11-17', source: 'kiwoom' })).toBe('11.17 기준 · 출처 키움')
     expect(flowCaption({ date: null, source: null })).toBeNull()

@@ -81,7 +81,7 @@ export function HomeMarketStrip({ strip }: { strip: HomeMarketStripData }) {
   const goMarket = () => router.push('/market');
   if (!strip.visible) return null;
   return (
-    <Section title="오늘 시장 참고" onMore={goMarket} moreLabel="시장 더보기 ›">
+    <Section title="오늘 시장 참고" onMore={goMarket} moreLabel="시장 더 보기 ›">
       <View style={styles.body}>
 
       {strip.phase === 'loading' ? (

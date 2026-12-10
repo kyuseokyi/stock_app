@@ -89,11 +89,11 @@ describe('PremarketView', () => {
   it('집계가 없으면 안내, 불러오기 실패면 오류', async () => {
     api.listPremarketDates.mockResolvedValue([])
     const { unmount } = renderWithClient(<PremarketView />)
-    expect(await screen.findByText(/아직 장전 집계가 없습니다/)).toBeTruthy()
+    expect(await screen.findByText(/아직 장전 집계가 없어요/)).toBeTruthy()
     unmount()
     api.listPremarketDates.mockRejectedValue(new Error('down'))
     renderWithClient(<PremarketView />)
-    expect(await screen.findByText('자료를 불러오지 못했습니다.')).toBeTruthy()
+    expect(await screen.findByText('장전 집계를 불러오지 못했어요.')).toBeTruthy()
   })
 
   it('20개씩 쪽을 나눈다', async () => {

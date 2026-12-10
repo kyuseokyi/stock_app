@@ -14,7 +14,7 @@ type State = {
   error: string | null;
 };
 
-const INVALID_ID: State = { data: [], loading: false, error: '잘못된 글 번호입니다' };
+const INVALID_ID: State = { data: [], loading: false, error: '글을 찾을 수 없어요' };
 
 /**
  * 글 상세 댓글 목록 + 작성. web client PostDetailPage와 동일 의미론:
@@ -51,7 +51,7 @@ export function useComments(blogId: number) {
           if (gate.isLatest(seq)) setState({ data: comments, loading: false, error: null });
         },
         () => {
-          if (gate.isLatest(seq)) setState({ data: [], loading: false, error: '댓글을 불러오지 못했습니다.' });
+          if (gate.isLatest(seq)) setState({ data: [], loading: false, error: '댓글을 불러오지 못했어요.' });
         },
       ),
     [blogId, gate],

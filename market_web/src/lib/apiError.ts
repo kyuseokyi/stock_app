@@ -10,7 +10,7 @@ export const apiErrorDetail = (caught: unknown): Record<string, unknown> | null 
     : null
 }
 
-export const apiErrorMessage = (caught: unknown, fallback = '서버에 연결할 수 없습니다.'): string => {
+export const apiErrorMessage = (caught: unknown, fallback = '서버에 연결할 수 없어요.'): string => {
   const err = caught as AxiosError<{ detail?: unknown }>
   const detail = err.response?.data?.detail
   if (typeof detail === 'string') return detail

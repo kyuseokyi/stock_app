@@ -91,9 +91,9 @@ export default function PrivacyPage() {
         <ul>
           <li>이용자는 언제든지 자신의 개인정보 열람·정정·삭제·처리 정지를 요구할 수 있습니다.</li>
           <li>
-            회원 탈퇴는 앱 &lsquo;내정보 → 회원 탈퇴&rsquo; 또는 웹 &lsquo;내정보 → 회원 탈퇴&rsquo;에서 바로 할 수 있습니다.
+            회원 탈퇴는 앱 &lsquo;내 정보 → 회원 탈퇴&rsquo; 또는 웹 &lsquo;내 정보 → 회원 탈퇴&rsquo;에서 바로 할 수 있습니다.
             자세한 내용은 <Link to="/account-deletion" className="font-semibold text-ink underline underline-offset-2">계정 삭제 안내</Link>를
-            확인해 주세요.
+            확인해 주시기 바랍니다.
           </li>
           <li>
             간편 로그인 연결 해제는 카카오(카카오계정 → 연결된 서비스 관리), 네이버(내정보 → 이력관리 → 외부 사이트 연결)에서도

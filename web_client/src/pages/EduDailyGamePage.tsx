@@ -82,7 +82,7 @@ export default function EduDailyGamePage() {
       await fetchState(true)
     } catch (e) {
       const code = eduErrorCode(e)
-      const message = eduErrorMessage(e)
+      const message = eduErrorMessage(e, '오늘의 선택을 제출하지 못했어요. 잠시 후 다시 시도해 주세요.')
       setError(code === 'STALE_DAY' ? null : message) // 새 봉이 열렸으면 패널을 잠그지 않고 새 화면으로 갱신
       showToast(message)
       if (code === 'LEVERAGE_LOCKED') setAcademyOpen(true)

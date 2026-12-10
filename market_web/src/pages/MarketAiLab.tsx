@@ -84,7 +84,7 @@ export default function MarketAiLab() {
       if (my !== seq.current) return
       setPreview(null)
       setPreviewState('failed')
-      setPreviewError(httpStatus(e) === 404 ? '종목 없음 — 일봉 자료가 없는 종목입니다.' : analyzeErrorMessage(e))
+      setPreviewError(httpStatus(e) === 404 ? '종목 없음 — 일봉 자료가 없는 종목이에요.' : analyzeErrorMessage(e))
     }
   }, [])
 
@@ -115,7 +115,7 @@ export default function MarketAiLab() {
       setReport(r)
       setReportSaved(!!r.cached)
       setHistoryKey((k) => k + 1)
-      if (r.cached) showToast('같은 기준일에 저장된 리포트를 보여 줍니다(AI 호출 안 함).', { icon: '💾' })
+      if (r.cached) showToast('같은 기준일에 저장된 리포트를 보여 줘요(AI 호출 안 함).', { icon: '💾' })
     } catch (e) {
       setAnalyzeError(analyzeErrorMessage(e))
     } finally {
@@ -127,7 +127,7 @@ export default function MarketAiLab() {
     setBatchBusy(true)
     try {
       await batchTop(source, 5)
-      showToast(`작업 등록됨 — ${BATCH_LABEL[source]} 일괄 분석을 시작했습니다. 진행 상황은 아래 '마지막 일괄 분석'에 보입니다.`, { icon: '🧠' })
+      showToast(`작업 등록됨 — ${BATCH_LABEL[source]} 일괄 분석을 시작했어요. 진행 상황은 아래 '마지막 일괄 분석'에 보여요.`, { icon: '🧠' })
       setBatchKey((x) => x + 1)
     } catch (e) {
       showToast(batchErrorMessage(e), { icon: '⚠️' })
@@ -167,7 +167,7 @@ export default function MarketAiLab() {
     <div className="flex flex-col gap-4">
       {previewState === 'idle' && (
         <p className="rounded-card bg-surface p-6 text-center text-sm text-ink-muted">
-          종목을 검색하거나 6자리 코드를 넣고 Enter 를 누르면 기본 분석(업종 비교·분기 실적·DART 공시, 비용 0원)과 뉴스를 보여 줍니다.
+          종목을 검색하거나 6자리 코드를 넣고 Enter 를 누르면 기본 분석(업종 비교·분기 실적·DART 공시, 비용 0원)과 뉴스를 보여 줘요.
         </p>
       )}
       {previewState === 'loading' && <p className="rounded-card bg-surface p-4 text-sm text-ink-muted">기본 분석 자료를 계산하는 중…</p>}
@@ -175,7 +175,7 @@ export default function MarketAiLab() {
         <p className="rounded-card bg-danger-soft p-4 text-sm text-danger">{previewError}</p>
       )}
       {analyzeError && <p role="alert" className="rounded-card bg-danger-soft p-4 text-sm text-danger">{analyzeError}</p>}
-      {analyzing && <p className="rounded-card bg-surface p-4 text-sm text-ink-muted">AI 분석 중… (수십 초 걸릴 수 있습니다)</p>}
+      {analyzing && <p className="rounded-card bg-surface p-4 text-sm text-ink-muted">AI 분석 중… (수십 초 걸릴 수 있어요)</p>}
       {report && report.ticker === ticker && <ReportCard report={report} saved={reportSaved} />}
       {previewState === 'ok' && preview && <NewsCard ticker={preview.ticker} date={preview.as_of} />}
       {previewState === 'ok' && preview && <QuantCard q={preview} />}
@@ -185,7 +185,7 @@ export default function MarketAiLab() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="AI 종목 분석"
-        description="종목의 실적·업종 가치·DART 공시를 AI가 간략 요약하고, 관련 뉴스를 함께 확인합니다. (SEPA·CANSLIM·VCP 등 기술적 전략은 추후 별도 화면으로 제공) 관리자 전용." />
+        description="종목의 실적·업종 가치·DART 공시를 AI가 간략 요약하고, 관련 뉴스를 함께 확인해요. (SEPA·CANSLIM·VCP 등 기술적 전략은 추후 별도 화면으로 제공) 관리자 전용." />
 
       <section className="flex flex-col gap-3 rounded-card bg-surface p-4" aria-label="분석 조건">
         <div className="flex flex-wrap items-end gap-3">
@@ -209,7 +209,7 @@ export default function MarketAiLab() {
             다시 분석
           </button>
           <span className="text-xs text-ink-muted">
-            같은 기준일 저장분이 있으면 'AI 분석'은 저장분을 보여 줍니다. 예전 방식(SEPA 등 포함) 리포트를 새 방식으로 바꾸려면 '다시 분석'을 누르세요.
+            같은 기준일 저장분이 있으면 'AI 분석'은 저장분을 보여 줘요. 예전 방식(SEPA 등 포함) 리포트를 새 방식으로 바꾸려면 '다시 분석'을 누르세요.
           </span>
         </div>
 
@@ -258,10 +258,10 @@ export default function MarketAiLab() {
         title={pending?.kind === 'batch' ? `${BATCH_LABEL[pending.source]} 일괄 분석` : 'AI 다시 분석'}
         confirmLabel={pending?.kind === 'batch' ? '작업 등록' : '다시 분석'}>
         {pending?.kind === 'batch' ? (
-          <p>대상 종목(최대 5개)마다 Gemini 를 한 번씩 불러 <strong>비용이 듭니다</strong>. 오늘 리포트가 이미 있는 종목은 건너뜁니다. 등록할까요?</p>
+          <p>대상 종목(최대 5개)마다 Gemini 를 한 번씩 불러 <strong>비용이 들어요</strong>. 오늘 리포트가 이미 있는 종목은 건너뛰어요. 등록할까요?</p>
         ) : (
           <p>
-            저장분을 무시하고 Gemini 를 다시 불러 <strong>비용이 듭니다</strong>. 같은 기준일 리포트를 새 결과로 덮어씁니다.
+            저장분을 무시하고 Gemini 를 다시 불러 <strong>비용이 들어요</strong>. 같은 기준일 리포트를 새 결과로 덮어써요.
             {preview ? ` (${preview.name ?? ticker} · 기준일 ${preview.as_of} · 종가 ${won(preview.close)})` : ''} 계속할까요?
           </p>
         )}

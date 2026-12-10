@@ -144,7 +144,7 @@ export default function ProfileScreen() {
         style={[styles.flex, { marginTop: insets.top }]} // 상태 표시줄 여백은 스크롤 밖(스크롤 때 겹치지 않게)
         contentContainerStyle={[styles.content, { paddingTop: 24 }]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
-        <Text style={styles.screenTitle}>내정보</Text>
+        <Text style={styles.screenTitle}>내 정보</Text>
         <Card>
           <Text style={styles.nickname}>{user.nickname}</Text>
           {/* 등급(FREE 등) 표시는 하지 않는다 — 유료 등급이 없고 모든 회원이 같은 기능(2026-11-23 결정). 관리자 여부는 아래 식별 줄에 */}
@@ -178,7 +178,7 @@ export default function ProfileScreen() {
         <View style={styles.group}>
           <ListRow title="Streak 출석" subtitle="준비 중" left={<Text style={styles.emoji}>🔥</Text>} disabled />
           <ListRow title="Trading MBTI" subtitle="준비 중" left={<Text style={styles.emoji}>🧬</Text>} disabled />
-          <ListRow title="아카데미 (5x 해금)" subtitle="준비 중" left={<Text style={styles.emoji}>🎓</Text>} disabled />
+          <ListRow title="아카데미 (5배 레버리지 열림)" subtitle="준비 중" left={<Text style={styles.emoji}>🎓</Text>} disabled />
           <ListRow title="지난 시즌 기록" subtitle="준비 중" left={<Text style={styles.emoji}>📜</Text>} disabled />
         </View>
 
@@ -203,7 +203,7 @@ export default function ProfileScreen() {
       style={[styles.flex, { marginTop: insets.top }]} // 상태 표시줄 여백은 스크롤 밖(스크롤 때 겹치지 않게)
       contentContainerStyle={[styles.content, { paddingTop: 24 }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
-      <Text style={styles.screenTitle}>내정보</Text>
+      <Text style={styles.screenTitle}>내 정보</Text>
       <Text style={styles.subtitle}>간편 로그인으로 시작해 보세요.</Text>
       {returnPending ? <Text style={styles.returnHint}>로그인하면 내 펀드로 바로 이동해요</Text> : null}
       {visibleProviders.map((p) => (

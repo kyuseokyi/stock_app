@@ -62,9 +62,9 @@ export function GroupSection({ kind, onOpenGroup }: { kind: GroupKind; onOpenGro
           onEndReachedThreshold={0.4}
           ListEmptyComponent={
             r.error ? (
-              <ListState mode="error" title={`${label}를 불러오지 못했어요`} hint={`잠시 후 다시 시도해 주세요 (오류: ${r.error})`} onRetry={r.reload} />
+              <ListState mode="error" title={`${label} 순위를 불러오지 못했어요`} hint="잠시 후 다시 시도해 주세요" onRetry={r.reload} />
             ) : (
-              <ListState mode="empty" emoji="📊" title={`아직 집계된 ${label}가 없어요`} hint="매일 장 마감 후 갱신돼요" />
+              <ListState mode="empty" emoji="📊" title={`아직 집계된 ${label} 순위가 없어요`} hint="매일 장 마감 후 갱신돼요" />
             )
           }
           ListFooterComponent={

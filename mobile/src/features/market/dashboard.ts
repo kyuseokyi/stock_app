@@ -86,7 +86,7 @@ export function latestTime(candidates: (string | null | undefined)[]): string | 
   return best?.s ?? null;
 }
 
-export type MarketSession = '정규장' | '장 시작 전' | '장마감';
+export type MarketSession = '정규장' | '장 시작 전' | '장 마감';
 
 /**
  * 장운영 뱃지 — 국내 지수가 장중 값(live)이면 정규장, 아니면 평일 09:00 전은 '장 시작 전', 그 밖은 장마감.
@@ -100,7 +100,7 @@ export function marketSession(indices: Pick<MarketIndex, 'region' | 'live'>[], n
   const dow = k.getUTCDay();
   const minutes = k.getUTCHours() * 60 + k.getUTCMinutes();
   if (dow >= 1 && dow <= 5 && minutes < 9 * 60) return '장 시작 전';
-  return '장마감';
+  return '장 마감';
 }
 
 const comma = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');

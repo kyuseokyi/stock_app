@@ -6,7 +6,7 @@ export const LETTER_KEYS: LetterKey[] = ['c', 'a', 'n', 's', 'l', 'i', 'm']
 export const LETTER_NAMES: Record<LetterKey, string> = {
   c: '분기 실적',
   a: '연간 실적',
-  n: '신고가',
+  n: '신고가 근처', // 백엔드 canslim_query 와 같은 이름 — 52주 최고가의 85% 이상(경신이 아님)
   s: '거래량',
   l: '주도주',
   i: '기관·외국인',

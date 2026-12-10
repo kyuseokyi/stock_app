@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { getSocialProviders, socialStartUrl } from '../api/auth'
 import { ENABLE_GUEST_LOGIN } from '../config'
-import { errorCode, withErrorCode } from '../lib/errorCode'
+import { errorCode } from '../lib/errorCode'
 import { prepareSocialVerifier, rememberLoginReturn } from '../lib/socialLogin'
 import { useAuthStore } from '../store/auth'
 import type { SocialProvider, SocialProviders } from '../types/api'
@@ -112,8 +112,8 @@ function LoginDialog({ onClose, onSuccess, description, returnTo }: Omit<LoginMo
       setNickname('')
       onSuccess?.()
       onClose()
-    } catch (err) {
-      setError(withErrorCode('로그인에 실패했어요. 잠시 후 다시 시도해 주세요.', err))
+    } catch {
+      setError('로그인에 실패했어요. 잠시 후 다시 시도해 주세요.')
     } finally {
       setLoading(false)
     }
@@ -144,10 +144,10 @@ function LoginDialog({ onClose, onSuccess, description, returnTo }: Omit<LoginMo
             {socialError}
           </p>
         )}
-        {/* 공급자 조회 실패는 닉네임 로그인이 있어도 보인다 — 오류 코드로 원인 확인용 */}
+        {/* 공급자 조회 실패는 닉네임 로그인이 있어도 보인다 */}
         {providersState.status === 'error' && (
           <div role="alert" className="rounded-field bg-fill px-3 py-3 text-center">
-            <p className="text-sm text-danger">로그인 서버에 연결할 수 없어요. (오류: {providersState.code})</p>
+            <p className="text-sm text-danger">로그인 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.</p>
             <button
               type="button"
               onClick={() => {

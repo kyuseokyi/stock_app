@@ -429,7 +429,7 @@ function GameScreen() {
       ) : null}
       {loginPrompt ? (
         <BottomSheet title="로그인이 필요해요" onClose={() => setLoginPrompt(false)}>
-          <Text style={styles.sheetText}>내정보 탭에서 간편 로그인으로 시작하고{'\n'}시즌에 참여해 보세요.</Text>
+          <Text style={styles.sheetText}>내 정보 탭에서 간편 로그인으로 시작하고{'\n'}시즌에 참여해 보세요.</Text>
           <Button label="로그인하러 가기" onPress={goLogin} />
           <Button label="다음에 할게요" variant="secondary" onPress={() => setLoginPrompt(false)} />
         </BottomSheet>

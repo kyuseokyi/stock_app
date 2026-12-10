@@ -32,7 +32,7 @@ export function LegacyImportSheet({ preview, onClose, onDone }: Props) {
       await fn();
       onDone();
     } catch {
-      showToast('처리하지 못했어요. 다시 시도해 주세요.');
+      showToast(kind === 'import' ? '펀드를 가져오지 못했어요. 다시 시도해 주세요.' : '펀드를 버리지 못했어요. 다시 시도해 주세요.');
       busyRef.current = false;
       setBusy('');
     }

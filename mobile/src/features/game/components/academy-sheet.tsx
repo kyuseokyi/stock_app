@@ -54,7 +54,7 @@ export function AcademySheet({ onClose }: { onClose: () => void }) {
       setResult(res);
       if (res.unlocked) {
         setAcademyUnlocked(true, gen);
-        pushToast({ kind: 'info', icon: '🔓', message: '5배 레버리지가 해금됐어요' });
+        pushToast({ kind: 'info', icon: '🔓', message: '5배 레버리지가 열렸어요' });
       }
     } catch (err) {
       pushToast({ kind: 'error', icon: '⚠️', message: gameErrorMessage(err) });
@@ -82,7 +82,7 @@ export function AcademySheet({ onClose }: { onClose: () => void }) {
         </View>
       ) : null}
       {state.kind === 'ok' && state.data.unlocked && result === null ? (
-        <Text style={styles.unlockedBig}>🔓 5배 레버리지가 해금됐어요</Text>
+        <Text style={styles.unlockedBig}>🔓 5배 레버리지가 열렸어요</Text>
       ) : null}
       {state.kind === 'ok' && (!state.data.unlocked || result !== null) ? (
         <>
@@ -130,7 +130,7 @@ export function AcademySheet({ onClose }: { onClose: () => void }) {
               onPress={() => void submit()}
             />
           ) : result.unlocked ? (
-            <Text style={styles.unlocked}>🔓 5배 레버리지가 해금됐어요</Text>
+            <Text style={styles.unlocked}>🔓 5배 레버리지가 열렸어요</Text>
           ) : (
             <Button label="다시 도전" variant="secondary" onPress={retry} />
           )}

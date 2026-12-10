@@ -137,7 +137,7 @@ export default function KeywordEditor({ date, stock, onSaved, onKeyword }: Props
           </label>
           <input id={`kw-input-${stock.ticker}`} value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={onKeyDown}
             disabled={draft.length >= MAX_KEYWORDS} maxLength={MAX_LEN * MAX_KEYWORDS}
-            placeholder={draft.length >= MAX_KEYWORDS ? '최대 개수입니다' : '예: 양자내성암호, NSA권고'}
+            placeholder={draft.length >= MAX_KEYWORDS ? '최대 개수예요' : '예: 양자내성암호, NSA권고'}
             className="h-10 rounded-field bg-surface px-2 text-sm text-ink" />
           <label htmlFor={`kw-summary-${stock.ticker}`} className="text-xs text-ink-muted">한 줄 촉매 요약</label>
           <input id={`kw-summary-${stock.ticker}`} value={summary} maxLength={300} onChange={(e) => setSummary(e.target.value)}
@@ -171,7 +171,7 @@ export default function KeywordEditor({ date, stock, onSaved, onKeyword }: Props
             </ul>
           ) : (
             <p className="text-sm text-ink-muted">
-              {source === 'manual' ? '키워드를 비워 두었습니다.' : '아직 자동으로 찾은 키워드가 없습니다. 아래 검색 루틴으로 찾아 직접 적어 주세요.'}
+              {source === 'manual' ? '키워드를 비워 두었어요.' : '아직 자동으로 찾은 키워드가 없어요. 아래 검색 루틴으로 찾아 직접 적어 주세요.'}
             </p>
           )}
           {summaryShown && <p className="text-sm text-ink">{summaryShown}</p>}
@@ -186,7 +186,7 @@ export default function KeywordEditor({ date, stock, onSaved, onKeyword }: Props
           )}
         </div>
       )}
-      <p className="text-xs text-ink-muted">기사 제목·공시로 자동 추출합니다(본문·네이버 검색 결과는 쓰지 않음). 수정하면 날짜별로 남습니다.</p>
+      <p className="text-xs text-ink-muted">기사 제목·공시로 자동 추출해요(본문·네이버 검색 결과는 쓰지 않음). 수정하면 날짜별로 남아요.</p>
     </section>
   )
 }

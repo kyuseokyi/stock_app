@@ -14,7 +14,7 @@ type Load<T> = { kind: 'loading' } | { kind: 'error'; message: string } | { kind
 
 function rewardLabel(q: Quest): string {
   if (q.reward_cash !== null) return `+${formatWon(q.reward_cash)}`;
-  if (q.reward_badge !== null) return '🏅 뱃지';
+  if (q.reward_badge !== null) return '🏅 배지';
   return '';
 }
 
@@ -133,7 +133,7 @@ export function QuestSheet({ onClose }: { onClose: () => void }) {
           ))}
           {state.data.badges.length > 0 ? (
             <View style={styles.badges}>
-              <Text style={styles.badgeTitle}>보유 뱃지</Text>
+              <Text style={styles.badgeTitle}>보유 배지</Text>
               <View style={styles.badgeRow}>
                 {state.data.badges.map((b) => (
                   <Text key={b.code} style={styles.badge}>

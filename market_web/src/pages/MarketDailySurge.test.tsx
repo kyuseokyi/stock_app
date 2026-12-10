@@ -138,21 +138,21 @@ describe('MarketDailySurge', () => {
   it('집계된 날짜가 없으면 안내', async () => {
     api.listDates.mockResolvedValue([])
     renderWithClient(<MarketDailySurge />)
-    expect(await screen.findByText(/아직 집계된 날짜가 없습니다/)).toBeTruthy()
+    expect(await screen.findByText(/아직 집계된 날짜가 없어요/)).toBeTruthy()
     expect(api.listStocks).not.toHaveBeenCalled()
   })
 
   it('날짜를 못 받으면 오류 안내', async () => {
     api.listDates.mockRejectedValue(new Error('x'))
     renderWithClient(<MarketDailySurge />)
-    expect(await screen.findByText('자료를 불러오지 못했습니다.')).toBeTruthy()
+    expect(await screen.findByText('급등락 목록을 불러오지 못했어요.')).toBeTruthy()
   })
 
   it('목록을 못 받으면 오류 안내', async () => {
     api.listDates.mockResolvedValue([D1])
     api.listStocks.mockRejectedValue(new Error('x'))
     renderWithClient(<MarketDailySurge />)
-    expect(await screen.findByText('자료를 불러오지 못했습니다.')).toBeTruthy()
+    expect(await screen.findByText('급등락 목록을 불러오지 못했어요.')).toBeTruthy()
   })
 
   it('보기를 급등주로 바꾸면 종목 표', async () => {
@@ -232,7 +232,7 @@ describe('MarketDailySurge', () => {
       .mockResolvedValueOnce(stocksPage([stock('009540', '조선')]))
     renderWithClient(<MarketDailySurge />)
     await inTable(/삼성전자/)
-    fireEvent.click(screen.getByRole('button', { name: '새로 고침' }))
+    fireEvent.click(screen.getByRole('button', { name: '새로고침' }))
     expect(await inTable(/조선/)).toBeTruthy()
     expect(api.listDates).toHaveBeenCalledTimes(2)
   })
@@ -288,7 +288,7 @@ describe('MarketDailySurge', () => {
     const stocksBefore = api.listStocks.mock.calls.length
     fireEvent.click(screen.getByRole('button', { name: '집계 실행' }))
     await waitFor(() => expect(showToast).toHaveBeenCalledWith(
-      "2026-11-26 집계를 시작했습니다. 3~5분 뒤 '새로 고침'을 누르세요.", { icon: '🔄' }))
+      "2026-11-26 집계를 시작했어요. 3~5분 뒤 '새로고침'을 누르세요.", { icon: '🔄' }))
     expect(api.rebuild).toHaveBeenCalledWith('2026-11-26')
     await waitFor(() => expect((screen.getByRole('button', { name: '집계 실행' }) as HTMLButtonElement).disabled).toBe(false))
     fireEvent.click(screen.getByRole('button', { name: '집계 실행' }))
@@ -314,8 +314,8 @@ describe('MarketDailySurge', () => {
     expect(api.getStockDetail).toHaveBeenCalledTimes(2)
     expect(screen.getAllByText('삼성전자').length).toBeGreaterThan(0)
     expect(within(sheet).getByText('수출 호조')).toBeTruthy()
-    expect(screen.queryByText('자료를 불러오지 못했습니다.')).toBeNull()
-    expect(within(sheet).queryByText('상세를 불러오지 못했습니다.')).toBeNull()
+    expect(screen.queryByText('급등락 목록을 불러오지 못했어요.')).toBeNull()
+    expect(within(sheet).queryByText('종목·테마 상세를 불러오지 못했어요.')).toBeNull()
   })
 
   it('원인 키워드 배지를 누르면 그 키워드로 첫 쪽부터 다시 받고, 칩으로 해제한다', async () => {

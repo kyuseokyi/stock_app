@@ -53,7 +53,7 @@ function MarketReferenceBody({ access }: { access: MarketAccessFlags | null }) {
   const source = homeMacroSourceLine(macro)
 
   return (
-    <Section title="오늘 시장 참고" more={{ to: '/market', label: '시장 더보기 ›' }}>
+    <Section title="오늘 시장 참고" more={{ to: '/market', label: '시장 더 보기 ›' }}>
 
       {load.state === 'loading' && (
         <div aria-busy="true" className="grid grid-cols-2 gap-2 sm:grid-cols-4">

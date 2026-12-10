@@ -118,7 +118,7 @@ function RulesBody({ rules, season }: { rules: GameRules; season: Pick<Season, '
             <Bullet>원금 회수 — 수익 중일 때 원금만큼 돌려받고 수익금은 계속 보유</Bullet>
           </>
         ) : (
-          <Bullet>직접 청산 — 원할 때 즉시 전액 청산</Bullet>
+          <Bullet>직접 청산 — 원할 때 즉시 전량 청산</Bullet>
         )}
         <Bullet>손절·익절 — 정해 둔 가격에 닿으면 자동으로</Bullet>
         <Bullet>자동 청산 — 수익률이 {marginRoi}에 닿으면</Bullet>

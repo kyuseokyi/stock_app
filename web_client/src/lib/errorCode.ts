@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-// 사용자 오류 문구 끝에 붙이는 짧은 진단 코드 — 캡처 한 장으로 원인을 가를 수 있게.
+// 짧은 진단 코드 — 원인 구분용(사용자 화면 문구에는 붙이지 않는다).
 //   NETWORK  : 응답 자체를 못 받음(연결 실패·CORS·사전요청 차단·보안 검사 페이지 등)
 //   TIMEOUT  : 시간 초과
 //   HTTP 403 : 서버(또는 Cloudflare)가 상태 코드로 응답
@@ -17,11 +17,6 @@ export function errorCode(err: unknown): string {
   }
   if (err instanceof Error && err.name) return err.name
   return 'UNKNOWN'
-}
-
-/** "메시지 (오류: NETWORK · blog.haezean.com)" */
-export function withErrorCode(message: string, err: unknown): string {
-  return `${message} (오류: ${errorCode(err)})`
 }
 
 /** 요청 대상 표시 — 다른 도메인이면 호스트, 같은 도메인 프록시(/_api/blog…)면 "호스트/_api/blog" */

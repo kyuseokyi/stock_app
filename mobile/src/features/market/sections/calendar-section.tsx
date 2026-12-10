@@ -32,7 +32,7 @@ export function CalendarSection() {
           refreshControl={<RefreshControl refreshing={refreshing || (c.loading && c.upcoming.length + c.past.length > 0)} onRefresh={onRefresh} />}
         >
           {c.error ? (
-            <ListState mode="error" title="일정을 불러오지 못했어요" hint={`잠시 후 다시 시도해 주세요 (오류: ${c.error})`} onRetry={c.reload} />
+            <ListState mode="error" title="일정을 불러오지 못했어요" hint="잠시 후 다시 시도해 주세요" onRetry={c.reload} />
           ) : (
             <>
               {c.past.length > 0 ? (

@@ -63,7 +63,7 @@ export default function ScreenDatasetStatus({ datasetKey, label, load, unit, nam
         to="/status"
         className="flex shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-brand hover:bg-slate-50"
       >
-        수집 현황에서 재계산 →
+        데이터 현황에서 재계산 →
       </Link>
     </div>
   )

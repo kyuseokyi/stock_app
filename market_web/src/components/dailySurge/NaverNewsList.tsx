@@ -27,7 +27,7 @@ export default function NaverNewsList({ kind, date, target, variant = 'feature' 
       </div>
       {state === 'loading' && <p className="text-sm text-ink-muted">뉴스를 불러오는 중…</p>}
       {(state === 'failed' || (state === 'ok' && data?.unavailable)) && (
-        <p className="text-sm text-ink-muted">뉴스가 없거나 불러오지 못했습니다.</p>
+        <p className="text-sm text-ink-muted">뉴스가 없거나 불러오지 못했어요.</p>
       )}
       {state === 'ok' && data && !data.unavailable && (
         <ul className="flex flex-col">
@@ -50,7 +50,7 @@ export default function NaverNewsList({ kind, date, target, variant = 'feature' 
         </ul>
       )}
       <p className="text-xs text-ink-muted">
-        받은 순서 그대로 보여 주고 저장하지 않습니다. 배지: 장전 = 직전 거래일 15:30~09:00, 장중 = 09:00~15:30, 장후 = 15:30 이후.
+        받은 순서 그대로 보여 주고 저장하지 않아요. 배지: 장전 = 직전 거래일 15:30~09:00, 장중 = 09:00~15:30, 장후 = 15:30 이후.
       </p>
     </section>
   )

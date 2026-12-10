@@ -38,7 +38,7 @@ export default function BootstrapProgressPanel({
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-sm font-semibold text-slate-800">
           초기 데이터 준비 — {title}
-          {interrupted && <span className="ml-2 text-xs font-normal text-red-600">끝나지 않고 멈췄어요. 다시 실행하면 이어서 채워져요</span>}
+          {interrupted && <span className="ml-2 text-xs font-normal text-red-600">끝나지 않고 멈췄어요. 다시 실행하면 1단계부터 다시 돌아요(이미 받은 데이터는 덮어써요)</span>}
         </p>
         <p className="text-xs text-slate-400">
           시작 {formatDateTime(progress.started_at)}

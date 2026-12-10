@@ -65,11 +65,11 @@ export function indexHeaderBasis(indices: IndexClock[]): string | null {
   return latest ? `지수 ${formatShortDate(latest)} 15:30 기준` : null
 }
 
-export type MarketSession = '정규장' | '장 시작 전' | '장마감'
+export type MarketSession = '정규장' | '장 시작 전' | '장 마감'
 
 /**
- * 장운영 뱃지 — 국내 지수가 장중 값(live)이면 정규장, 아니면 평일 09:00 전은 '장 시작 전', 그 밖은 장마감.
- * 국내 지수가 하나도 없으면(개요 미수신) null — 잘못된 '장마감' 표시를 막는다.
+ * 장운영 뱃지 — 국내 지수가 장중 값(live)이면 정규장, 아니면 평일 09:00 전은 '장 시작 전', 그 밖은 장 마감.
+ * 국내 지수가 하나도 없으면(개요 미수신) null — 잘못된 '장 마감' 표시를 막는다.
  */
 export function marketSession(indices: Pick<MarketIndex, 'region' | 'live'>[], now: Date = new Date()): MarketSession | null {
   const kr = indices.filter((i) => i.region === 'KR')
@@ -79,7 +79,7 @@ export function marketSession(indices: Pick<MarketIndex, 'region' | 'live'>[], n
   const dow = k.getUTCDay()
   const minutes = k.getUTCHours() * 60 + k.getUTCMinutes()
   if (dow >= 1 && dow <= 5 && minutes < 9 * 60) return '장 시작 전'
-  return '장마감'
+  return '장 마감'
 }
 
 const comma = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
@@ -98,9 +98,9 @@ export function formatEok(won: number): string {
   return r === 0 ? '0억' : `${sign}${r.toFixed(1)}억`
 }
 
-const FLOW_SOURCE_LABEL: Record<FlowSource, string> = { kiwoom: '키움', pykrx: 'KRX(pykrx)', kis: 'KIS' }
+const FLOW_SOURCE_LABEL: Record<FlowSource, string> = { kiwoom: '키움', pykrx: 'KRX', kis: 'KIS' }
 
-/** 수급 전광판 캡션 — '10.30 기준 · 출처 KRX(pykrx)'. 둘 다 없으면 null */
+/** 수급 전광판 캡션 — '10.30 기준 · 출처 KRX'. 둘 다 없으면 null */
 export function flowCaption(flow: Pick<InvestorFlow, 'date' | 'source'>): string | null {
   const parts = [
     flow.date ? `${formatShortDate(flow.date)} 기준` : null,

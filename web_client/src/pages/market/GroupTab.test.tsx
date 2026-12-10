@@ -58,7 +58,7 @@ describe('GroupTab', () => {
   it('실패하면 오류 안내', async () => {
     getMarketGroups.mockRejectedValue(new Error('x'))
     renderWithClient(<GroupTab kind="theme" />)
-    expect(await screen.findByText('불러오지 못했어요')).toBeTruthy()
+    expect(await screen.findByText('테마 순위를 불러오지 못했어요')).toBeTruthy()
   })
 
   it('기간을 바꾸면 그 기간으로 다시 불러온다', async () => {
@@ -101,10 +101,10 @@ describe('GroupTab', () => {
   it('실패 뒤 탭 복귀 재조회가 성공하면 목록을 보여 준다', async () => {
     getMarketGroups.mockRejectedValueOnce(new Error('x')).mockResolvedValueOnce(ranking('2026-11-26', 1, ['back']))
     renderWithClient(<GroupTab kind="theme" />)
-    await screen.findByText('불러오지 못했어요')
+    await screen.findByText('테마 순위를 불러오지 못했어요')
     await returnToTabAfterIdle()
     expect(await screen.findByText('테마back')).toBeTruthy()
-    expect(screen.queryByText('불러오지 못했어요')).toBeNull()
+    expect(screen.queryByText('테마 순위를 불러오지 못했어요')).toBeNull()
   })
 
   it('캐시된 데이터가 있을 때 재조회가 실패해도 목록이 그대로', async () => {
@@ -114,6 +114,6 @@ describe('GroupTab', () => {
     await refetchActiveFailing(client, () => getMarketGroups.mockRejectedValue(new Error('x')))
     expect(getMarketGroups).toHaveBeenCalledTimes(2)
     expect(screen.getByText('테마a')).toBeTruthy()
-    expect(screen.queryByText('불러오지 못했어요')).toBeNull()
+    expect(screen.queryByText('테마 순위를 불러오지 못했어요')).toBeNull()
   })
 })

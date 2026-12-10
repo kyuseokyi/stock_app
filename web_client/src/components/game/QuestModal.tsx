@@ -13,7 +13,7 @@ type Load<T> = { kind: 'loading' } | { kind: 'error'; message: string } | { kind
 
 function rewardLabel(q: Quest): string {
   if (q.reward_cash !== null) return `+${formatKrw(q.reward_cash)}`
-  if (q.reward_badge !== null) return '🏅 뱃지'
+  if (q.reward_badge !== null) return '🏅 배지'
   return ''
 }
 
@@ -133,7 +133,7 @@ export default function QuestModal({ onClose }: { onClose: () => void }) {
           ))}
           {state.data.badges.length > 0 && (
             <div className="pt-2">
-              <p className="mb-2 text-sm font-semibold text-ink">보유 뱃지</p>
+              <p className="mb-2 text-sm font-semibold text-ink">보유 배지</p>
               <div className="flex flex-wrap gap-2">
                 {state.data.badges.map((b) => (
                   <Chip key={b.code} active>

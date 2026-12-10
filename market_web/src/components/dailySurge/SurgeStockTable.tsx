@@ -116,7 +116,7 @@ function MobileList({ items, selected, onSelect, onKeyword }: ListProps) {
 export default function SurgeStockTable({ items, selected, onSelect, sort, order, onSort, onKeyword }: Props) {
   const sp = { sort, order, onSort }
   if (items.length === 0) {
-    return <p className="rounded-card bg-surface p-6 text-center text-sm text-ink-muted">조건에 맞는 종목이 없습니다.</p>
+    return <p className="rounded-card bg-surface p-6 text-center text-sm text-ink-muted">조건에 맞는 종목이 없어요.</p>
   }
   return (
     <>

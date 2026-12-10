@@ -64,7 +64,7 @@ export default function TermsPage() {
         <ul>
           <li>계정은 본인만 사용해야 하며, 다른 사람에게 빌려주거나 넘길 수 없습니다.</li>
           <li>
-            이용자는 언제든지 앱이나 웹의 내정보에서 탈퇴할 수 있습니다(
+            이용자는 언제든지 앱이나 웹의 내 정보에서 탈퇴할 수 있습니다(
             <Link to="/account-deletion" className={linkClass}>계정 삭제 안내</Link>). 개인정보 처리는{' '}
             <Link to="/privacy" className={linkClass}>개인정보처리방침</Link>을 따릅니다.
           </li>
@@ -82,7 +82,7 @@ export default function TermsPage() {
       <PolicySection title="7. 약관의 변경과 문의">
         <p>
           약관을 바꾸면 시행 7일 전부터 서비스 안에서 알리고, 바뀐 약관에 다시 동의를 받을 수 있습니다. 이 약관은 대한민국 법을
-          따릅니다. 문의는 <SupportMail /> 로 보내 주세요.
+          따릅니다. 문의는 <SupportMail /> 로 보내 주시기 바랍니다.
         </p>
       </PolicySection>
     </PolicyArticle>

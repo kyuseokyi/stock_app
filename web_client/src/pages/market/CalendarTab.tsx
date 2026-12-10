@@ -59,7 +59,7 @@ export default function CalendarTab() {
           </button>
         ))}
       </div>
-      {state === 'failed' && <Card><EmptyState emoji="⚠️" title="일정을 불러오지 못했어요" description="잠시 뒤 다시 시도해 주세요." /></Card>}
+      {state === 'failed' && <Card><EmptyState emoji="⚠️" title="일정을 불러오지 못했어요" description="잠시 후 다시 시도해 주세요." /></Card>}
       {state === 'loading' && <ListSkeleton rows={5} label="일정을 불러오고 있어요" />}
       {state === 'ready' && (
         <Card className="space-y-4">

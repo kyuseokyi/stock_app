@@ -213,7 +213,7 @@ export function EduDailyGameScreen() {
       </ScrollView>
       {loginPrompt ? (
         <BottomSheet title="로그인이 필요해요" onClose={() => setLoginPrompt(false)}>
-          <Text style={styles.sheetText}>내정보 탭에서 간편 로그인으로 시작하고{'\n'}오늘의 종가 게임에 참가해 보세요.</Text>
+          <Text style={styles.sheetText}>내 정보 탭에서 간편 로그인으로 시작하고{'\n'}오늘의 종가 게임에 참가해 보세요.</Text>
           <Button label="로그인하러 가기" onPress={goLogin} />
           <Button label="다음에 할게요" variant="secondary" onPress={() => setLoginPrompt(false)} />
         </BottomSheet>

@@ -149,7 +149,7 @@ export function CommentMenuSheet({ comment, actions, onClose, onChanged }: Props
         <>
           <Text style={styles.body}>
             {comment.authorName ? `${comment.authorName} 님을` : '이 사용자를'} 차단할까요?{'\n'}
-            차단하면 이 사용자의 댓글이 보이지 않아요. 내정보 › 차단한 사용자에서 해제할 수 있어요.
+            차단하면 이 사용자의 댓글이 보이지 않아요. 내 정보 › 차단한 사용자에서 해제할 수 있어요.
           </Text>
           {error ? <Text style={styles.error}>{error}</Text> : null}
           <DangerButton label="차단하기" onPress={submitBlock} submitting={submitting} />

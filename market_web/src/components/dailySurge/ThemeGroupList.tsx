@@ -16,7 +16,7 @@ function Section({ title, sub, tone, items, selected, onSelect }: {
       <h2 className={`text-base font-bold ${tone === 'up' ? 'text-up' : 'text-down'}`}>
         {title} <span className="text-sm font-normal text-ink-muted">{sub}</span>
       </h2>
-      {items.length === 0 && <p className="text-sm text-ink-muted">해당 묶음이 없습니다.</p>}
+      {items.length === 0 && <p className="text-sm text-ink-muted">해당 묶음이 없어요.</p>}
       {items.map((g) => {
         const on = selected?.themeId === g.theme_id && selected.direction === g.direction
         return (

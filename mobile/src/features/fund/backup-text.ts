@@ -10,7 +10,7 @@ export function errorText(e: unknown): string {
   if (isDriveError(e, 'invalid')) return 'Drive 백업 파일을 읽을 수 없어요. 덮어쓰지 않았어요.';
   if (isDriveError(e, 'network')) return '연결을 확인하고 다시 시도해 주세요.';
   if (isDriveError(e, 'unverified')) return 'Google 계정을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.';
-  return '처리하지 못했어요. 다시 시도해 주세요.';
+  return 'Google Drive 백업 작업을 마치지 못했어요. 다시 시도해 주세요.';
 }
 
 /** 연결+복원 결과. 취소는 빈 문자열(아무것도 띄우지 않음) */

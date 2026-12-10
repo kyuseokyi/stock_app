@@ -172,7 +172,7 @@ function StockDetailBody({ ticker, fallbackName }: { ticker: string; fallbackNam
       {view === 'error' ? (
         <View style={styles.card}>
           <Text style={styles.msgTitle}>종목 정보를 불러오지 못했어요</Text>
-          <Text style={styles.meta}>잠시 후 다시 시도해 주세요 (오류: {score.error})</Text>
+          <Text style={styles.meta}>잠시 후 다시 시도해 주세요</Text>
           <Pressable onPress={() => void score.reload()} accessibilityRole="button" style={styles.retry}>
             <Text style={styles.retryText}>다시 시도</Text>
           </Pressable>

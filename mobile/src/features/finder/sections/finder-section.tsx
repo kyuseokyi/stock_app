@@ -56,7 +56,7 @@ export function FinderSection({ onOpenStock }: { onOpenStock: (ticker: string, n
           onEndReachedThreshold={0.4}
           ListEmptyComponent={
             view === 'error' ? (
-              <ListState mode="error" title="조건검색을 불러오지 못했어요" hint={`잠시 후 다시 시도해 주세요 (오류: ${r.error})`} onRetry={r.reload} />
+              <ListState mode="error" title="조건검색을 불러오지 못했어요" hint="잠시 후 다시 시도해 주세요" onRetry={r.reload} />
             ) : view === 'preparing' ? (
               <ListState mode="empty" emoji="🛠️" title="조건검색 데이터를 준비하고 있어요" hint="매일 장 마감 후 계산돼요" />
             ) : (

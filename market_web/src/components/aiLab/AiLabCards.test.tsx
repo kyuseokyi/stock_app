@@ -48,7 +48,7 @@ describe('ReportCard', () => {
     expect(details!.open).toBe(false)
     expect(within(details as HTMLElement).getByText('상세 시나리오·인과 사슬 보기')).toBeTruthy()
     expect(within(details as HTMLElement).getByText('보안 수주')).toBeTruthy()
-    expect(within(details as HTMLElement).getByText(/3시나리오 기대값/)).toBeTruthy()
+    expect(within(details as HTMLElement).getByText(/3시나리오 기댓값/)).toBeTruthy()
     // 순서: 요약 → 가설 → DART → 가치 해석 → 상세
     const text = card.textContent ?? ''
     const idx = ['3줄 요약', '투자 가설', 'DART 공시 촉매 랭킹', '항목별 해석', '상세 시나리오'].map((t) => text.indexOf(t))

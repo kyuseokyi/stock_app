@@ -40,7 +40,7 @@ export default function ReportHistory({ reloadKey, selectedId, onOpen }: {
         <div className="flex items-center gap-2">
           <h2 className="text-base font-bold text-ink">리포트 히스토리</h2>
           <button type="button" onClick={() => setRefresh((x) => x + 1)}
-            className="h-9 rounded-btn bg-fill px-3 text-xs text-ink">새로 고침</button>
+            className="h-9 rounded-btn bg-fill px-3 text-xs text-ink">새로고침</button>
         </div>
         <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); applyFilter(filterInput) }}>
           <label htmlFor="ai-lab-history-ticker" className="sr-only">종목코드로 거르기</label>
@@ -55,9 +55,9 @@ export default function ReportHistory({ reloadKey, selectedId, onOpen }: {
         </form>
       </div>
       {state === 'loading' && <p className="text-sm text-ink-muted">불러오는 중…</p>}
-      {state === 'failed' && <p className="text-sm text-danger">히스토리를 불러오지 못했습니다.</p>}
+      {state === 'failed' && <p className="text-sm text-danger">히스토리를 불러오지 못했어요.</p>}
       {state === 'ok' && data && data.items.length === 0 && (
-        <p className="text-sm text-ink-muted">{ticker ? `${ticker} 리포트가 없습니다.` : '아직 저장된 리포트가 없습니다.'}</p>
+        <p className="text-sm text-ink-muted">{ticker ? `${ticker} 리포트가 없어요.` : '아직 저장된 리포트가 없어요.'}</p>
       )}
       {state === 'ok' && data && data.items.length > 0 && (
         <ul className="flex flex-col divide-y divide-line">

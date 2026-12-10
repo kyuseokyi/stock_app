@@ -11,7 +11,7 @@ export const RATIO_MORE: readonly Ratio[] = [0.1, 0.2, 0.3, 0.4, 0.6, 0.7, 0.75,
 export const STOP_LOSS_PCTS: readonly number[] = [0.03, 0.05, 0.1, 0.15, 0.2]
 /** 익절 — 진입가 대비 주가 유리한 방향 % */
 export const TAKE_PROFIT_PCTS: readonly number[] = [0.05, 0.1, 0.2, 0.3, 0.5]
-/** 강제청산 임계(수익률 -80%, backend MARGIN_CALL_ROI_PCT) */
+/** 자동 청산 임계(수익률 -80%, backend MARGIN_CALL_ROI_PCT) */
 export const MARGIN_CALL_ROI = 0.8
 
 const pctNum = (f: number): number => Math.round(f * 100)
@@ -25,12 +25,12 @@ export const takeProfitLabel = (p: number | null): string => (p === null ? '없�
 export function slTpHint(sl: number | null, tp: number | null, leverage: number): string {
   if (sl === null && tp === null) return '손절·익절 %는 진입가 대비 주가 변동 기준이에요'
   if (sl !== null && sl * leverage >= MARGIN_CALL_ROI) {
-    return `${leverage}x에선 주가 -${pctNum(sl)}% 전에 강제청산(수익률 -80%)이 먼저 일어나요`
+    return `${leverage}배에선 주가 -${pctNum(sl)}% 전에 자동 청산(수익률 -80%)이 먼저 일어나요`
   }
   const parts: string[] = []
   if (sl !== null) parts.push(`손절 약 -${pctNum(sl * leverage)}%`)
   if (tp !== null) parts.push(`익절 약 +${pctNum(tp * leverage)}%`)
-  return `주가 기준 · ${leverage}x 수익률 ${parts.join(' / ')}`
+  return `주가 기준 · ${leverage}배 수익률 ${parts.join(' / ')}`
 }
 
 /** 포지션 카드 한 줄: '손절 67,640원 · 익절 —'. 둘 다 없으면 null */
@@ -40,6 +40,6 @@ export function slTpLine(sl: number | null, tp: number | null): string | null {
   return `손절 ${fmt(sl)} · 익절 ${fmt(tp)}`
 }
 
-/** 하단 고정 주문바(모바일 폭)의 설정 요약 한 줄: '25% · 1x · 손절 없음 · 익절 없음' */
+/** 하단 고정 주문바(모바일 폭)의 설정 요약 한 줄: '25% · 1배 · 손절 없음 · 익절 없음' */
 export const orderSummary = (ratio: Ratio, leverage: number, sl: number | null, tp: number | null): string =>
-  `${ratioLabel(ratio)} · ${leverage}x · 손절 ${stopLossLabel(sl)} · 익절 ${takeProfitLabel(tp)}`
+  `${ratioLabel(ratio)} · ${leverage}배 · 손절 ${stopLossLabel(sl)} · 익절 ${takeProfitLabel(tp)}`

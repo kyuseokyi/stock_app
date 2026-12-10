@@ -9,7 +9,7 @@ export default function NewsCard({ ticker, date }: { ticker: string; date: strin
         <h2 className="text-base font-bold text-ink">네이버 뉴스</h2>
         <span className="rounded-full bg-fill px-2 py-0.5 text-xs font-medium text-ink">AI 분석에 쓰지 않음</span>
       </div>
-      <p className="text-xs text-ink-muted">AI 리포트와 별개입니다. 검색 결과를 받은 그대로 원문 링크만 보여 주며 저장·요약하지 않습니다.</p>
+      <p className="text-xs text-ink-muted">AI 리포트와 별개예요. 검색 결과를 받은 그대로 원문 링크만 보여 주고 저장·요약하지 않아요.</p>
       <NaverNewsList kind="stock" date={date} target={ticker} />
     </section>
   )

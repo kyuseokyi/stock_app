@@ -59,7 +59,7 @@ function BlockedUsersBody() {
 
   return (
     <div>
-      <PageHeader title="차단한 사용자" back={{ to: '/me', label: '내정보' }} className="mb-5" />
+      <PageHeader title="차단한 사용자" back={{ to: '/me', label: '내 정보' }} className="mb-5" />
       {failed ? (
         <div className="py-10 text-center">
           <p className="text-sm text-ink-muted">차단 목록을 불러오지 못했어요.</p>
