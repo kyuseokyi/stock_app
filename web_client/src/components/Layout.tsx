@@ -88,7 +88,7 @@ export default function Layout() {
               {/* 내정보(/me) — 하단 탭에서 헤더 우측으로 옮김. 로그인 여부와 상관없이 항상(약관·정책 링크도 여기서 찾는다) */}
               <Link
                 to="/me"
-                aria-label="내정보"
+                aria-label="내 정보"
                 aria-current={section === 'me' ? 'page' : undefined}
                 className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition hover:bg-fill hover:text-ink ${
                   section === 'me' ? 'text-accent' : 'text-ink-muted'

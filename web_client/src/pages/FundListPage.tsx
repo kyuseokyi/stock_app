@@ -60,7 +60,7 @@ function FundListBody({ uid }: { uid: number }) {
       setUrl('')
       setError('')
     } catch (err) {
-      setError(isFundError(err, 'input') ? err.message : '저장하지 못했어요. 다시 시도해 주세요.')
+      setError(isFundError(err, 'input') ? err.message : '펀드를 저장하지 못했어요. 다시 시도해 주세요.')
     }
   }
 
@@ -68,7 +68,7 @@ function FundListBody({ uid }: { uid: number }) {
     if (!window.confirm(`${displayName(f)}을(를) 목록에서 지울까요?`)) return
     const next = removeFund(funds, f.id)
     if (!saveFunds(next, uid)) {
-      showToast('지우지 못했어요. 다시 시도해 주세요.')
+      showToast('펀드를 지우지 못했어요. 다시 시도해 주세요.')
       return
     }
     deleteCache(f.id)
@@ -98,7 +98,7 @@ function FundListBody({ uid }: { uid: number }) {
   return (
     <div>
       <PageHeader
-        back={{ to: '/me', label: '내정보' }}
+        back={{ to: '/me', label: '내 정보' }}
         className="mb-5"
         title={
           <>

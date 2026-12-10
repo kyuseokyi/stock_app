@@ -6,7 +6,7 @@ import CommentMenuModal from '../components/CommentMenuModal'
 import { commentErrorMessage, commentMenu, commentView, errorParts } from '../lib/commentActions'
 import { useBoardStore } from '../store/boards'
 import { useAuthStore } from '../store/auth'
-import { isNotFound, withErrorCode } from '../lib/errorCode'
+import { isNotFound } from '../lib/errorCode'
 import { formatKstShort } from '../lib/format'
 import LoginModal from '../components/LoginModal'
 import Card from '../components/ui/Card'
@@ -55,7 +55,7 @@ export default function PostDetailPage() {
       })
       .catch((err) => {
         if (isNotFound(err)) setNotFound(true)
-        else setError(withErrorCode('게시글을 불러오지 못했어요.', err))
+        else setError('게시글을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.')
       })
       .finally(() => setLoading(false))
   }, [id])

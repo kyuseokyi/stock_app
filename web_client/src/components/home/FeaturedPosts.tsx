@@ -1,7 +1,6 @@
 import { type ReactNode, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { listBlogs } from '../../api/blog'
-import { withErrorCode } from '../../lib/errorCode'
 import type { BlogListOut } from '../../types/api'
 import Section from '../ui/Section'
 import { Skeleton } from '../ui/Skeleton'
@@ -35,7 +34,7 @@ export default function FeaturedPosts({
   useEffect(() => {
     listBlogs({ featured: true, size: limit })
       .then((res) => setItems(res.items))
-      .catch((err) => setError(withErrorCode('추천 글을 불러오지 못했어요.', err)))
+      .catch(() => setError('추천 글을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'))
       .finally(() => setLoading(false))
   }, [limit])
 

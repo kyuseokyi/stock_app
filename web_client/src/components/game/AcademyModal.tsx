@@ -46,7 +46,7 @@ export default function AcademyModal({ onClose }: { onClose: () => void }) {
       setResult(res)
       if (res.unlocked) {
         setAcademyUnlocked(true, gen)
-        pushToast({ kind: 'info', icon: '🔓', message: '5배 레버리지가 해금됐어요' })
+        pushToast({ kind: 'info', icon: '🔓', message: '5배 레버리지가 열렸어요' })
       }
     } catch (err) {
       pushToast({ kind: 'error', icon: '⚠️', message: gameErrorMessage(err) })
@@ -72,7 +72,7 @@ export default function AcademyModal({ onClose }: { onClose: () => void }) {
         </div>
       )}
       {state.kind === 'ok' && state.data.unlocked && result === null && (
-        <p className="py-10 text-center font-semibold text-ink">🔓 5배 레버리지가 해금됐어요</p>
+        <p className="py-10 text-center font-semibold text-ink">🔓 5배 레버리지가 열렸어요</p>
       )}
       {state.kind === 'ok' && (!state.data.unlocked || result !== null) && (
         <div className="space-y-3">
@@ -121,7 +121,7 @@ export default function AcademyModal({ onClose }: { onClose: () => void }) {
               제출
             </Button>
           ) : result.unlocked ? (
-            <p className="text-center font-semibold text-brand-strong">🔓 5배 레버리지가 해금됐어요</p>
+            <p className="text-center font-semibold text-brand-strong">🔓 5배 레버리지가 열렸어요</p>
           ) : (
             <Button full variant="secondary" onClick={retry}>
               다시 도전

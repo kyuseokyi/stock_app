@@ -149,7 +149,7 @@ export default function CommentMenuModal({ comment, actions, onClose, onChanged 
             {comment.author_name ? `${comment.author_name} 님을` : '이 사용자를'} 차단할까요?
           </p>
           <p className="mt-1 text-sm text-ink-muted">
-            차단하면 이 사용자의 댓글이 보이지 않아요. 내정보 › 차단한 사용자에서 해제할 수 있어요.
+            차단하면 이 사용자의 댓글이 보이지 않아요. 내 정보 › 차단한 사용자에서 해제할 수 있어요.
           </p>
           {errorLine}
           <div className="mt-4 flex flex-col gap-2">

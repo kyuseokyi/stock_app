@@ -91,7 +91,7 @@ export default function GroupTab({ kind }: { kind: GroupKind }) {
       </Card>
 
       {state === 'failed' && (
-        <Card><EmptyState emoji="⚠️" title="불러오지 못했어요" description="잠시 뒤 다시 시도해 주세요." /></Card>
+        <Card><EmptyState emoji="⚠️" title={`${TEXT[kind].title} 순위를 불러오지 못했어요`} description="잠시 후 다시 시도해 주세요." /></Card>
       )}
       {state === 'loading' && <ListSkeleton />}
       {state === 'ready' && date === null && (

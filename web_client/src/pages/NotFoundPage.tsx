@@ -13,7 +13,7 @@ export default function NotFoundPage() {
       action={
         <div className="flex gap-2">
           <Button onClick={() => navigate('/')}>홈으로</Button>
-          <Button variant="secondary" onClick={() => navigate('/market')}>마켓</Button>
+          <Button variant="secondary" onClick={() => navigate('/market')}>시장</Button>
         </div>
       }
     />

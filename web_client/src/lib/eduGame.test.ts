@@ -89,7 +89,7 @@ describe('actionSummary (제출한 결정 요약)', () => {
   it('1배는 배율 생략, 관망·전량 청산은 행동만', () => {
     expect(actionSummary({ ...base, action_type: 'ENTER_SHORT', ratio: 1, stop_loss_price: 51_500, take_profit_price: 47_500 }))
       .toBe('📉 하락 · 비중 100% · 손절 51,500 / 익절 47,500')
-    expect(actionSummary({ ...base, action_type: 'HOLD_WATCH' })).toBe('👀 홀드')
+    expect(actionSummary({ ...base, action_type: 'HOLD_WATCH' })).toBe('👀 관망')
     expect(actionSummary({ ...base, action_type: 'FULL_CLOSE', stop_loss_price: 1, take_profit_price: 2 })).toBe('🚪 전량 청산')
   })
   it('모르는 행동은 원문', () => {
@@ -116,8 +116,8 @@ describe('서버 오류 → 문구·코드', () => {
     expect(eduErrorMessage(e)).toBe('교육용 종가 게임이 지금은 닫혀 있어요.')
     expect(eduErrorCode(e)).toBeNull()
   })
-  it('그 밖에는 기본 문구 + 진단 코드', () => {
-    expect(eduErrorMessage(axiosErr(500, {}), '실패')).toMatch(/^실패 \(오류: HTTP 500/)
+  it('그 밖에는 기본 문구만(진단 코드는 화면에 붙이지 않는다)', () => {
+    expect(eduErrorMessage(axiosErr(500, {}), '실패')).toBe('실패')
     expect(shouldReloadAfterError('INSUFFICIENT_CASH')).toBe(false)
     expect(shouldReloadAfterError('STALE_DAY')).toBe(true) // 새 종가 봉이 열림 — 잠그지 않고 state 갱신
   })

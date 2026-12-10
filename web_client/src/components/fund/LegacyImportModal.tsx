@@ -18,14 +18,14 @@ export default function LegacyImportModal({ uid, preview, onClose, onDone }: Pro
   const [busy, setBusy] = useState(false)
   const { count, added, skipped } = preview
 
-  const run = (fn: () => void) => {
+  const run = (fn: () => void, failMessage: string) => {
     if (busy) return
     setBusy(true)
     try {
       fn()
       onDone()
     } catch {
-      showToast('처리하지 못했어요. 다시 시도해 주세요.')
+      showToast(failMessage)
       setBusy(false)
     }
   }
@@ -38,14 +38,14 @@ export default function LegacyImportModal({ uid, preview, onClose, onDone }: Pro
           ? `펀드 ${r.added}개를 가져왔어요. ${r.skipped}개는 등록 한도로 이 브라우저에 남겨 뒀어요.`
           : `펀드 ${r.added}개를 가져왔어요.`,
       )
-    })
+    }, '펀드를 가져오지 못했어요. 다시 시도해 주세요.')
 
   const handleDiscard = () => {
     if (!window.confirm(`이 브라우저에 저장된 펀드 ${count}개를 지울까요? 되돌릴 수 없어요.`)) return
     run(() => {
       discardLegacyFunds(uid)
       showToast('이 브라우저에 저장된 펀드를 지웠어요.')
-    })
+    }, '펀드를 지우지 못했어요. 다시 시도해 주세요.')
   }
 
   return (

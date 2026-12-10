@@ -31,7 +31,7 @@ export default function MyPage() {
   if (!user) {
     return (
       <div>
-        <PageHeader title="내정보" className="mb-5" />
+        <PageHeader title="내 정보" className="mb-5" />
         <Card className="py-6 text-center">
           <p className="text-3xl">👋</p>
           <p className="mt-3 font-semibold text-ink">로그인하고 시작해 보세요</p>
@@ -48,7 +48,7 @@ export default function MyPage() {
 
   return (
     <div>
-      <PageHeader title="내정보" className="mb-5" />
+      <PageHeader title="내 정보" className="mb-5" />
       <Card>
         <p className="text-sm text-ink-muted">닉네임</p>
         <p className="mt-1 text-lg font-bold text-ink">{user.nickname ?? '이름 없음'}</p>

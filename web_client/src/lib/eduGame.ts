@@ -1,5 +1,4 @@
 import axios from 'axios'
-import { withErrorCode } from './errorCode'
 import { formatPrice } from './format'
 import { roundToTick } from './krxTick'
 import type { EduAction, EduActionType, EduCandle, EduSide, EduState } from '../types/eduGame'
@@ -86,7 +85,7 @@ export function settlementPassed(nextIso: string | null | undefined, now: Date =
 export const ACTION_LABEL: Record<EduActionType, string> = {
   ENTER_LONG: '📈 상승',
   ENTER_SHORT: '📉 하락',
-  HOLD_WATCH: '👀 홀드',
+  HOLD_WATCH: '👀 관망',
   KEEP_POS: '🔒 포지션 유지',
   PARTIAL_CLOSE: '💰 50% 부분 청산',
   FULL_CLOSE: '🚪 전량 청산',
@@ -130,7 +129,7 @@ export function eduErrorMessage(err: unknown, fallback = '요청을 처리하지
     if (detail === 'edu_game_disabled') return '교육용 종가 게임이 지금은 닫혀 있어요.'
     if (typeof detail === 'string' && /[가-힣]/.test(detail)) return detail
   }
-  return withErrorCode(fallback, err)
+  return fallback
 }
 
 /** 서버 오류 코드({detail:{code}}) — 없으면 null */
