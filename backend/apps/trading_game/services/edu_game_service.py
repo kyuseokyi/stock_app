@@ -355,13 +355,19 @@ async def count_participants(db: AsyncSession, season_id: int) -> int:
 
 
 # ---------------------------------------------------------------- DTO 변환(dict)
+def day_number(day_index: int) -> int:
+    """화면용 시즌 일차 — 워밍업 마지막 봉(시즌 첫날)이 1일째."""
+    return day_index - engine.WARMUP_BARS + 1
+
+
 def season_dict(s: EduGameSeason) -> dict:
     return {
         "id": s.id, "season_number": s.season_number, "synthetic_code": s.synthetic_code,
         "display_name": f"블라인드 교육 차트 #{s.season_number}" if s.hide_name else s.title,
         "title": None if s.hide_name else s.title,
         "theme_category": None if s.hide_name else s.theme_category,
-        "hide_name": bool(s.hide_name), "current_day_index": s.current_day_index, "status": s.status,
+        "hide_name": bool(s.hide_name), "current_day_index": s.current_day_index,
+        "day_number": day_number(s.current_day_index), "status": s.status,
         "start_date": s.start_date, "initial_cash": float(s.initial_cash),
     }
 
@@ -377,7 +383,7 @@ def candle_public(c: EduGameCandle) -> dict:
 
 def action_dict(a: EduGameDailyAction) -> dict:
     return {
-        "day_index": a.day_index, "action_date": a.action_date, "action_type": a.action_type, "side": a.side,
+        "day_index": a.day_index, "day_number": day_number(a.day_index), "action_date": a.action_date, "action_type": a.action_type, "side": a.side,
         "ratio": None if a.ratio is None else float(a.ratio), "leverage": a.leverage,
         "stop_loss_price": _int(a.stop_loss_price), "take_profit_price": _int(a.take_profit_price),
         "execution_price": int(a.execution_price),

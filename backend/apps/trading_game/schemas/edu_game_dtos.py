@@ -22,6 +22,7 @@ class EduSeasonDTO(BaseModel):
     theme_category: str | None
     hide_name: bool
     current_day_index: int
+    day_number: int | None = None   # 시즌 일차(첫날 1) — 화면 표시용
     status: str
     start_date: date
     initial_cash: float
@@ -92,6 +93,7 @@ class EduAccountDTO(BaseModel):
 
 class EduActionDTO(BaseModel):
     day_index: int
+    day_number: int | None = None
     action_date: date
     action_type: str
     side: str | None

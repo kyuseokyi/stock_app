@@ -14,6 +14,8 @@ export interface EduSeason {
   theme_category: string | null;
   hide_name: boolean;
   current_day_index: number;
+  /** 시즌 일차(첫날 1) — 구서버엔 없음 */
+  day_number?: number;
   status: string;
   start_date: string;
   initial_cash: number;
@@ -82,6 +84,7 @@ export interface EduAccount {
 
 export interface EduAction {
   day_index: number;
+  day_number?: number;
   action_date: string;
   action_type: EduActionType | string;
   side: EduSide | null;
