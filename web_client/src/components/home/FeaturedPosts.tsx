@@ -11,8 +11,8 @@ const toPreview = (html: string, n = 100) => {
   return text.length > n ? text.slice(0, n) + '…' : text
 }
 
-// more=false: 커뮤니티 안 옆 칸처럼 '커뮤니티 ›' 링크가 제자리를 가리킬 때 숨긴다.
-// title·moreLabel: 홈은 '📌 추천 블로그 글'·'블로그 전체 보기 ›'(기본값은 기존 문구 — 커뮤니티 옆 칸 등 그대로)
+// more=false: 블로그 안 옆 칸처럼 '블로그 ›' 링크가 제자리를 가리킬 때 숨긴다.
+// title·moreLabel: 홈은 '📌 추천 블로그 글'·'블로그 전체 보기 ›'(기본값 '블로그 ›' — 블로그 옆 칸 등)
 export default function FeaturedPosts({
   limit,
   more = true,

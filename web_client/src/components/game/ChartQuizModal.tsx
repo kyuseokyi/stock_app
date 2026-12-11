@@ -27,7 +27,7 @@ const NO_OPTIONS: QuizQuestion['choices'] = []
 function rewardLine(r: QuizResult): string | null {
   if (r.rewarded) return `+${formatKrw(r.reward_cash)} 받음`
   if (r.timed_out) return '시간 초과로 보상 없음'
-  if (r.correct) return '정답이에요! 이번에는 보상을 받지 못했어요 (하루 3회 한도 등)'
+  if (r.correct) return '정답이에요! 이번에는 보상을 받지 못했어요 (하루 3회 한도를 넘었거나 지금은 보상을 줄 수 없어요)'
   return null
 }
 
