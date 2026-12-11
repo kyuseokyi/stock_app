@@ -25,7 +25,7 @@ export default function MyPage() {
   const handleDeleted = () => {
     setDeleteOpen(false)
     navigate('/')
-    showToast('탈퇴가 완료됐어요')
+    showToast('탈퇴했어요')
   }
 
   if (!user) {

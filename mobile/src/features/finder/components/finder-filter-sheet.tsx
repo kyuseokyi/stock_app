@@ -97,7 +97,7 @@ export function FinderFilterSheet({ value, onApply, onClose }: Props) {
         <Section title="PBR">{range('pbrMin', 'pbrMax', '배')}</Section>
         <Section title="부채비율">{num('debtRatioMax', '최대(%)')}</Section>
         <Section title="매출 성장률">{num('salesGrowthMin', '최소(%)')}</Section>
-        <Text style={styles.hint}>재무는 최신 연간 결산 기준이에요. 빈칸은 조건 없음.</Text>
+        <Text style={styles.hint}>재무는 최신 연간 결산 기준이에요. 빈칸으로 두면 조건을 걸지 않아요.</Text>
       </ScrollView>
       <View style={styles.buttons}>
         <View style={styles.flex}>

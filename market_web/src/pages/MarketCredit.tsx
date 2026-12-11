@@ -112,10 +112,10 @@ function CreditDetail({ item }: { item: CreditRankItem }) {
       <StockDailyChart ticker={item.ticker} high52w={null} />
       <div className="flex flex-col">
         <Link to={`/ai-lab?ticker=${encodeURIComponent(item.ticker)}`} className="inline-flex min-h-11 items-center text-sm font-medium text-brand-strong">
-          🧠 AI 심층 분석 열기 →
+          🧠 AI 종목 분석 열기 →
         </Link>
         <Link to={`/verify?ticker=${encodeURIComponent(item.ticker)}`} className="inline-flex min-h-11 items-center text-sm font-medium text-brand-strong">
-          데이터 검증 열기 →
+          데이터 검증에서 보기 →
         </Link>
       </div>
     </div>

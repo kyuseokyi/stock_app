@@ -171,7 +171,7 @@ export default function KeywordEditor({ date, stock, onSaved, onKeyword }: Props
             </ul>
           ) : (
             <p className="text-sm text-ink-muted">
-              {source === 'manual' ? '키워드를 비워 두었어요.' : '아직 자동으로 찾은 키워드가 없어요. 아래 검색 루틴으로 찾아 직접 적어 주세요.'}
+              {source === 'manual' ? '키워드를 비워 두었어요.' : "아직 자동으로 찾은 키워드가 없어요. 아래 '원인 찾기 검색'으로 찾아 직접 적어 주세요."}
             </p>
           )}
           {summaryShown && <p className="text-sm text-ink">{summaryShown}</p>}

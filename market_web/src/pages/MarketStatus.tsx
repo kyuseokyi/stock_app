@@ -93,7 +93,7 @@ export default function MarketStatus() {
                 </div>
               </dl>
               <p className="mt-3 break-keep text-xs text-slate-400">
-                서버 환경 변수에서 읽어요(값 자체는 보여주지 않아요). 분기 EPS 형식은 다음 단계에서 이 화면에서 바꿀 수 있게 돼요.
+                서버 환경 변수에서 읽어요(값 자체는 보여 주지 않아요).
               </p>
             </div>
           </div>

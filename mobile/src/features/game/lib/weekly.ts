@@ -23,4 +23,4 @@ export const formatRewardWon = (n: number): string =>
 
 /** 미확인 랭킹 보상 토스트 — period_type 'month' 면 월간, 그 외(없음 포함) 주간 */
 export const rewardToastMessage = (r: WeeklyReward): string =>
-  `${r.period_type === 'month' ? '지난달 월간' : '지난주 주간'} 랭킹 ${r.rank}위! 보상 ${formatRewardWon(r.reward_amount)}이 지급됐어요`;
+  `${r.period_type === 'month' ? '지난달 월간' : '지난주 주간'} 랭킹 ${r.rank}위! 보상 ${formatRewardWon(r.reward_amount)}을 받았어요`;

@@ -52,10 +52,10 @@ export function EduActionPanel({ state, mode, submitting, nowMs, onSubmit, onLog
     const a = state.today_action;
     return (
       <Card>
-        <Text style={styles.title}>✅ 오늘의 트레이딩 결정을 완료했어요!</Text>
+        <Text style={styles.title}>✅ 오늘의 트레이딩 결정을 제출했어요!</Text>
         {a ? <Text style={styles.summary}>{actionSummary(a)}</Text> : null}
         {a?.action_type === 'HOLD_WATCH' ? (
-          <Text style={styles.body}>위험해 보일 때 쉬어 가는 것도 중요한 투자 기술이에요. 관망 학습 보너스가 지급됐어요.</Text>
+          <Text style={styles.body}>위험해 보일 때 쉬어 가는 것도 중요한 투자 기술이에요. 관망 학습 보너스를 받았어요.</Text>
         ) : null}
         <Text style={styles.body}>다음 종가 캔들이 만들어지면 손익이 정산되고, 그때 다시 참가할 수 있어요.</Text>
         {footer}
@@ -153,7 +153,7 @@ function FlatPanel({ state, submitting, onSubmit, footer }: InnerProps) {
       {choice === 'WATCH' ? (
         <View style={styles.options}>
           <Text style={styles.body}>
-            포지션 없이 오늘을 지켜봐요. 참가로 인정되어 연속 출석이 이어지고
+            포지션 없이 오늘을 지켜봐요. 참가한 것으로 쳐서 연속 출석이 이어지고
             {opts && opts.hold_watch_bonus > 0 ? ` 관망 학습 보너스 ${formatWon(opts.hold_watch_bonus)}을 받아요.` : ' 관망 학습 보너스를 받아요.'}
           </Text>
           <Button label="오늘 관망하기 (출석 인정)" onPress={submit} loading={submitting} />

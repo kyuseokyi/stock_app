@@ -65,7 +65,7 @@ function FundListBody({ uid }: { uid: number }) {
   }
 
   const handleRemove = (f: FundEntry) => {
-    if (!window.confirm(`${displayName(f)}을(를) 목록에서 지울까요?`)) return
+    if (!window.confirm(`${displayName(f)}을(를) 목록에서 삭제할까요?`)) return
     const next = removeFund(funds, f.id)
     if (!saveFunds(next, uid)) {
       showToast('펀드를 지우지 못했어요. 다시 시도해 주세요.')

@@ -34,7 +34,7 @@ DISABLED_DETAIL = "edu_game_disabled"
 
 DEFAULT_TITLE = "[교육 지수] AI·반도체 모멘텀 가상그룹"
 DEFAULT_THEME = "IT/반도체"
-DISCLAIMER = "본 차트는 투자 교육을 위해 서버가 자체 생성한 가상 일봉 데이터로, 실제 상장 종목과 관계없어요."
+DISCLAIMER = "이 차트는 투자 교육용으로 서버가 만든 가상 일봉이에요. 실제 상장 종목과 관계없어요."
 
 RATIOS = (Decimal("0.25"), Decimal("0.5"), Decimal("1.0"))
 BASE_LEVERAGES = (1, 2)

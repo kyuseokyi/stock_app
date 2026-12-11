@@ -20,7 +20,7 @@ export default function FinderDetail({ item, bbSigma, date }: { item: FinderItem
     ['이동평균 배열', maOrderLabel(item.maOrder) ?? '혼합'],
     [`볼린저(${sigma}) 위치`, bbPositionLabel(item.bbPosition)],
     [`볼린저(${sigma}) 밴드폭`, fixed(item.bbWidthPct, 1, '%')],
-    ['위쪽 매물(최근 120일)', fixed(item.vpAbovePct, 1, '%')],
+    ['위쪽 매물(120일)', fixed(item.vpAbovePct, 1, '%')],
     ['골든크로스(20·60일선)', gcLabel(item.gcDays) ?? '없음'],
     ['52주 신고가', item.isNewHigh ? '오늘 경신' : '아님'],
     ['PER', fixed(item.per, 1, '배')],
@@ -56,7 +56,7 @@ export default function FinderDetail({ item, bbSigma, date }: { item: FinderItem
         데이터 검증에서 보기 →
       </Link>
       <Link to={`/ai-lab?ticker=${encodeURIComponent(item.ticker)}`} className="-my-2 inline-flex min-h-11 items-center text-sm font-medium text-brand-strong">
-        🧠 AI 심층 분석 열기 →
+        🧠 AI 종목 분석 열기 →
       </Link>
       <p className="text-xs text-ink-muted">재무는 최신 연간 결산 기준이에요.</p>
     </div>

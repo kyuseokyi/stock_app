@@ -66,7 +66,7 @@ export default function Layout() {
   const handleDeleted = () => {
     setDeleteOpen(false)
     navigate('/')
-    showToast('탈퇴가 완료됐어요')
+    showToast('탈퇴했어요')
   }
 
   return (

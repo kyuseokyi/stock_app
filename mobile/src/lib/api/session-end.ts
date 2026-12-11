@@ -47,7 +47,7 @@ export function reasonFromBody(body: unknown): SessionEndReason {
 export function sessionEndMessage(reason: SessionEndReason): string {
   switch (reason) {
     case 'replaced':
-      return '다른 기기에서 로그인되어 로그아웃됐어요';
+      return '다른 기기에서 로그인해서 여기서는 로그아웃됐어요';
     case 'ended':
       return '로그아웃됐어요. 다시 로그인해 주세요';
     case 'reused':

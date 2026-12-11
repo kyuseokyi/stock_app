@@ -60,7 +60,7 @@ export function OrderPanel({ hasPosition, academyUnlocked, submitting, onOrder, 
   return (
     <View style={styles.bar}>
       {hasPosition ? (
-        <Text style={styles.hint}>보유 포지션을 먼저 청산하세요</Text>
+        <Text style={styles.hint}>보유 포지션을 먼저 청산해 주세요</Text>
       ) : (
         <Pressable
           onPress={() => setSheetOpen(true)}

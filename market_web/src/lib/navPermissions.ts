@@ -19,7 +19,7 @@ export const MARKET_NAV: MarketNavGroup[] = [
     title: '종목 분석',
     items: [
       { to: '/daily-surge', label: '급등락·거래대금 분석', icon: '🔥', perms: ['SCREENER_VIEW'] },
-      { to: '/ai-lab', label: 'AI 종목 심층 분석', icon: '🧠', perms: ['SCREENER_VIEW'] },
+      { to: '/ai-lab', label: 'AI 종목 분석', icon: '🧠', perms: ['SCREENER_VIEW'] },
       { to: '/leaders', label: '주도주', icon: '🏆', perms: ['SCREENER_VIEW'] },
       { to: '/ma-screener', label: '5·20 정배열 스크리너', icon: '📈', perms: ['SCREENER_VIEW'] },
       { to: '/finder', label: '조건검색', icon: '🔎', perms: ['SCREENER_VIEW'] },

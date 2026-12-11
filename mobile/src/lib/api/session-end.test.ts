@@ -21,7 +21,7 @@ describe('reasonFromBody', () => {
 
 describe('sessionEndMessage', () => {
   test('사유별 문구', () => {
-    expect(sessionEndMessage('replaced')).toBe('다른 기기에서 로그인되어 로그아웃됐어요');
+    expect(sessionEndMessage('replaced')).toBe('다른 기기에서 로그인해서 여기서는 로그아웃됐어요');
     expect(sessionEndMessage('expired')).toBe('로그인이 만료되었어요. 다시 로그인해 주세요');
     expect(sessionEndMessage('ended')).toBe('로그아웃됐어요. 다시 로그인해 주세요');
     expect(sessionEndMessage('reused')).toBe('보안을 위해 로그아웃됐어요. 다시 로그인해 주세요');

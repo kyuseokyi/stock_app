@@ -20,7 +20,7 @@ export default function MaScreenerDetail({ item }: { item: MaScreenerItem }) {
     ['MA50', item.ma50 === null ? '—' : formatPrice(item.ma50)],
     ['5·20 이격도', item.ma5Ma20SpreadPct === null ? '—' : formatPct(item.ma5Ma20SpreadPct)],
     ['RSI14', num(item.rsi14)],
-    ['매물대(현재가 위)', num(item.vpAbovePct, 1, '%')],
+    ['위쪽 매물(120일)', num(item.vpAbovePct, 1, '%')],
     ['PER / PBR', `${num(item.per)} / ${num(item.pbr, 2)}`],
     ['ROE', num(item.roe, 1, '%')],
   ]
@@ -49,10 +49,10 @@ export default function MaScreenerDetail({ item }: { item: MaScreenerItem }) {
       </dl>
       <div className="flex flex-wrap gap-x-4 gap-y-1">
         <Link to={`/verify?ticker=${encodeURIComponent(item.ticker)}`} className="inline-block text-sm font-semibold text-brand hover:underline">
-          데이터 검증 화면에서 열기 →
+          데이터 검증에서 보기 →
         </Link>
         <Link to={`/ai-lab?ticker=${encodeURIComponent(item.ticker)}`} className="inline-block text-sm font-semibold text-brand hover:underline">
-          🧠 AI 심층 분석 열기 →
+          🧠 AI 종목 분석 열기 →
         </Link>
       </div>
     </div>

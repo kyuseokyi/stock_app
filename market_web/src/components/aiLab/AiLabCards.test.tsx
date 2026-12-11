@@ -13,7 +13,7 @@ afterEach(cleanup)
 describe('QuantCard', () => {
   it('기본(기본적 분석)은 업종 비교·분기 실적·DART 만, RS·SEPA·백테스트·포지션·분할 경고는 숨긴다', () => {
     render(<QuantCard q={Q} />)
-    const card = screen.getByRole('region', { name: '기본적 분석' })
+    const card = screen.getByRole('region', { name: '기본 분석' })
     expect(within(card).getByText(/업종 비교/)).toBeTruthy()
     expect(within(card).getByText(/분기 실적 추세/)).toBeTruthy()
     expect(within(card).getByText(/DART 공시 분류/)).toBeTruthy()

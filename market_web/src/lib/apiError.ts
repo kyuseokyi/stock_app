@@ -16,7 +16,7 @@ export const apiErrorMessage = (caught: unknown, fallback = '서버에 연결할
   if (typeof detail === 'string') return detail
   const coded = apiErrorDetail(caught)
   if (coded && typeof coded.message === 'string') return coded.message
-  if (Array.isArray(detail)) return '입력값을 확인하세요.'
+  if (Array.isArray(detail)) return '입력값을 확인해 주세요.'
   if (err.response) return `요청 실패 (HTTP ${err.response.status})`
   return fallback
 }

@@ -58,7 +58,7 @@ export function GameHeader({
           {season.stock_name} <Text style={styles.ticker}>{season.ticker}</Text>
         </Text>
         <Text style={styles.season}>
-          {season.season_number}기{dday !== null ? ` · D-${dday}` : ''}
+          시즌 {season.season_number}{dday !== null ? ` · D-${dday}` : ''}
         </Text>
         {showStreak && streak !== null ? (
           <Pressable
@@ -77,7 +77,7 @@ export function GameHeader({
       <View style={styles.statusRow}>
         {!loggedIn ? (
           <Text style={styles.muted} numberOfLines={1}>
-            로그인하고 시즌에 참여하세요
+            로그인하고 시즌에 참여해 보세요
           </Text>
         ) : rank !== null ? (
           <View style={styles.inline}>

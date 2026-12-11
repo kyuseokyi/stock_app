@@ -120,7 +120,7 @@ function LoginDialog({ onClose, onSuccess, description, returnTo }: Omit<LoginMo
   }
 
   return (
-    <Modal title="로그인" description={description ?? '간편 로그인으로 댓글·게임에 참여하세요.'} onClose={onClose} layer="top" narrow>
+    <Modal title="로그인" description={description ?? '간편 로그인으로 댓글·게임에 참여해 보세요.'} onClose={onClose} layer="top" narrow>
       <div className="space-y-2" aria-busy={providersState.status === 'loading'}>
         {providersState.status === 'loading' && (
           <p role="status" className="py-2 text-center text-sm text-ink-muted">

@@ -52,7 +52,7 @@ describe('MarketAiLab (간소화)', () => {
     expect(screen.queryByText(/사용할 스킬/)).toBeNull()
     expect(screen.getByRole('heading', { name: 'AI 종목 분석' })).toBeTruthy()
     const regions = screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))
-    const order = ['AI 리포트', '네이버 뉴스', '기본적 분석'].map((n) => regions.indexOf(n))
+    const order = ['AI 리포트', '네이버 뉴스', '기본 분석'].map((n) => regions.indexOf(n))
     expect(order.every((i) => i >= 0)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
     expect(regions).not.toContain('정량 분석') // full 모드(SEPA·백테스트)는 이 화면에서 쓰지 않는다
@@ -62,7 +62,7 @@ describe('MarketAiLab (간소화)', () => {
     api.getReport.mockRejectedValue(new Error('404'))
     api.analyze.mockResolvedValue({ ...R, cached: false })
     renderPage()
-    await screen.findByRole('region', { name: '기본적 분석' })
+    await screen.findByRole('region', { name: '기본 분석' })
     await waitFor(() => expect(api.getCatalog).toHaveBeenCalled())
     fireEvent.click(screen.getByRole('button', { name: 'AI 분석' }))
     await waitFor(() => expect(api.analyze).toHaveBeenCalled())

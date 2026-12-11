@@ -62,7 +62,7 @@ export default function ThemeDetail({ theme, onChanged, onClose }: Props) {
   const dirty = name.trim() !== theme.name || (description.trim() || null) !== (theme.description ?? null)
   const save = () => {
     if (!name.trim()) {
-      showToast('테마 이름을 입력하세요', { icon: '⚠️' })
+      showToast('테마 이름을 입력해 주세요', { icon: '⚠️' })
       return
     }
     void act(() => updateTheme(theme.id, { name: name.trim(), description: description.trim() || null }))

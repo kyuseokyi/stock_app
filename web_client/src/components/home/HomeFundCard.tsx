@@ -45,7 +45,7 @@ function HomeFundCardBody({ uid }: { uid: number | null }) {
           <p className="font-bold text-ink">
             <span aria-hidden>🔒 </span>내 펀드 수익률 확인하기
           </p>
-          <p className="mt-1 text-sm text-ink-muted">로그인하면 내 펀드 수익률과 운용 리포트를 한눈에 볼 수 있어요.</p>
+          <p className="mt-1 text-sm text-ink-muted">로그인하면 내 펀드 수익률 리포트를 한눈에 볼 수 있어요.</p>
           <Button
             className="mt-4"
             onClick={() => openLogin({ description: FUND_LOGIN_DESCRIPTION, returnTo: FUNDS_PATH })}
@@ -60,9 +60,9 @@ function HomeFundCardBody({ uid }: { uid: number | null }) {
           <p className="font-bold text-ink">
             <span aria-hidden>💰 </span>등록된 펀드가 아직 없어요
           </p>
-          <p className="mt-1 text-sm text-ink-muted">내 펀드를 등록하고 수익률 리포트를 받아보세요.</p>
+          <p className="mt-1 text-sm text-ink-muted">내 펀드를 추가하고 수익률 리포트를 받아 보세요.</p>
           <Link to={FUNDS_PATH} className={`mt-4 ${linkBtn}`}>
-            + 내 펀드 등록하기 ›
+            + 내 펀드 추가하기 ›
           </Link>
         </div>
       )}

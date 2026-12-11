@@ -108,7 +108,7 @@ export default function CanslimDetail({ ticker }: { ticker: string }) {
       </Link>
       {/* 관리자 전용(웹 원본에는 없음) — AI Lab 으로 바로 열기 */}
       <Link to={`/ai-lab?ticker=${encodeURIComponent(data.ticker)}`} className="-my-2 inline-flex min-h-11 items-center text-sm font-medium text-brand-strong">
-        🧠 AI 심층 분석 열기 →
+        🧠 AI 종목 분석 열기 →
       </Link>
     </div>
   )

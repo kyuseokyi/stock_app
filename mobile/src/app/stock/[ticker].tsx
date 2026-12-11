@@ -29,7 +29,7 @@ import { Button, ListState } from '@/ui';
 const SHOW_CANSLIM = false;
 
 /** 모든 종목 상세 하단 공통 안내 */
-const REFERENCE_NOTE = '모든 데이터는 투자 판단의 참고용 자료이며, 투자 권유가 아니에요.';
+const REFERENCE_NOTE = '모든 데이터는 투자 판단의 참고 자료예요. 투자 권유가 아니에요.';
 
 /**
  * 범용 종목 상세 — 머리(이름·종가) · 일봉 차트(50일선·52주 고점) · 패턴 요약(있을 때) · 대차잔고(데이터 없으면 숨김) · 참고용 안내.
@@ -191,7 +191,7 @@ function StockDetailBody({ ticker, fallbackName }: { ticker: string; fallbackNam
             <ScoreTable letters={data.letters} />
           </View>
           <ScoreHistory history={data.history} />
-          <Text style={styles.note}>실적(C·A)은 최신 공시 기준이며, 투자 권유가 아니에요.</Text>
+          <Text style={styles.note}>실적(C·A)은 최신 공시 기준이에요. 투자 권유가 아니에요.</Text>
         </>
       ) : null}
       {SHOW_CANSLIM ? null : <Text style={styles.note}>{REFERENCE_NOTE}</Text>}

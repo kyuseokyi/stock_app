@@ -25,9 +25,9 @@ type Phase =
 const NO_OPTIONS: QuizQuestion['choices'] = []
 
 function rewardLine(r: QuizResult): string | null {
-  if (r.rewarded) return `+${formatKrw(r.reward_cash)} 지급`
+  if (r.rewarded) return `+${formatKrw(r.reward_cash)} 받음`
   if (r.timed_out) return '시간 초과로 보상 없음'
-  if (r.correct) return '정답이에요! 이번에는 보상이 지급되지 않았어요 (하루 3회 한도 또는 보상 지급 불가)'
+  if (r.correct) return '정답이에요! 이번에는 보상을 받지 못했어요 (하루 3회 한도를 넘었거나 지금은 보상을 줄 수 없어요)'
   return null
 }
 
@@ -113,7 +113,7 @@ export default function ChartQuizModal({ onClose }: { onClose: () => void }) {
       if (aliveRef.current) setPhase({ kind: 'result', result, choice, quiz })
       else if (result.rewarded && gen === currentPrivateGen()) {
         // 제출 중 모달이 닫힌 경우 — 결과 화면이 없으므로 토스트로 보상 알림
-        pushToast({ kind: 'nudge', icon: '🎁', message: `퀴즈 정답! +${formatKrw(result.reward_cash)} 지급됐어요` })
+        pushToast({ kind: 'nudge', icon: '🎁', message: `퀴즈 정답! +${formatKrw(result.reward_cash)} 받았어요` })
       }
     } catch (err) {
       handleError(err)

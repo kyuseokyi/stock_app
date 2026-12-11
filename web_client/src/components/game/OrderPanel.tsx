@@ -184,7 +184,7 @@ export default function OrderPanel({
           {sideButton('LONG', 'h-14 text-base')}
           {sideButton('SHORT', 'h-14 text-base')}
         </div>
-        {hasPosition && <p className="mt-2 text-center text-xs text-ink-muted">보유 포지션을 먼저 청산하세요</p>}
+        {hasPosition && <p className="mt-2 text-center text-xs text-ink-muted">보유 포지션을 먼저 청산해 주세요</p>}
       </Card>
 
       {/* lg 미만(모바일·태블릿·좁은 노트북 창): 차트를 보면서 바로 주문할 수 있게 화면 아래 고정(GamePage 가 그만큼 아래 여백) */}
@@ -192,7 +192,7 @@ export default function OrderPanel({
       <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 !m-0 border-t border-line bg-surface/95 backdrop-blur sm:bottom-0 lg:hidden">
         <div className="mx-auto max-w-3xl px-4 pb-2 pt-2">
           {hasPosition ? (
-            <p className="mb-2 text-center text-xs text-ink-muted">보유 포지션을 먼저 청산하세요</p>
+            <p className="mb-2 text-center text-xs text-ink-muted">보유 포지션을 먼저 청산해 주세요</p>
           ) : (
             <button
               type="button"

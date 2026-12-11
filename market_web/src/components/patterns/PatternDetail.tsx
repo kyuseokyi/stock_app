@@ -107,7 +107,7 @@ export default function PatternDetail({ item }: { item: PatternItem }) {
         데이터 검증에서 보기 →
       </Link>
       <Link to={`/ai-lab?ticker=${encodeURIComponent(item.ticker)}`} className="-my-2 inline-flex min-h-11 items-center text-sm font-medium text-brand-strong">
-        🧠 AI 심층 분석 열기 →
+        🧠 AI 종목 분석 열기 →
       </Link>
     </div>
   )

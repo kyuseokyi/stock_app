@@ -58,7 +58,7 @@ export default function DetailPanel({ date, selection, onChanged, onKeyword }: {
     onChanged()
   }
 
-  if (state === 'idle') return <p className="text-sm text-ink-muted">왼쪽에서 종목을 고르세요.</p>
+  if (state === 'idle') return <p className="text-sm text-ink-muted">왼쪽에서 종목을 골라 주세요.</p>
   if (state === 'loading') return <p className="text-sm text-ink-muted">불러오는 중…</p>
   if (state === 'failed') return <p className="text-sm text-danger">종목·테마 상세를 불러오지 못했어요.</p>
 
@@ -97,7 +97,7 @@ export default function DetailPanel({ date, selection, onChanged, onKeyword }: {
         <p className="text-sm text-ink-muted">업종 {s.sector_name ?? '-'}</p>
         <Link to={`/ai-lab?ticker=${encodeURIComponent(s.ticker)}`}
           className="inline-flex min-h-11 w-fit items-center text-sm font-medium text-brand-strong hover:underline">
-          🧠 AI 심층 분석 열기 →
+          🧠 AI 종목 분석 열기 →
         </Link>
         {s.themes.length > 0 && (
           <div className="flex flex-wrap gap-1" aria-label="소속 테마">
