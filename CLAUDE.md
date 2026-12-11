@@ -103,6 +103,7 @@ docker-compose -f docker-compose.dev.yml up -d  # Postgres, ClickHouse, Redis �
 3. **불필요한 코드 출력 자제**: 코드를 수정할 때 전체 코드를 다시 출력하지 말고, 변경된 부분이나 필수적인 요약만 콘솔에 출력하세요.
 
 ## 🧰 하네스 (자동 검사·안전장치) — `.claude/`
+- **규칙** (`.claude/rules/`): 항상 읽힘 — `git-workflow`·`deploy`·`product`·`local-dev`. 경로별(`paths:`) — `mobile`(mobile/**)·`backend-data`(backend/**)·`web`(web_client·admin_web·market_web). 새 규칙은 이 폴더에 추가한다(호스트·계정·IP 금지 — 저장소 공개).
 - **훅** (`.claude/settings.json`, `.claude/hooks/`)
   - 파일 수정 직후: backend `.py` 는 ruff(문법 오류·정의 안 된 이름만), mobile·web_client 는 eslint 오류만 검사. 실패 메시지가 오면 바로 고친다.
   - 작업 종료 직전: 이번 세션에 고친 하위 프로젝트만 테스트·타입검사(backend `pytest`, mobile `tsc`+`jest`, web_client `tsc`+`vitest`, admin_web `tsc`). 실패하면 고친다. **이번 작업과 무관한 기존 실패는 고치지 말고 사용자에게 알린다.**
