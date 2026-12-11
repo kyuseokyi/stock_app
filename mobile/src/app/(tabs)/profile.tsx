@@ -7,6 +7,7 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { accountIdentityLabel } from '@/features/auth/account-identity';
 import { getSocialProviders, type SocialProvider, type SocialProviders } from '@/features/auth/api';
 import { currentAppVersion } from '@/features/app-update/app-info';
+import { currentOtaLabel } from '@/features/app-update/ota-label';
 import { isAppleLoginAvailable, startAppleLogin } from '@/features/auth/apple';
 import { AppleButton } from '@/features/auth/apple-button';
 import { DeleteAccountSheet } from '@/features/auth/delete-account-sheet';
@@ -252,12 +253,13 @@ export default function ProfileScreen() {
 }
 
 /**
- * 내정보 맨 아래 — 정보 제공 고지 · 정책 링크 · 앱 버전.
+ * 내정보 맨 아래 — 정보 제공 고지 · 정책 링크 · 앱 버전(+ 실행 중인 OTA 업데이트).
  * 비로그인일 때만 버전을 3초 안에 7번 누르면 심사용 로그인 폼이 열린다(로그인 분기와 다른 인스턴스라 로그인·로그아웃 시 초기화).
  */
 function ProfileFooter({ loggedIn }: { loggedIn: boolean }) {
   const taps = useRef<number[]>([]);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const ota = currentOtaLabel(); // 실행 중에는 바뀌지 않는 값 — 개발 서버·Expo Go 는 null
   const onVersionPress = () => {
     if (loggedIn || reviewOpen) return;
     const r = registerReviewTap(taps.current, Date.now());
@@ -270,6 +272,7 @@ function ProfileFooter({ loggedIn }: { loggedIn: boolean }) {
       <PolicyLinks />
       <Pressable onPress={onVersionPress} style={styles.versionHit} accessibilityRole="text">
         <Text style={styles.version}>버전 {currentAppVersion()}</Text>
+        {ota ? <Text style={styles.version}>{ota}</Text> : null}
       </Pressable>
       {!loggedIn && reviewOpen ? <ReviewLoginForm /> : null}
     </View>
@@ -312,7 +315,7 @@ const styles = StyleSheet.create((theme) => ({
   withdraw: { alignSelf: 'center', paddingVertical: theme.gap(1) },
   footer: { marginTop: theme.gap(2), gap: theme.gap(0.5) },
   notice: { fontSize: 12, lineHeight: 18, color: theme.colors.textSecondary, textAlign: 'center' },
-  versionHit: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: theme.gap(2) },
+  versionHit: { alignSelf: 'center', alignItems: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: theme.gap(2) },
   version: { fontSize: 12, color: theme.colors.textSecondary },
   withdrawLabel: { fontSize: 13, color: theme.colors.textSecondary, textDecorationLine: 'underline' },
 }));
