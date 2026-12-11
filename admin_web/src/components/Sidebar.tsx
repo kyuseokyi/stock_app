@@ -151,9 +151,12 @@ export default function Sidebar({ isSuper = false }: { isSuper?: boolean }) {
 
   return (
     <>
-      {/* 데스크톱: 고정 사이드바 */}
+      {/* 데스크톱: 스크롤해도 머리글(sticky, 약 57px) 아래에 고정. top-14(56px)는 머리글 아래로 살짝 겹쳐 틈이 안 생기게.
+          메뉴가 화면보다 길면 메뉴 안에서만 스크롤 */}
       <aside className="hidden w-56 shrink-0 border-r border-slate-200 bg-white lg:block">
-        <SidebarContent isSuper={isSuper} />
+        <div className="sticky top-14 max-h-[calc(100dvh-3.5rem)] overflow-y-auto overscroll-contain">
+          <SidebarContent isSuper={isSuper} />
+        </div>
       </aside>
 
       {/* 모바일: 오버레이 드로어 — Radix Dialog(Esc 닫기·포커스 가두기·스크롤 잠금), 모양은 예전 그대로 */}
