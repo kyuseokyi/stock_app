@@ -148,7 +148,7 @@ function RulesBody({ rules, season }: { rules: GameRules; season: Pick<Season, '
         <P>{streakRewardsText(rules.rewards.streak)} · 시즌마다 1번씩 받을 수 있어요</P>
       </Section>
 
-      <Section title="📊 유저 베팅 심리">
+      <Section title="📊 참가자 베팅 심리">
         <P>지금 시즌에 포지션을 들고 있는 사람 중 상승·하락에 건 비율이에요(인원 기준, 금액·배율 무관).</P>
         <P>{rules.sentiment_interval_sec}초마다 갱신돼요. 실제 시장 수급 지표가 아니에요.</P>
       </Section>

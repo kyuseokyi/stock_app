@@ -249,7 +249,7 @@ export function FundListScreen({ variant }: { variant: 'stack' | 'tab' }) {
   };
 
   const handleRemove = (f: FundEntry) => {
-    Alert.alert('펀드 삭제', `${displayName(f)}을(를) 목록에서 지울까요?\n쌓인 기록도 삭제돼요.`, [
+    Alert.alert('펀드 삭제', `${displayName(f)}을(를) 목록에서 삭제할까요?\n쌓인 기록도 삭제돼요.`, [
       { text: '취소', style: 'cancel' },
       {
         text: '삭제',

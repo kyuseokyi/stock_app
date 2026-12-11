@@ -57,7 +57,7 @@ export function LegacyImportSheet({ preview, onClose, onDone }: Props) {
         onPress: () =>
           void runOnce('discard', async () => {
             await discardLegacyFunds();
-            showToast('이 기기에 저장된 펀드를 지웠어요.');
+            showToast('이 기기에 저장된 펀드를 버렸어요.');
           }),
       },
     ]);

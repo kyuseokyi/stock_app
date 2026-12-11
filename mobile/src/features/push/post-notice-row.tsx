@@ -102,7 +102,7 @@ export function PostNoticeRow() {
   return (
     <ListRow
       title="새 글 알림"
-      subtitle="새 글이 올라오면 알림으로 알려드려요"
+      subtitle="새 글이 올라오면 알려 드려요"
       left={<Text style={styles.emoji}>🔔</Text>}
       right={
         <Switch

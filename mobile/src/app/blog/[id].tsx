@@ -282,7 +282,7 @@ export default function BlogDetailScreen() {
                 style={styles.composeInput}
                 value={draft}
                 onChangeText={setDraft}
-                placeholder={user?.nickname ? `${user.nickname} 님, 댓글을 입력하세요` : '댓글을 입력하세요'}
+                placeholder={user?.nickname ? `${user.nickname} 님, 댓글을 남겨 주세요` : '댓글을 남겨 주세요'}
                 placeholderTextColor={theme.colors.textSecondary}
                 multiline
                 maxLength={1000}

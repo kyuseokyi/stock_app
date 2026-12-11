@@ -16,7 +16,7 @@ export function SentimentBar({ sentiment }: { sentiment: Sentiment | null }) {
 
   return (
     <View style={styles.box}>
-      <Text style={styles.caption}>📊 유저 베팅 심리</Text>
+      <Text style={styles.caption}>📊 참가자 베팅 심리</Text>
       {empty ? (
         <Text style={styles.muted}>아직 포지션이 없어요</Text>
       ) : (

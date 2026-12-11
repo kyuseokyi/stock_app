@@ -39,7 +39,7 @@ export function PushPromptSheet({ onClose }: { onClose: () => void }) {
   return (
     <BottomSheet title="새 글·펀드 리포트 알림 받기" onClose={later}>
       <Text style={styles.text}>
-        새 글이 올라오거나 펀드 수익률 리포트가 업데이트되면 알림으로 알려드려요. 새 글 알림은 내 정보에서 언제든 끌 수 있어요.
+        새 글이 올라오거나 펀드 수익률 리포트가 새로 나오면 알려 드려요. 새 글 알림은 내 정보에서 언제든 끌 수 있어요.
       </Text>
       <Button label="알림 받기" onPress={() => void accept()} />
       <Button label="나중에" variant="secondary" onPress={later} />

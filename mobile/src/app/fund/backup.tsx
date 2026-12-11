@@ -16,8 +16,8 @@ type Busy = '' | 'connect' | 'backup' | 'restore' | 'disconnect';
 function restoreText(r: RestoreResult): string {
   if (r.status === 'none') return '아직 백업이 없어요.';
   if (r.status === 'invalid') return '백업 파일을 읽을 수 없어요.';
-  const skipped = r.skippedFunds ? ` (${r.skippedFunds}개는 등록 한도로 건너뛰었어요)` : '';
-  return `펀드 ${r.addedFunds}개 추가, 기록 ${r.mergedPoints}건을 합쳤어요.${skipped}`;
+  const skipped = r.skippedFunds ? ` · ${r.skippedFunds}개는 등록 한도로 건너뛰었어요` : '';
+  return `펀드 ${r.addedFunds}개, 기록 ${r.mergedPoints}건을 복원했어요${skipped}.`;
 }
 
 // 펀드 기록 백업 — 내 Google Drive 의 앱 전용 공간(Drive 목록에 안 보임). 서버를 거치지 않는다.
@@ -116,7 +116,7 @@ export default function FundBackupScreen() {
         ) : null}
         {state.lastError ? <Text style={styles.error}>{state.lastError}</Text> : null}
         <Text style={styles.hint}>
-          기록은 이 폰에만 저장돼요. 백업하지 않고 앱을 지우거나 폰을 바꾸면 기록을 되살릴 수 없어요.
+          기록은 이 기기에만 저장돼요. 백업하지 않고 앱을 지우거나 기기를 바꾸면 기록을 되살릴 수 없어요.
         </Text>
         <Text style={styles.hint}>
           백업은 내 Google Drive 의 앱 전용 공간에 저장돼요. Drive 목록에는 보이지 않고, 새 기록이 생기면 하루 한 번

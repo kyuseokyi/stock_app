@@ -125,7 +125,7 @@ export default function ProfileScreen() {
   const handleDeleted = () => {
     setDeleteOpen(false);
     router.navigate('/');
-    showToast('탈퇴가 완료됐어요');
+    showToast('탈퇴했어요');
   };
 
   // 당겨서 새로고침: 로그인 상태면 서버에 세션·내 정보를 다시 확인, 아니면 간편 로그인 공급자를 다시 조회
@@ -177,7 +177,7 @@ export default function ProfileScreen() {
         </View>
 
         <View style={styles.group}>
-          <ListRow title="Streak 출석" subtitle="준비 중" left={<Text style={styles.emoji}>🔥</Text>} disabled />
+          <ListRow title="연속 출석" subtitle="준비 중" left={<Text style={styles.emoji}>🔥</Text>} disabled />
           <ListRow title="Trading MBTI" subtitle="준비 중" left={<Text style={styles.emoji}>🧬</Text>} disabled />
           <ListRow title="아카데미 (5배 레버리지 열림)" subtitle="준비 중" left={<Text style={styles.emoji}>🎓</Text>} disabled />
           <ListRow title="지난 시즌 기록" subtitle="준비 중" left={<Text style={styles.emoji}>📜</Text>} disabled />

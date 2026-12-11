@@ -15,22 +15,22 @@ import { useAppUpdate } from '../use-app-update';
 const DEFAULTS = {
   MAINTENANCE: {
     title: '서비스 점검 안내',
-    message: '더 나은 서비스를 위해 점검하고 있어요. 잠시 후 다시 이용해 주세요.',
+    message: '지금 서비스를 점검하고 있어요. 잠시 후 다시 이용해 주세요.',
   },
   STORE_FORCE: {
     title: '필수 업데이트 안내',
-    message: '안정적인 이용을 위해 최신 버전으로 업데이트가 필요해요.',
+    message: '계속 이용하려면 최신 버전으로 업데이트해 주세요.',
   },
   STORE_RECOMMENDED: {
     title: '새 버전 출시 안내',
-    message: '새 버전이 나왔어요. 업데이트하고 더 좋아진 기능을 만나보세요.',
+    message: '새 버전이 나왔어요. 업데이트하면 새 기능을 쓸 수 있어요.',
   },
   OTA_MANDATORY: {
     title: '필수 패치 적용',
     message: '중요한 수정 사항이 준비됐어요. 앱을 다시 시작하면 적용돼요.',
   },
   OTA_OPTIONAL: {
-    title: '새 버전 다운로드 완료',
+    title: '새 버전을 받았어요',
     message: '새 기능과 수정 사항이 준비됐어요. 지금 다시 시작할까요?',
   },
 } as const;
@@ -95,10 +95,10 @@ export function AppUpdateGate() {
         )}
         {mode === 'OTA_MANDATORY' && (
           <Button
-            label="지금 재시작"
+            label="지금 다시 시작"
             onPress={() => void restart()}
             loading={restarting}
-            accessibilityLabel="앱을 지금 재시작해 업데이트 적용하기"
+            accessibilityLabel="앱을 지금 다시 시작해 업데이트 적용하기"
           />
         )}
         {mode === 'OTA_OPTIONAL' && (
@@ -114,10 +114,10 @@ export function AppUpdateGate() {
             </View>
             <View style={styles.flex}>
               <Button
-                label="지금 재시작"
+                label="지금 다시 시작"
                 onPress={() => void restart()}
                 loading={restarting}
-                accessibilityLabel="앱을 지금 재시작해 업데이트 적용하기"
+                accessibilityLabel="앱을 지금 다시 시작해 업데이트 적용하기"
               />
             </View>
           </View>

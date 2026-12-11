@@ -62,7 +62,7 @@ export function HomeFundCard() {
       {state.kind === 'guest' ? (
         <View style={styles.banner}>
           <Text style={styles.bannerTitle}>🔒 내 펀드 수익률 확인하기</Text>
-          <Text style={styles.bannerText}>로그인하면 내 펀드 수익률과 운용 리포트를 한눈에 볼 수 있어요.</Text>
+          <Text style={styles.bannerText}>로그인하면 내 펀드 수익률 리포트를 한눈에 볼 수 있어요.</Text>
           <View style={styles.action}>
             <Button label="로그인하고 내 펀드 보기 ›" onPress={openFundLoginSheet} />
           </View>
@@ -72,9 +72,9 @@ export function HomeFundCard() {
       {state.kind === 'empty' ? (
         <View style={styles.banner}>
           <Text style={styles.bannerTitle}>💰 등록된 펀드가 아직 없어요</Text>
-          <Text style={styles.bannerText}>내 펀드를 등록하고 수익률 리포트를 받아보세요.</Text>
+          <Text style={styles.bannerText}>내 펀드를 추가하고 수익률 리포트를 받아보세요.</Text>
           <View style={styles.action}>
-            <Button label="+ 내 펀드 등록하기 ›" onPress={goFunds} />
+            <Button label="+ 내 펀드 추가하기 ›" onPress={goFunds} />
           </View>
         </View>
       ) : null}
