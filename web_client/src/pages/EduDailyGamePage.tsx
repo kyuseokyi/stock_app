@@ -125,7 +125,7 @@ export default function EduDailyGamePage() {
       <Card>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="rounded-full bg-sky-soft px-2 py-0.5 text-xs font-bold text-brand-strong">📘 교육용 종가 게임</span>
-          <span className="text-xs text-ink-muted">시즌 {s.season.season_number} · Day {s.season.current_day_index}</span>
+          <span className="text-xs text-ink-muted">시즌 {s.season.season_number} · {s.season.day_number != null ? `${s.season.day_number}일째` : `Day ${s.season.current_day_index}`}</span>
         </div>
         <div className="mt-1.5 flex flex-wrap items-end justify-between gap-2">
           <div className="min-w-0">

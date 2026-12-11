@@ -177,7 +177,7 @@ export function EduDailyGameScreen() {
           <View style={styles.priceRow}>
             <Text style={styles.price}>{formatPrice(today.close)}원</Text>
             <Text style={[styles.change, changeStyle]}>{formatPct(today.change_pct)}</Text>
-            <Text style={styles.day}>{`Day ${season.current_day_index} · ${today.date}`}</Text>
+            <Text style={styles.day}>{`${season.day_number != null ? `${season.day_number}일째` : `Day ${season.current_day_index}`} · ${today.date}`}</Text>
           </View>
           {account ? (
             <View style={styles.accountRow}>

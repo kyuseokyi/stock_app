@@ -45,7 +45,7 @@ export default function EduHistoryList({ refreshKey }: { refreshKey: number }) {
             {shown.map((a) => (
               <li key={`${a.day_index}-${a.action_type}`} className="py-2 text-sm">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="font-semibold text-ink">Day {a.day_index}</span>
+                  <span className="font-semibold text-ink">{a.day_number != null ? `${a.day_number}일째` : `Day ${a.day_index}`}</span>
                   <span className="text-xs text-ink-muted">{a.action_date} · 체결 {formatPrice(a.execution_price)}원</span>
                 </div>
                 <p className="mt-0.5 text-ink">{actionSummary(a)}</p>

@@ -282,6 +282,7 @@ async def test_state_anonymous_bootstraps_season_with_120_candles(api, maker):
     assert body["enabled"] is True and body["logged_in"] is False
     assert body["today_submitted"] is False and body["account"] is None
     assert body["season"]["season_number"] == 1 and body["season"]["current_day_index"] == 120
+    assert body["season"]["day_number"] == 1
     assert body["season"]["display_name"] == svc.DEFAULT_TITLE
     assert len(body["candles"]) == 120 and "regime" not in body["candles"][0]
     assert body["today"]["poc_price"] and body["today"]["support_price"] and body["today"]["resistance_price"]
@@ -382,10 +383,10 @@ async def test_advance_reopens_participation(api, maker):
     res = await _advance(maker)
     assert res["status"] == "advanced" and res["day_index"] == 121
     state = (await client.get("/api/game/edu/state")).json()
-    assert state["season"]["current_day_index"] == 121 and state["today_submitted"] is False
+    assert state["season"]["current_day_index"] == 121 and state["season"]["day_number"] == 2 and state["today_submitted"] is False
     assert len(state["candles"]) == 120 and state["candles"][-1]["day_index"] == 121
     r = await client.post("/api/game/edu/action", json={"action": "HOLD_WATCH"})
-    assert r.status_code == 200 and r.json()["action"]["day_index"] == 121
+    assert r.status_code == 200 and r.json()["action"]["day_index"] == 121 and r.json()["action"]["day_number"] == 2
 
 
 async def test_hold_watch_counts_participation_streak_and_bonus(api, maker):
