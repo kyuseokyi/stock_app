@@ -52,8 +52,12 @@ export default function Sidebar() {
 
   return (
     <>
+      {/* 데스크톱: 스크롤해도 머리글(sticky, 약 57px) 아래에 고정. top-14(56px)는 머리글 아래로 살짝 겹쳐 틈이 안 생기게.
+          메뉴가 화면보다 길면 메뉴 안에서만 스크롤 */}
       <aside className="hidden w-56 shrink-0 border-r border-slate-200 bg-white lg:block">
-        <SidebarContent />
+        <div className="sticky top-14 max-h-[calc(100dvh-3.5rem)] overflow-y-auto overscroll-contain">
+          <SidebarContent />
+        </div>
       </aside>
       <DialogPrimitive.Root open={sidebarOpen} onOpenChange={(o) => { if (!o) closeSidebar() }}>
         <DialogPrimitive.Portal>
