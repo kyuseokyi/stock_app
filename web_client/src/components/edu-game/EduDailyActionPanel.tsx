@@ -150,7 +150,7 @@ export default function EduDailyActionPanel({ state, submitting, error, now, onS
   if (mode === 'submitted') {
     return (
       <Card>
-        <h2 className="text-lg font-extrabold text-ink">✅ 오늘의 트레이딩 결정을 완료했어요!</h2>
+        <h2 className="text-lg font-extrabold text-ink">✅ 오늘의 결정을 제출했어요!</h2>
         {state.today_action && <p className="mt-2 rounded-card bg-fill p-3 text-sm font-semibold text-ink">{actionSummary(state.today_action)}</p>}
         {position && <div className="mt-3"><PositionSummary position={position} /></div>}
         <p className="mt-3 text-sm text-ink">

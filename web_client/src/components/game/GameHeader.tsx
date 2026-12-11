@@ -52,7 +52,7 @@ export default function GameHeader({
           {season.stock_name} <span className="text-xs font-medium text-ink-muted sm:text-sm">{season.ticker}</span>
         </h1>
         <span className="ml-auto shrink-0 text-xs font-semibold text-brand-strong">
-          {season.season_number}기{dday !== null && ` · D-${dday}`}
+          시즌 {season.season_number}{dday !== null && ` · D-${dday}`}
         </span>
         {showStreak && (
           <button
@@ -72,7 +72,7 @@ export default function GameHeader({
       </div>
       <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
         {!loggedIn ? (
-          <p className="truncate text-ink-muted">로그인하고 시즌에 참여하세요</p>
+          <p className="truncate text-ink-muted">로그인하고 시즌에 참여해 보세요</p>
         ) : rank !== null ? (
           <p className="font-semibold text-ink">
             {rank}위

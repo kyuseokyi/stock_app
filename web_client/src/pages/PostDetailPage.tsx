@@ -102,7 +102,7 @@ export default function PostDetailPage() {
         emoji="📭"
         title="글을 찾을 수 없어요"
         description="삭제됐거나 주소가 바뀐 글이에요."
-        action={<Button onClick={() => navigate('/community')}>커뮤니티로</Button>}
+        action={<Button onClick={() => navigate('/community')}>블로그로</Button>}
       />
     )
   if (!post) return <p className="py-10 text-center text-danger">{error}</p>
@@ -196,7 +196,7 @@ export default function PostDetailPage() {
               onChange={(e) => setContent(e.target.value)}
               rows={3}
               maxLength={1000}
-              placeholder={`${user.nickname} 님, 댓글을 입력하세요`}
+              placeholder={`${user.nickname} 님, 댓글을 남겨 주세요`}
               className="w-full rounded-field border border-line bg-fill px-3 py-2 text-sm focus:border-brand focus:outline-none"
             />
             {commentError && <p className="mt-1 text-sm text-danger">{commentError}</p>}

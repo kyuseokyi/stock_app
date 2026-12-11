@@ -26,7 +26,7 @@ export type SessionEndReason = 'expired' | 'replaced'
 
 const SESSION_END_MESSAGE: Record<SessionEndReason, string> = {
   expired: '로그인이 만료되었어요. 다시 로그인해 주세요',
-  replaced: '다른 기기에서 로그인되어 로그아웃됐어요',
+  replaced: '다른 기기에서 로그인해서 여기는 로그아웃됐어요',
 }
 
 /** 401 응답 본문 → 사유. {detail:{code:'SESSION_REPLACED'}} 만 replaced */

@@ -17,7 +17,7 @@ export default function FeaturedPosts({
   limit,
   more = true,
   title = '추천 글',
-  moreLabel = '커뮤니티 ›',
+  moreLabel = '블로그 ›',
   framed = false,
 }: {
   limit: number

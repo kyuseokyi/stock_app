@@ -15,7 +15,7 @@ export default function FundLoginRequired({ returnTo }: { returnTo: string }) {
         <EmptyState
           emoji="🔒"
           title="로그인이 필요한 메뉴예요"
-          description="로그인 후 내 펀드 수익률과 운용 리포트를 확인해 보세요"
+          description="로그인 후 내 펀드 수익률 리포트를 확인해 보세요"
           action={
             <Button onClick={() => openLogin({ description: FUND_LOGIN_DESCRIPTION, returnTo })}>로그인하기</Button>
           }
