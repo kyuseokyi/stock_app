@@ -187,7 +187,7 @@ export function analyzeErrorMessage(e: unknown): string {
     case 'AI_RESPONSE_INVALID':
       return `AI 응답 검증 실패, 저장 안 함${reason ? ` (사유: ${reason})` : ''}`
     case 'ANALYZING':
-      return '분석 중 — 이 종목을 다른 곳에서 분석하고 있어요. 잠시 후 다시 시도하세요.'
+      return '분석 중 — 이 종목을 다른 곳에서 분석하고 있어요. 잠시 후 다시 시도해 주세요.'
     case 'NOT_FOUND':
       return '종목 없음 — 일봉 자료가 없는 종목이에요.'
     case 'UNKNOWN_SKILL':
@@ -200,7 +200,7 @@ export function analyzeErrorMessage(e: unknown): string {
 /** 일괄 분석 오류 → 문구 */
 export function batchErrorMessage(e: unknown): string {
   const code = apiErrorDetail(e)?.code
-  if (code === 'ALREADY_RUNNING') return '이미 진행 중 — 일괄 분석이 돌고 있어요. 끝난 뒤 다시 시도하세요.'
+  if (code === 'ALREADY_RUNNING') return '이미 진행 중 — 일괄 분석이 돌고 있어요. 끝난 뒤 다시 시도해 주세요.'
   return apiErrorMessage(e)
 }
 

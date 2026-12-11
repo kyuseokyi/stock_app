@@ -14,7 +14,7 @@ const TD_LEFT = 'whitespace-nowrap px-3 py-1'
 const BAR_HINT =
   '우리 일봉은 KRX+넥스트레이드 통합 시세 — 시가·거래량은 KRX 단독 사이트와 다를 수 있음(고가≥, 저가≤, 거래량≥ 가 정상)'
 const GROUP_HINT = '테마·업종 등락은 구성 종목 단순 평균 — 사이트별 정의가 달라 흐름만 비교'
-const FUND_HINT = '분기 EPS 는 원값 그대로 — 분기마다 계속 커지면 누적(연초부터), 들쭉날쭉하면 단독 분기로 보세요'
+const FUND_HINT = '분기 EPS 는 원값 그대로 — 분기마다 계속 커지면 누적(연초부터), 들쭉날쭉하면 단독 분기로 보면 돼요'
 
 interface TableCardProps<T> {
   rows: T | null

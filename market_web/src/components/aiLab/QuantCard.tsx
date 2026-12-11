@@ -108,8 +108,8 @@ export function BacktestTable({ bt }: { bt: Backtest }) {
         </table>
       </div>
       <p className="text-xs text-ink-muted">
-        승률 = 수익률 0 초과 비율. MFE·MAE = D+1~D+20 최고가·최저가 기준 평균. 같은 셋업이 직전 집계 신호 뒤 {bt.cooldown}봉 안에
-        다시 나오면 겹침을 막으려고 집계에서 빼요(쿨다운 {bt.cooldown}봉). D+20 봉이 아직 없는 최근 신호도 빼요.
+        승률 = 수익률 0 초과 비율. MFE·MAE = D+1~D+20 최고가·최저가 기준 평균.<br />
+        직전 신호 뒤 {bt.cooldown}봉 안에 다시 나온 같은 셋업(쿨다운)과 D+20 봉이 아직 없는 최근 신호는 집계에서 빼요.
       </p>
     </Section>
   )
@@ -281,13 +281,13 @@ export type QuantMode = 'fundamental' | 'full'
 export default function QuantCard({ q, mode = 'fundamental' }: { q: QuantPreview; mode?: QuantMode }) {
   const full = mode === 'full'
   return (
-    <section className="flex flex-col gap-5 rounded-card bg-surface p-4" aria-label={full ? '정량 분석' : '기본적 분석'}>
+    <section className="flex flex-col gap-5 rounded-card bg-surface p-4" aria-label={full ? '정량 분석' : '기본 분석'}>
       <header className="flex flex-col gap-1">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-lg font-bold text-ink">
             {q.name ?? q.ticker} <span className="text-sm font-normal text-ink-muted">{q.ticker}{q.market ? ` · ${q.market}` : ''}</span>
           </h2>
-          <span className="rounded-full bg-fill px-2 py-0.5 text-xs text-ink-muted">{full ? '정량' : '기본적 분석'} · 파이썬 계산</span>
+          <span className="rounded-full bg-fill px-2 py-0.5 text-xs text-ink-muted">{full ? '정량' : '기본 분석'} · 파이썬 계산</span>
         </div>
         <p className="text-sm text-ink-muted">
           기준일 {q.as_of} · 종가 {won(q.close)} · 업종 {q.sector_m ?? '-'}{full ? ` · RS ${q.liquidity.rs ?? '-'}` : ''} · 20일 평균 거래대금 {eok(q.liquidity.avg_value_20d)}

@@ -98,7 +98,7 @@ export function InvestorCard({ data, note }: { data: VerifyInvestor | null; note
     <VerifyCard
       title="투자자 순매수(investor_daily)"
       note={note}
-      hint="금액은 KIS 원값 그대로(단위 변환 없음) — 수량으로 비교하세요"
+      hint="금액은 KIS 원값 그대로(단위 변환 없음) — 수량으로 비교해 보세요"
     >
       {data ? (
         <div className="overflow-x-auto">

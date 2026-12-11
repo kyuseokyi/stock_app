@@ -25,7 +25,7 @@ export const PRESETS: { key: FinderPreset; label: string; description: string }[
   { key: 'pension_buy_10d', label: '연기금 10일 연속 매집', description: '연기금이 10거래일 이상 연속으로 순매수(수량)한 종목' },
   { key: 'lending_drop', label: '대차잔고 급감', description: '대차잔고(빌려 간 주식 수)가 5거래일 사이 20% 이상 줄어든 종목' },
   // 아래 두 개는 관리자 전용(market_web) — web_client 원본에는 없다. 신용잔고는 결제일 기준이라 2거래일 늦은 값
-  { key: 'credit_high', label: '신용비율 과열(5%↑)', description: '상장주식 대비 신용잔고 비율이 5% 이상인 종목(하락 때 반대매매 부담 주의)' },
+  { key: 'credit_high', label: '신용잔고 비율 과열(5%↑)', description: '상장주식 대비 신용잔고 비율이 5% 이상인 종목(하락 때 반대매매 부담 주의)' },
   { key: 'credit_drop', label: '신용잔고 급감(-15%↓)', description: '신용잔고(주수)가 5거래일 사이 15% 이상 줄어든 종목(매물 소화·청산)' },
 ]
 

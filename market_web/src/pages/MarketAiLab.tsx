@@ -185,7 +185,7 @@ export default function MarketAiLab() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="AI 종목 분석"
-        description="종목의 실적·업종 가치·DART 공시를 AI가 간략 요약하고, 관련 뉴스를 함께 확인해요. (SEPA·CANSLIM·VCP 등 기술적 전략은 추후 별도 화면으로 제공) 관리자 전용." />
+        description={<>종목의 실적·업종 가치·DART 공시를 AI가 짧게 요약하고, 관련 뉴스를 함께 보여 줘요.<br />CANSLIM 기준은 '주도주' 화면에서 볼 수 있어요. 관리자 전용 화면이에요.</>} />
 
       <section className="flex flex-col gap-3 rounded-card bg-surface p-4" aria-label="분석 조건">
         <div className="flex flex-wrap items-end gap-3">
@@ -209,7 +209,7 @@ export default function MarketAiLab() {
             다시 분석
           </button>
           <span className="text-xs text-ink-muted">
-            같은 기준일 저장분이 있으면 'AI 분석'은 저장분을 보여 줘요. 예전 방식(SEPA 등 포함) 리포트를 새 방식으로 바꾸려면 '다시 분석'을 누르세요.
+            같은 기준일 저장분이 있으면 'AI 분석'은 저장분을 보여 줘요. 저장분을 새로 만들려면 '다시 분석'을 눌러 주세요(비용이 들어요).
           </span>
         </div>
 

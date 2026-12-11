@@ -65,7 +65,7 @@ export default function MarketVerify() {
       <div>
         <h1 className="text-xl font-bold text-slate-800">데이터 검증</h1>
         <p className="mt-1 break-keep text-sm text-slate-500">
-          종목 하나의 우리 값을 모아 보여줘요. 아래 링크의 외부 사이트와 눈으로 비교하세요(읽기 전용).
+          한 종목의 저장된 값을 모아 보여 줘요. 아래 링크의 외부 사이트와 눈으로 비교해 보세요(읽기 전용).
         </p>
       </div>
 
@@ -98,7 +98,7 @@ export default function MarketVerify() {
         </div>
       </div>
 
-      {!ticker && <p className="text-sm text-slate-400">종목을 검색해 고르세요.</p>}
+      {!ticker && <p className="text-sm text-slate-400">종목을 검색해 골라 주세요.</p>}
       {error && <p className="break-keep rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
       {data && (

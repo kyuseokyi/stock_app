@@ -18,8 +18,8 @@ const DIRS: { id: Dir; label: string }[] = [
 const LIMIT_UP = 29 // 상한가 근접 표시(+29% 이상)
 
 const NOTE: Record<MoverSession, string> = {
-  pre: 'NXT 거래 종목 · 프리마켓(08:00~08:50) 08:30 무렵 기준 · 거래대금 5억·등락률 ±3% 이상 보통주(최대 50) · 원인은 직전 거래일 15:30 ~ 당일 08:30 기사·공시에서 찾아요.',
-  close_bet: '통합(KRX+NXT) 시세 15:00 무렵 기준 · 상승률 +4%·거래대금 30억 이상 보통주(최대 200) · 같은 테마 2종목 이상이면 동반 상승 묶음 · 원인 키워드는 거래대금 상위 80종목만, 직전 거래일 15:30 ~ 당일 15:00 기사·공시에서 찾아요.',
+  pre: 'NXT 거래 종목 · 프리마켓(08:00~08:50) 08:30 무렵 기준 · 거래대금 5억·등락률 ±3% 이상 보통주(최대 50)\n원인은 직전 거래일 15:30 ~ 당일 08:30 기사·공시에서 찾아요.',
+  close_bet: '통합(KRX+NXT) 시세 15:00 무렵 기준 · 상승률 +4%·거래대금 30억 이상 보통주(최대 200) · 같은 테마 2종목 이상이면 동반 상승 묶음\n원인 키워드는 거래대금 상위 80종목만, 직전 거래일 15:30 ~ 당일 15:00 기사·공시에서 찾아요.',
 }
 const EMPTY: Record<MoverSession, string> = {
   pre: '아직 장전 집계가 없어요. 평일 08:32 에 자동으로 집계돼요.',
@@ -198,7 +198,7 @@ export default function PremarketView({ session = 'pre' }: { session?: MoverSess
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="rounded-card bg-surface px-3 py-2 text-xs text-ink-muted">{NOTE[session]}</p>
+      <p className="whitespace-pre-line rounded-card bg-surface px-3 py-2 text-xs text-ink-muted">{NOTE[session]}</p>
       <div className="flex flex-wrap items-center gap-2">
         <label htmlFor={`session-date-${session}`} className="sr-only">{session === 'pre' ? '장전 날짜' : '15시 날짜'}</label>
         <select id={`session-date-${session}`} value={date ?? ''} onChange={(e) => choose({ date: e.target.value })}

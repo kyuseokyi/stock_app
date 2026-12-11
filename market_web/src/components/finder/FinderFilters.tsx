@@ -111,7 +111,7 @@ export default function FinderFilters({ value, onApply }: Props) {
       <Row title="부채비율">{num('debtRatioMax', '최대', '% 이하')}</Row>
       <Row title="매출 성장률">{num('salesGrowthMin', '최소', '% 이상')}</Row>
       <Row title="신용잔고 비율">{num('creditRateMin', '최소', '%')}<span className="text-ink-muted">~</span>{num('creditRateMax', '최대', '%')}</Row>
-      <p className="text-xs text-ink-muted">재무(ROE·PER·PBR·부채비율·매출 성장률)는 최신 연간 결산 기준이에요. 신용잔고 비율은 결제일 기준이라 2거래일 늦은 값이에요. 빈칸은 조건 없음.</p>
+      <p className="text-xs text-ink-muted">재무(ROE·PER·PBR·부채비율·매출 성장률)는 최신 연간 결산 기준이에요. 신용잔고 비율은 결제일 기준이라 2거래일 늦은 값이에요. 빈칸은 조건을 걸지 않아요.</p>
       <div className="flex gap-2">
         <Button variant="secondary" onClick={() => setDraft(toDraft(DEFAULT_FINDER_FILTERS))}>초기화</Button>
         <Button onClick={() => onApply(fromDraft(draft))}>적용</Button>

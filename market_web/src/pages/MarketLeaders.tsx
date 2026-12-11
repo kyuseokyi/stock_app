@@ -70,7 +70,7 @@ export default function MarketLeaders() {
 
   return (
     <div className="space-y-3 break-keep sm:space-y-4">
-      <PageHeader title="주도주 분석" description="윌리엄 오닐의 CANSLIM 7가지 기준으로 실적과 추세가 강한 종목을 찾아요. 일반 유저 웹과 같은 화면이에요." />
+      <PageHeader title="주도주 분석" description="윌리엄 오닐의 CANSLIM 7가지 기준으로 실적과 추세가 강한 종목을 찾아요. 일반 사용자 웹과 같은 화면이에요." />
       <CanslimStatus />
       {linked && (
         // 목록 필터(유동성 등)에 걸려 목록에 없을 수도 있어 따로 보여준다

@@ -32,9 +32,9 @@ export default function LoginPage() {
       navigate(target, { replace: true })
     } catch (caught) {
       const err = caught as AxiosError
-      if (!err.response) setError('서버에 연결할 수 없어요. 인증 서버(8001)가 실행 중인지 확인하세요.')
+      if (!err.response) setError('서버에 연결할 수 없어요. 인증 서버(8001)가 실행 중인지 확인해 주세요.')
       else if (err.response.status === 401) setError('아이디 또는 비밀번호가 올바르지 않아요.')
-      else if (err.response.status === 403) setError('사용 중지된 계정이에요. 슈퍼 관리자에게 문의하세요.')
+      else if (err.response.status === 403) setError('사용 중지된 계정이에요. 슈퍼 관리자에게 문의해 주세요.')
       else setError(`로그인 실패 (HTTP ${err.response.status})`)
     } finally {
       setLoading(false)

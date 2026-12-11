@@ -11,7 +11,7 @@ export default function RequirePermission({ perms, children }: { perms: AdminPer
     <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
       <p className="text-3xl">🔒</p>
       <p className="mt-2 font-bold text-slate-800">이 메뉴를 쓸 권한이 없어요</p>
-      <p className="mt-1 text-sm text-slate-500">필요하면 슈퍼 관리자에게 권한을 요청하세요.</p>
+      <p className="mt-1 text-sm text-slate-500">필요하면 슈퍼 관리자에게 권한을 요청해 주세요.</p>
     </div>
   )
 }

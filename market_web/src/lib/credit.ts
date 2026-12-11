@@ -34,14 +34,14 @@ export const diffClass = (v: number | null | undefined): string =>
   v === null || v === undefined || v === 0 ? 'text-ink-muted' : v > 0 ? 'text-up' : 'text-down'
 
 export const CREDIT_MODES: { id: CreditMode; label: string; hint: string }[] = [
-  { id: 'rate_high', label: '신용비율 상위', hint: '상장주식 대비 신용잔고 비율이 높은 순' },
+  { id: 'rate_high', label: '신용잔고 비율 상위', hint: '상장주식 대비 신용잔고 비율이 높은 순' },
   { id: 'amt_high', label: '신용금액 상위', hint: '신용 융자 잔고 금액이 큰 순' },
   { id: 'surge_5d', label: '5일 신용 급증', hint: '5거래일 사이 신용잔고(주수)가 가장 많이 늘어난 순' },
   { id: 'drop_5d', label: '5일 신용 급감', hint: '5거래일 사이 신용잔고(주수)가 가장 많이 줄어든 순' },
 ]
 
 export const CREDIT_SORT_LABEL: Record<CreditSort, string> = {
-  name: '종목명', loan_bal_rate: '신용비율', loan_bal_amt: '신용잔고', chg5_pct: '5일 증감', loan_bal_qty: '잔고주수',
+  name: '종목명', loan_bal_rate: '신용잔고 비율', loan_bal_amt: '신용잔고', chg5_pct: '5일 증감', loan_bal_qty: '잔고주수',
 }
 
 export interface CreditSortState { sort: CreditSort; order: SortOrder }

@@ -24,7 +24,7 @@ export default function PipelineCard({ record }: { record: PipelineRecord | null
         최근 일일 파이프라인 <span className="font-normal text-slate-400">(매일 20:30)</span>
       </p>
       {!record ? (
-        <p className="mt-2 text-sm text-slate-500">기록이 없어요. 이 기능 배포 뒤 첫 20:30 실행부터 남아요.</p>
+        <p className="mt-2 text-sm text-slate-500">기록이 없어요. 다음 20:30 실행부터 남아요.</p>
       ) : (
         <>
           <p className="mt-1 text-xs text-slate-500">

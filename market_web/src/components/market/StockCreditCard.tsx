@@ -26,7 +26,7 @@ export default function StockCreditCard({ ticker, showEmpty = false }: { ticker:
         <span className="text-xs text-ink-muted">기준 매매일 {d.latest_date}</span>
       </div>
       <p className="text-sm text-ink tabular-nums">
-        잔고비율 <strong>{fmtPct(d.latest_rate)}</strong> · 잔고 <strong>{fmtWonEok(d.latest_amt)}</strong> · 5일{' '}
+        신용잔고 비율 <strong>{fmtPct(d.latest_rate)}</strong> · 잔고 <strong>{fmtWonEok(d.latest_amt)}</strong> · 5일{' '}
         <strong className={diffClass(d.chg5_pct)}>{fmtSignedPct(d.chg5_pct)}</strong>
       </p>
       <StockCreditChart items={d.items} />

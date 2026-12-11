@@ -108,7 +108,7 @@ export default function MarketThemes() {
 
   const create = async () => {
     if (!newName.trim()) {
-      showToast('테마 이름을 입력하세요', { icon: '⚠️' })
+      showToast('테마 이름을 입력해 주세요', { icon: '⚠️' })
       return
     }
     setCreating(true)
