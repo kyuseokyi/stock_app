@@ -24,14 +24,18 @@ def _http(e: moderation.ModerationError) -> HTTPException:
 
 
 # ---------------------------------------------------------------- 신고 관리
-@router.get("/comment-reports", response_model=list[ms.ReportedCommentOut])
+@router.get("/comment-reports", response_model=list[ms.ReportedCommentOut] | ms.ReportedCommentPage)
 async def list_comment_reports(
     status: ms.ReportStatusFilter = Query("pending", description="pending(대기) | dismissed | actioned | all"),
-    limit: int = Query(200, ge=1, le=moderation.ADMIN_REPORT_LIMIT_MAX),
+    limit: int = Query(200, ge=1, le=moderation.ADMIN_REPORT_LIMIT_MAX, description="page 없을 때만 — 기존 배열 응답 상한"),
+    page: int | None = Query(None, ge=1, description="주면 쪽 응답 {items,total,page,page_size,pages}, 없으면 기존 배열"),
+    page_size: int = Query(30, ge=5, le=100),
     db: AsyncSession = Depends(get_db),
     admin: User = Depends(require_permission(P.CONTENT_MANAGE)),
 ):
     """신고를 댓글 단위로 묶어 최근 신고순."""
+    if page is not None:
+        return await moderation.admin_page_reports(db, status, page, page_size)
     return await moderation.admin_list_reports(db, status, limit)
 
 
@@ -111,11 +115,15 @@ async def set_nickname(
 
 
 # ---------------------------------------------------------------- 차트 포함 글 점검
-@router.get("/blog/chart-posts", response_model=list[ms.ChartPostOut])
+@router.get("/blog/chart-posts", response_model=list[ms.ChartPostOut] | ms.ChartPostPage)
 async def list_chart_posts(
-    limit: int = Query(200, ge=1, le=chart_audit.CHART_POSTS_LIMIT_MAX),
+    limit: int = Query(200, ge=1, le=chart_audit.CHART_POSTS_LIMIT_MAX, description="page 없을 때만 — 기존 배열 응답 상한"),
+    page: int | None = Query(None, ge=1, description="주면 쪽 응답 {items,total,page,page_size,pages}, 없으면 기존 배열"),
+    page_size: int = Query(30, ge=5, le=100),
     db: AsyncSession = Depends(get_db),
     admin: User = Depends(require_permission(P.CONTENT_MANAGE)),
 ):
     """차트 스냅샷·내장 이미지가 들어간 글 목록(최신순, 조회 전용). 정리는 관리자가 편집 화면에서 직접 한다."""
+    if page is not None:
+        return await chart_audit.page_chart_posts(db, page, page_size)
     return await chart_audit.list_chart_posts(db, limit)

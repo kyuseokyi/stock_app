@@ -62,8 +62,8 @@ async def set_reports_status(db: AsyncSession, comment_id: int, *, from_status: 
     )
 
 
-async def reported_comment_rows(db: AsyncSession, status: str | None) -> list:
-    """(댓글 × 사유) 단위 집계 행. status=None 이면 전체 상태.
+async def reported_comment_rows(db: AsyncSession, status: str | None, comment_ids: list[int] | None = None) -> list:
+    """(댓글 × 사유) 단위 집계 행. status=None 이면 전체 상태. comment_ids 를 주면 그 댓글만(쪽 조회용).
 
     댓글·게시글·작성자와 inner join — 이미 지워진 댓글의 신고는 나오지 않는다.
     """
@@ -91,7 +91,40 @@ async def reported_comment_rows(db: AsyncSession, status: str | None) -> list:
     )
     if status is not None:
         stmt = stmt.where(CommentReport.status == status)
+    if comment_ids is not None:
+        stmt = stmt.where(BlogComment.id.in_(comment_ids))
     return list((await db.execute(stmt)).all())
+
+
+def _reported_base(stmt, status: str | None):
+    """신고 목록과 같은 inner join·상태 조건 — total·쪽 id 가 목록과 어긋나지 않게 한 곳에서."""
+    stmt = (
+        stmt.select_from(CommentReport)
+        .join(BlogComment, BlogComment.id == CommentReport.comment_id)
+        .join(BlogPost, BlogPost.id == BlogComment.post_id)
+        .join(User, User.id == BlogComment.author_id)
+    )
+    if status is not None:
+        stmt = stmt.where(CommentReport.status == status)
+    return stmt
+
+
+async def count_reported_comments(db: AsyncSession, status: str | None) -> int:
+    """신고된 댓글 수(댓글 단위)."""
+    stmt = _reported_base(select(func.count(func.distinct(BlogComment.id))), status)
+    return int(await db.scalar(stmt) or 0)
+
+
+async def reported_comment_page_ids(db: AsyncSession, status: str | None, offset: int, limit: int) -> list[int]:
+    """최근 신고순(같으면 댓글 id 큰 순) 한 쪽의 댓글 id."""
+    stmt = (
+        _reported_base(select(BlogComment.id), status)
+        .group_by(BlogComment.id)
+        .order_by(func.max(CommentReport.created_at).desc(), BlogComment.id.desc())
+        .offset(offset)
+        .limit(limit)
+    )
+    return list((await db.execute(stmt)).scalars().all())
 
 
 # --------------------------------------------------------------------------- #

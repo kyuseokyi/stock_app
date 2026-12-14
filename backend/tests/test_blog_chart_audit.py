@@ -145,6 +145,36 @@ async def test_limit_applies_after_filtering(client, maker, posts):
     assert [x["id"] for x in r.json()] == [posts["photo"], posts["mixed"]]
 
 
+async def test_paged_response_counts_after_filtering(client, maker, posts):
+    """page 를 주면 쪽 응답 — total 은 판정 뒤 개수('글자만' 제외), 없으면 기존 배열 그대로."""
+    async with maker() as db:
+        base = datetime(2026, 10, 1, tzinfo=timezone.utc)
+        db.add_all([BlogPost(board_id=posts["board_id"], title=f"옛 차트 {i}", content=CHART_IMG,
+                             created_at=base + timedelta(days=i)) for i in range(6)])
+        await db.commit()
+    admin = await _user(maker, "관리", role=UserRole.ADMIN)
+    legacy = (await client.get(URL, headers=_auth(admin))).json()
+    assert isinstance(legacy, list) and len(legacy) == 9
+
+    p1 = (await client.get(URL, params={"page": 1, "page_size": 5}, headers=_auth(admin))).json()
+    assert (p1["total"], p1["page"], p1["page_size"], p1["pages"]) == (9, 1, 5, 2)
+    p2 = (await client.get(URL, params={"page": 2, "page_size": 5}, headers=_auth(admin))).json()
+    assert len(p1["items"]) == 5 and len(p2["items"]) == 4
+    assert [x["id"] for x in p1["items"] + p2["items"]] == [x["id"] for x in legacy]
+    assert posts["text"] not in [x["id"] for x in p1["items"] + p2["items"]]
+    assert "content" not in p1["items"][0]
+
+    over = (await client.get(URL, params={"page": 5, "page_size": 5}, headers=_auth(admin))).json()
+    assert over["page"] == 2 and len(over["items"]) == 4
+
+
+async def test_paged_empty(client, maker):
+    admin = await _user(maker, "관리", role=UserRole.ADMIN)
+    r = await client.get(URL, params={"page": 1}, headers=_auth(admin))
+    assert r.status_code == 200
+    assert r.json() == {"items": [], "total": 0, "page": 1, "page_size": 30, "pages": 1}
+
+
 async def test_empty_when_no_chart_posts(client, maker):
     admin = await _user(maker, "관리", role=UserRole.ADMIN)
     r = await client.get(URL, headers=_auth(admin))

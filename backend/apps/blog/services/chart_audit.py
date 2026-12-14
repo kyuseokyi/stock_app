@@ -51,19 +51,44 @@ def count_inline_images(html: str | None) -> tuple[int, int]:
     return p.chart, p.other_inline
 
 
+def _to_out(r, chart: int, other: int) -> ms.ChartPostOut:
+    return ms.ChartPostOut(
+        id=r.id, title=r.title, board_id=r.board_id, board_name=r.board_name,
+        created_at=r.created_at, updated_at=r.updated_at, featured=r.featured_at is not None,
+        chart_count=chart, other_inline_images=other,
+    )
+
+
 async def list_chart_posts(db: AsyncSession, limit: int) -> list[ms.ChartPostOut]:
-    """차트·내장 이미지가 하나라도 있는 글, 최신순. 본문은 내려보내지 않는다."""
+    """차트·내장 이미지가 하나라도 있는 글, 최신순. 본문은 내려보내지 않는다. (page 없는 기존 배열 응답)"""
     limit = max(1, min(limit, CHART_POSTS_LIMIT_MAX))
     out: list[ms.ChartPostOut] = []
     for r in await repo.candidate_rows(db):
         chart, other = count_inline_images(r.content)
         if chart == 0 and other == 0:
             continue
-        out.append(ms.ChartPostOut(
-            id=r.id, title=r.title, board_id=r.board_id, board_name=r.board_name,
-            created_at=r.created_at, updated_at=r.updated_at, featured=r.featured_at is not None,
-            chart_count=chart, other_inline_images=other,
-        ))
+        out.append(_to_out(r, chart, other))
         if len(out) >= limit:
             break
     return out
+
+
+async def page_chart_posts(db: AsyncSession, page: int, page_size: int) -> ms.ChartPostPage:
+    """차트 포함 글 한 쪽.
+
+    total 을 SQL COUNT 로 셀 수 없다 — 판정이 <img> 태그 단위 파이썬 파싱이라, SQL 후보(LIKE) 중
+    실제 0건인 글(본문 글자로만 '차트 스냅샷')을 뺀 뒤에 세고 잘라야 total·쪽 크기가 맞는다.
+    그래서 후보를 모두 판정한 뒤 파이썬에서 쪽을 나눈다(후보는 관리자 편집기로 차트를 넣은 글뿐이라 적다).
+    page 가 범위를 넘으면 마지막 쪽으로 맞춘다.
+    """
+    matched: list[ms.ChartPostOut] = []
+    for r in await repo.candidate_rows(db):
+        chart, other = count_inline_images(r.content)
+        if chart or other:
+            matched.append(_to_out(r, chart, other))
+    total = len(matched)
+    pages = max(1, -(-total // page_size))
+    page = min(max(1, page), pages)
+    start = (page - 1) * page_size
+    return ms.ChartPostPage(items=matched[start:start + page_size], total=total, page=page,
+                            page_size=page_size, pages=pages)
