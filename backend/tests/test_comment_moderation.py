@@ -291,6 +291,122 @@ async def test_list_hidden_masked_for_users_raw_for_admin(client, maker):
     assert item["hidden"] is True and item["content"] == "나쁜 말" and item["author_name"] == "작성자"
 
 
+# ── 목록 쪽 응답(page) ────────────────────────────────
+
+
+async def _many(maker, post: BlogPost, author: User, n: int, *, same_time=False) -> list[BlogComment]:
+    """n 개 댓글. same_time 이면 작성 시각을 모두 같게(쪽 경계가 id 로 결정되는지 확인)."""
+    t = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    out = []
+    async with maker() as db:
+        for i in range(n):
+            c = BlogComment(post_id=post.id, author_id=author.id, content=f"c{i}")
+            if same_time:
+                c.created_at = t
+            db.add(c)
+            await db.commit()
+            await db.refresh(c)
+            out.append(c)
+    return out
+
+
+async def test_list_without_page_is_plain_array_unchanged(client, maker):
+    """구버전 앱 — page 를 주지 않으면 배열·오래된순·limit 없음 그대로(page_size 만 줘도 배열)."""
+    post = await _post(maker)
+    author = await _user(maker, "작성자")
+    await _many(maker, post, author, 25)
+    for params in ({}, {"page_size": 5}):
+        r = await client.get(_list_url(post), params=params)
+        assert r.status_code == 200
+        body = r.json()
+        assert isinstance(body, list) and len(body) == 25
+        assert [i["content"] for i in body] == [f"c{i}" for i in range(25)]
+
+
+async def test_list_page_shape_total_pages(client, maker):
+    post = await _post(maker)
+    author = await _user(maker, "작성자")
+    await _many(maker, post, author, 12)
+    r = await client.get(_list_url(post), params={"page": 1, "page_size": 5})
+    assert r.status_code == 200
+    body = r.json()
+    assert set(body) == {"items", "total", "page", "page_size", "pages"}
+    assert (body["total"], body["page"], body["page_size"], body["pages"]) == (12, 1, 5, 3)
+    assert [i["content"] for i in body["items"]] == ["c0", "c1", "c2", "c3", "c4"]
+    assert list(body["items"][0].keys()) == ["id", "post_id", "author_id", "author_name", "content", "created_at",
+                                             "updated_at", "hidden", "is_mine"]
+    last = (await client.get(_list_url(post), params={"page": 3, "page_size": 5})).json()
+    assert [i["content"] for i in last["items"]] == ["c10", "c11"]
+    # 기본 page_size 20
+    assert (await client.get(_list_url(post), params={"page": 1})).json()["page_size"] == 20
+
+
+async def test_list_page_tie_break_by_id(client, maker):
+    """같은 작성 시각이면 id 순 — 쪽을 이어 붙이면 빠짐·겹침 없이 전체와 같다."""
+    post = await _post(maker)
+    author = await _user(maker, "작성자")
+    made = await _many(maker, post, author, 11, same_time=True)
+    ids = []
+    for page in (1, 2, 3):
+        ids += [i["id"] for i in (await client.get(_list_url(post), params={"page": page, "page_size": 5})).json()["items"]]
+    assert ids == [c.id for c in made]
+
+
+async def test_list_page_beyond_range_clamps_to_last(client, maker):
+    post = await _post(maker)
+    author = await _user(maker, "작성자")
+    await _many(maker, post, author, 7)
+    body = (await client.get(_list_url(post), params={"page": 99, "page_size": 5})).json()
+    assert (body["page"], body["pages"], body["total"]) == (2, 2, 7)
+    assert [i["content"] for i in body["items"]] == ["c5", "c6"]
+
+
+async def test_list_page_empty(client, maker):
+    post = await _post(maker)
+    body = (await client.get(_list_url(post), params={"page": 1})).json()
+    assert body == {"items": [], "total": 0, "page": 1, "page_size": 20, "pages": 1}
+
+
+async def test_list_page_excludes_blocked_and_reported_from_total(client, maker):
+    post = await _post(maker)
+    me, bad, spam, ok = [await _user(maker, n) for n in ("나", "차단대상", "스팸", "정상")]
+    await _many(maker, post, bad, 3)
+    spam_c = await _comment(maker, post, spam, "신고할 글")
+    await _many(maker, post, ok, 6)
+    assert (await client.post(f"/api/v1/me/blocks/{bad.id}", headers=_auth(me))).status_code == 201
+    assert (await client.post(_report_url(spam_c), json={"reason": "spam"}, headers=_auth(me))).status_code == 201
+
+    mine = (await client.get(_list_url(post), params={"page": 1, "page_size": 5}, headers=_auth(me))).json()
+    assert (mine["total"], mine["pages"]) == (6, 2)
+    assert len(mine["items"]) == 5
+    assert all(i["author_name"] == "정상" for i in mine["items"])
+    anon = (await client.get(_list_url(post), params={"page": 1, "page_size": 5})).json()
+    assert (anon["total"], anon["pages"]) == (10, 2)
+
+
+async def test_list_page_is_mine_and_hidden_mask(client, maker):
+    post = await _post(maker)
+    me, other = await _user(maker, "나"), await _user(maker, "남")
+    await _comment(maker, post, me, "내 것")
+    c = await _comment(maker, post, other, "가려질 글")
+    async with maker() as db:
+        row = await db.get(BlogComment, c.id)
+        row.hidden_at = datetime.now(timezone.utc)
+        await db.commit()
+    items = (await client.get(_list_url(post), params={"page": 1}, headers=_auth(me))).json()["items"]
+    assert [(i["content"], i["is_mine"], i["hidden"]) for i in items] == [("내 것", True, False), ("", False, True)]
+
+
+@pytest.mark.parametrize("params", [{"page": 0}, {"page": 1, "page_size": 4}, {"page": 1, "page_size": 101}])
+async def test_list_page_invalid_params_422(client, maker, params):
+    post = await _post(maker)
+    assert (await client.get(_list_url(post), params=params)).status_code == 422
+
+
+async def test_list_page_unknown_post_404(client, maker):
+    assert (await client.get("/api/v1/blogs/999/comments", params={"page": 1})).status_code == 404
+
+
 # ── 차단 ──────────────────────────────────────────────
 
 

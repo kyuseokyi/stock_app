@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from shared.models import AuthProvider, BlogComment, BlogPost, CommentReport, User, UserBlock
 
@@ -27,6 +28,40 @@ async def reported_comment_ids(db: AsyncSession, reporter_id: int, post_id: int)
         .where(CommentReport.reporter_id == reporter_id, BlogComment.post_id == post_id)
     )
     return set((await db.execute(stmt)).scalars().all())
+
+
+def _visible_comments(stmt, post_id: int, viewer_id: int | None):
+    """글의 댓글 중 viewer 에게 보이는 것 — 차단한 사람의 댓글·본인이 신고한 댓글을 뺀다(목록 파이썬 필터와 같은 규칙).
+
+    작성자가 없는(탈퇴) 댓글은 차단 목록과 무관하게 남긴다 — NOT IN 은 NULL 을 빼 버리므로 is_(None) 을 함께 둔다.
+    """
+    stmt = stmt.where(BlogComment.post_id == post_id)
+    if viewer_id is not None:
+        blocked = select(UserBlock.blocked_id).where(UserBlock.blocker_id == viewer_id)
+        reported = select(CommentReport.comment_id).where(CommentReport.reporter_id == viewer_id)
+        stmt = stmt.where(
+            or_(BlogComment.author_id.is_(None), BlogComment.author_id.notin_(blocked)),
+            BlogComment.id.notin_(reported),
+        )
+    return stmt
+
+
+async def count_visible_comments(db: AsyncSession, post_id: int, viewer_id: int | None) -> int:
+    stmt = _visible_comments(select(func.count(BlogComment.id)), post_id, viewer_id)
+    return int(await db.scalar(stmt) or 0)
+
+
+async def visible_comments_page(db: AsyncSession, post_id: int, viewer_id: int | None,
+                                offset: int, limit: int) -> list[BlogComment]:
+    """오래된순(같은 시각이면 id 순 — 쪽 경계가 결정적) 한 쪽. 기존 배열 목록과 같은 정렬."""
+    stmt = (
+        _visible_comments(select(BlogComment), post_id, viewer_id)
+        .options(selectinload(BlogComment.author))
+        .order_by(BlogComment.created_at.asc(), BlogComment.id.asc())
+        .offset(offset)
+        .limit(limit)
+    )
+    return list((await db.execute(stmt)).scalars().all())
 
 
 # --------------------------------------------------------------------------- #

@@ -84,6 +84,21 @@ async def list_comments(db: AsyncSession, post_id: int, viewer: User | None) -> 
     return [to_out(c, viewer) for c in comments]
 
 
+async def page_comments(db: AsyncSession, post_id: int, viewer: User | None,
+                        page: int, page_size: int) -> schemas.CommentPage:
+    """댓글 목록 한 쪽(page 를 준 요청만) — 차단·본인 신고 댓글은 SQL 에서 빼서 total 도 맞춘다.
+
+    page 가 범위를 넘으면 마지막 쪽으로 맞춘다(작성 뒤 '마지막 쪽' 요청·삭제로 줄어든 쪽 번호 대비).
+    """
+    viewer_id = viewer.id if viewer is not None else None
+    total = await repo.count_visible_comments(db, post_id, viewer_id)
+    pages = max(1, -(-total // page_size))
+    page = min(max(1, page), pages)
+    rows = await repo.visible_comments_page(db, post_id, viewer_id, (page - 1) * page_size, page_size) if total else []
+    return schemas.CommentPage(items=[to_out(c, viewer) for c in rows], total=total, page=page,
+                               page_size=page_size, pages=pages)
+
+
 def ensure_can_write(user: User) -> None:
     """댓글 작성·수정 전 — 작성 금지 회원이면 403 COMMENT_BANNED(삭제는 막지 않는다)."""
     if user.comment_banned_at is not None:
