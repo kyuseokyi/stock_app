@@ -14,16 +14,20 @@ import AdSlot from '../components/ads/AdSlot'
 import { useAdConfig } from '../hooks/useAdConfig'
 import Button from '../components/ui/Button'
 import EmptyState from '../components/ui/EmptyState'
-import type { BlogOut, CommentOut } from '../types/api'
+import Pagination from '../components/ui/Pagination'
+import type { BlogOut, CommentOut, CommentPage } from '../types/api'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 // 댓글 목록은 토큰 선택이지만 잘못된·만료 토큰이면 401 — 인터셉터가 로그아웃(저장 토큰 삭제)한 뒤 한 번만 익명으로 다시 받는다
 // (글 본문과 Promise.all 로 묶여 있어 그대로 두면 글 화면 전체가 "불러오지 못했어요"가 된다)
-const loadComments = (blogId: string): Promise<CommentOut[]> =>
-  listComments(blogId).catch((err: unknown) => {
-    if (axios.isAxiosError(err) && err.response?.status === 401) return listComments(blogId)
+// 한 쪽씩(오래된순) 받는다 — 범위 밖 page 는 서버가 마지막 쪽으로 맞춘다
+const loadComments = (blogId: string, page: number): Promise<CommentPage> =>
+  listComments(blogId, page).catch((err: unknown) => {
+    if (axios.isAxiosError(err) && err.response?.status === 401) return listComments(blogId, page)
     throw err
   })
+
+const NO_COMMENTS: CommentPage = { items: [], total: 0, page: 1, page_size: 20, pages: 1 }
 
 export default function PostDetailPage() {
   // posts/:id 라우트 전용 → id 는 항상 존재(타입상 string | undefined). `!` 는 타입 표기용.
@@ -32,7 +36,12 @@ export default function PostDetailPage() {
   const user = useAuthStore((s) => s.user)
   const [post, setPost] = useState<BlogOut | null>(null)
   useDocumentTitle(post?.title)
-  const [comments, setComments] = useState<CommentOut[]>([])
+  // 지금 보고 있는 댓글 쪽(items·total·page·pages)
+  const [meta, setMeta] = useState<CommentPage>(NO_COMMENTS)
+  const comments = meta.items
+  // 댓글 쪽 요청 번호 — 늦게 온 옛 쪽 응답이 지금 쪽을 덮지 않게
+  const commentSeq = useRef(0)
+  const commentsRef = useRef<HTMLDivElement>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const navigate = useNavigate()
@@ -48,10 +57,11 @@ export default function PostDetailPage() {
     setLoading(true)
     setNotFound(false)
     setError('')
-    Promise.all([getBlog(id), loadComments(id)])
+    const seq = ++commentSeq.current
+    Promise.all([getBlog(id), loadComments(id, 1)])
       .then(([p, c]) => {
         setPost(p)
-        setComments(c)
+        if (seq === commentSeq.current) setMeta(c)
       })
       .catch((err) => {
         if (isNotFound(err)) setNotFound(true)
@@ -60,12 +70,27 @@ export default function PostDetailPage() {
       .finally(() => setLoading(false))
   }, [id])
 
-  // 신고·차단·삭제 뒤 목록 새로고침(서버가 신고·차단한 댓글을 빼고 준다) — 실패는 조용히(기존 목록 유지)
+  // 쪽 하나 받기 — 성공하면 그 쪽으로 바꾼다(서버가 맞춘 쪽 번호를 따른다). 실패는 호출한 쪽이 정한다
+  const showPage = useCallback(
+    (page: number): Promise<void> => {
+      const seq = ++commentSeq.current
+      return loadComments(id, page).then((c) => {
+        if (seq === commentSeq.current) setMeta(c)
+      })
+    },
+    [id],
+  )
+
+  // 신고·차단·삭제 뒤 지금 쪽 새로고침(서버가 신고·차단한 댓글을 빼고 준다. 쪽이 비면 마지막 쪽으로) — 실패는 조용히(기존 목록 유지)
   const reloadComments = useCallback(() => {
-    loadComments(id)
-      .then(setComments)
+    showPage(meta.page).catch(() => {})
+  }, [showPage, meta.page])
+
+  const changePage = (page: number) => {
+    showPage(page)
+      .then(() => commentsRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
       .catch(() => {})
-  }, [id])
+  }
 
   // 로그인·로그아웃으로 사용자가 바뀌면 댓글을 다시 받는다(is_mine·차단 반영이 사용자마다 다름). 첫 렌더는 위 effect 가 받음.
   const userId = user?.id ?? null
@@ -84,8 +109,12 @@ export default function PostDetailPage() {
     setCommentError('')
     try {
       const created = await createComment(id, text)
-      setComments((prev) => [...prev, { ...created, is_mine: true }]) // 방금 내가 쓴 댓글
       setContent('')
+      // 오래된순이라 새 댓글은 마지막 쪽 끝 — 마지막 쪽(넘치면 서버가 맞춤)으로 옮겨 보여 준다. 못 받으면 지금 쪽 끝에 붙인다
+      await showPage(meta.pages + 1).catch(() => {
+        // 방금 내가 쓴 댓글
+        setMeta((m) => ({ ...m, items: [...m.items, { ...created, is_mine: true }], total: m.total + 1 }))
+      })
     } catch (err) {
       // 403 은 코드별(COMMENT_BANNED·TERMS_REQUIRED), 코드 없으면 기존 "댓글을 받지 않아요"
       const { status, body } = errorParts(err)
@@ -137,9 +166,10 @@ export default function PostDetailPage() {
       {/* 광고 자리(WEB_POST_DETAIL_BOTTOM) — 본문이 끝나고 댓글로 넘어가기 전 */}
       <AdSlot config={ads} slotKey="WEB_POST_DETAIL_BOTTOM" className="mt-6 min-h-[100px]" />
 
+      <div ref={commentsRef} className="scroll-mt-4" />
       <Card as="section" className="mt-6 sm:p-6">
         <h2 className="mb-4 text-lg font-extrabold text-ink">
-          댓글 <span className="text-brand-strong">{comments.length}</span>
+          댓글 <span className="text-brand-strong">{meta.total}</span>
         </h2>
 
         <ul className="space-y-3">
@@ -183,6 +213,7 @@ export default function PostDetailPage() {
             })
           )}
         </ul>
+        <Pagination page={meta.page} pages={meta.pages} total={meta.total} onChange={changePage} showTotal={false} />
 
         {/* 댓글 작성 영역 */}
         {!commentsEnabled ? (

@@ -1,5 +1,5 @@
 import client from './client'
-import type { BlockOut, BlogListOut, BlogOut, BoardOut, CommentOut, Id, ReportReason } from '../types/api'
+import type { BlockOut, BlogListOut, BlogOut, BoardOut, CommentOut, CommentPage, Id, ReportReason } from '../types/api'
 
 // 게시판/게시글/댓글 조회 API + 댓글 작성·삭제·신고, 내 차단 목록
 export const listBoards = async (): Promise<BoardOut[]> => {
@@ -28,9 +28,20 @@ export const getBlog = async (id: Id): Promise<BlogOut> => {
   return data
 }
 
-export const listComments = async (blogId: Id): Promise<CommentOut[]> => {
-  const { data } = await client.get<CommentOut[]>(`/blogs/${blogId}/comments`)
+export const COMMENTS_PAGE_SIZE = 20
+
+/** 쪽 응답으로 맞춤 — 옛 서버(page 모름)는 배열을 주므로 한 쪽짜리로 감싼다(서버·웹 배포 순서와 무관하게 동작) */
+export function toCommentPage(data: CommentPage | CommentOut[], pageSize: number): CommentPage {
+  if (Array.isArray(data)) return { items: data, total: data.length, page: 1, page_size: pageSize, pages: 1 }
   return data
+}
+
+// 댓글 목록 한 쪽(오래된순). 범위 밖 page 는 서버가 마지막 쪽으로 맞춘다
+export const listComments = async (blogId: Id, page = 1, pageSize = COMMENTS_PAGE_SIZE): Promise<CommentPage> => {
+  const { data } = await client.get<CommentPage | CommentOut[]>(`/blogs/${blogId}/comments`, {
+    params: { page, page_size: pageSize },
+  })
+  return toCommentPage(data, pageSize)
 }
 
 // 댓글 작성 (로그인 필요 — client 인터셉터가 Bearer 부착)
