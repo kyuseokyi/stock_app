@@ -100,6 +100,42 @@ async def test_admin_list_grouped(client, world):
     assert body[0]["report_count"] == 1 and body[0]["hidden"] is False
 
 
+async def test_admin_list_paged(client, maker, world):
+    """page 를 주면 쪽 응답 {items,total,page,page_size,pages}, 없으면 기존 배열 그대로."""
+    reporter = world["reporters"][0]
+    async with maker() as db:
+        extra = [BlogComment(post_id=world["post"].id, author_id=world["author"].id, content=f"추가 {i}") for i in range(5)]
+        db.add_all(extra)
+        await db.commit()
+        for c in extra:
+            await db.refresh(c)
+    for c in extra:
+        r = await client.post(f"/api/v1/comments/{c.id}/reports", json={"reason": "spam"}, headers=_auth(reporter))
+        assert r.status_code == 201
+
+    legacy = await client.get(REPORTS, headers=_auth(world["admin"]))
+    assert legacy.status_code == 200 and isinstance(legacy.json(), list)
+    order = [x["comment_id"] for x in legacy.json()]
+    assert len(order) == 7
+
+    p1 = (await client.get(REPORTS, params={"page": 1, "page_size": 5}, headers=_auth(world["admin"]))).json()
+    assert (p1["total"], p1["page"], p1["page_size"], p1["pages"]) == (7, 1, 5, 2)
+    p2 = (await client.get(REPORTS, params={"page": 2, "page_size": 5}, headers=_auth(world["admin"]))).json()
+    assert p2["page"] == 2 and len(p2["items"]) == 2
+    assert [x["comment_id"] for x in p1["items"] + p2["items"]] == order  # 배열과 같은 순서
+    a = next(x for x in p1["items"] + p2["items"] if x["comment_id"] == world["a"].id)
+    assert a["report_count"] == 3 and a["reason_counts"] == {"abuse": 2, "spam": 1}  # 묶음 그대로
+
+    over = (await client.get(REPORTS, params={"page": 9, "page_size": 5}, headers=_auth(world["admin"]))).json()
+    assert over["page"] == 2 and len(over["items"]) == 2  # 넘친 쪽은 마지막 쪽으로
+
+    none = (await client.get(REPORTS, params={"status": "dismissed", "page": 1}, headers=_auth(world["admin"]))).json()
+    assert none == {"items": [], "total": 0, "page": 1, "page_size": 30, "pages": 1}
+
+    bad = await client.get(REPORTS, params={"page": 1, "page_size": 3}, headers=_auth(world["admin"]))
+    assert bad.status_code == 422
+
+
 async def test_admin_endpoints_forbidden_for_users(client, world):
     user = world["reporters"][0]
     a = world["a"]

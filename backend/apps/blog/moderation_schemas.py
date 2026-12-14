@@ -68,6 +68,16 @@ class ReportedCommentOut(BaseModel):
     hidden: bool
 
 
+class ReportedCommentPage(BaseModel):
+    """신고 목록 쪽 응답 — page 쿼리를 줄 때만(없으면 기존 배열)."""
+
+    items: list[ReportedCommentOut]
+    total: int
+    page: int
+    page_size: int
+    pages: int
+
+
 class ResolveRequest(BaseModel):
     action: ResolveAction
 
@@ -136,3 +146,13 @@ class ChartPostOut(BaseModel):
     featured: bool  # 홈 추천(featured_at 있음)
     chart_count: int  # alt="차트 스냅샷" 이미지 수
     other_inline_images: int  # 그 외 data:image 내장 이미지 수
+
+
+class ChartPostPage(BaseModel):
+    """차트 포함 글 점검 쪽 응답 — page 쿼리를 줄 때만(없으면 기존 배열)."""
+
+    items: list[ChartPostOut]
+    total: int
+    page: int
+    page_size: int
+    pages: int

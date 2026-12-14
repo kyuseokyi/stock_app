@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { listChartPosts } from '../api/moderation'
+import Pagination from '../components/Pagination'
 import { apiErrorMessage } from '../lib/apiError'
 import { formatDateTime } from '../lib/moderation'
 import type { ChartPostOut } from '../types/api'
@@ -11,6 +12,8 @@ import type { ChartPostOut } from '../types/api'
 
 export default function ChartPostsAuditPage() {
   const [rows, setRows] = useState<ChartPostOut[]>([])
+  const [page, setPage] = useState(1)
+  const [meta, setMeta] = useState({ total: 0, pages: 1 })
   const [loading, setLoading] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState('')
@@ -19,14 +22,17 @@ export default function ChartPostsAuditPage() {
     setLoading(true)
     setError('')
     try {
-      setRows(await listChartPosts())
+      const res = await listChartPosts(page)
+      setRows(res.items)
+      setMeta({ total: res.total, pages: res.pages })
+      if (res.page !== page) setPage(res.page) // 글이 줄어 쪽이 넘치면 서버가 마지막 쪽으로 맞춰 준다
       setLoaded(true)
     } catch (e) {
       setError(apiErrorMessage(e, '차트 포함 글 목록을 불러오지 못했습니다. 백엔드가 실행 중인지 확인하세요.'))
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [page])
 
   useEffect(() => {
     load()
@@ -46,7 +52,7 @@ export default function ChartPostsAuditPage() {
       </div>
 
       <div className="mb-4 flex items-center">
-        <span className="text-sm text-slate-500">{loaded ? `${rows.length}건` : ''}</span>
+        <span className="text-sm text-slate-500">{loaded ? `${meta.total.toLocaleString('ko-KR')}건` : ''}</span>
         <button
           onClick={load}
           disabled={loading}
@@ -122,6 +128,7 @@ export default function ChartPostsAuditPage() {
           </tbody>
         </table>
       </div>
+      <Pagination page={page} pages={meta.pages} total={meta.total} onChange={setPage} disabled={loading} unit="건" />
     </div>
   )
 }

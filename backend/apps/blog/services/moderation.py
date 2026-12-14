@@ -152,9 +152,8 @@ async def list_blocks(db: AsyncSession, blocker: User) -> list[ms.BlockedUserOut
 # --------------------------------------------------------------------------- #
 # 관리자 — 신고 관리
 # --------------------------------------------------------------------------- #
-async def admin_list_reports(db: AsyncSession, status: str, limit: int) -> list[ms.ReportedCommentOut]:
-    """신고를 댓글 단위로 묶어 최근 신고순. status='all' 이면 상태 무관."""
-    rows = await repo.reported_comment_rows(db, None if status == "all" else status)
+def _group_reports(rows: list) -> list[ms.ReportedCommentOut]:
+    """(댓글 × 사유) 행을 댓글 단위로 묶어 최근 신고순(같으면 댓글 id 큰 순)."""
     grouped: dict[int, dict] = {}
     reasons: dict[int, dict[str, int]] = defaultdict(dict)
     for r in rows:
@@ -172,7 +171,29 @@ async def admin_list_reports(db: AsyncSession, status: str, limit: int) -> list[
             g["last_reported_at"] = r.last_at
     items = [ms.ReportedCommentOut(**g, reason_counts=reasons[cid]) for cid, g in grouped.items()]
     items.sort(key=lambda x: (x.last_reported_at, x.comment_id), reverse=True)
-    return items[: max(1, min(limit, ADMIN_REPORT_LIMIT_MAX))]
+    return items
+
+
+async def admin_list_reports(db: AsyncSession, status: str, limit: int) -> list[ms.ReportedCommentOut]:
+    """신고를 댓글 단위로 묶어 최근 신고순. status='all' 이면 상태 무관. (page 없는 기존 배열 응답)"""
+    rows = await repo.reported_comment_rows(db, None if status == "all" else status)
+    return _group_reports(rows)[: max(1, min(limit, ADMIN_REPORT_LIMIT_MAX))]
+
+
+async def admin_page_reports(db: AsyncSession, status: str, page: int, page_size: int) -> ms.ReportedCommentPage:
+    """신고 목록 한 쪽 — total 은 COUNT, 쪽 댓글 id 를 SQL 로 고른 뒤 그 댓글만 묶는다.
+
+    page 가 범위를 넘으면 마지막 쪽으로 맞춘다(처리로 목록이 줄어든 뒤 남은 쪽 번호 대비).
+    """
+    st = None if status == "all" else status
+    total = await repo.count_reported_comments(db, st)
+    pages = max(1, -(-total // page_size))
+    page = min(max(1, page), pages)
+    ids = await repo.reported_comment_page_ids(db, st, (page - 1) * page_size, page_size) if total else []
+    items = _group_reports(await repo.reported_comment_rows(db, st, ids)) if ids else []
+    order = {cid: i for i, cid in enumerate(ids)}
+    items.sort(key=lambda x: order[x.comment_id])
+    return ms.ReportedCommentPage(items=items, total=total, page=page, page_size=page_size, pages=pages)
 
 
 def _ban_value(banned: bool, current: datetime | None) -> datetime | None:

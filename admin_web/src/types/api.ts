@@ -233,6 +233,15 @@ export interface ReportedCommentOut {
   hidden: boolean
 }
 
+/** 서버 쪽 응답(page 쿼리를 줄 때) — {items, total, page, page_size, pages}, 쪽 번호는 1부터 */
+export interface PagedList<T> {
+  items: T[]
+  total: number
+  page: number
+  page_size: number
+  pages: number
+}
+
 export interface ResolveResult {
   ok: boolean
   action: ResolveAction

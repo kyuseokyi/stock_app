@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { cancelPushSend, createFundNotice, listPushSends, previewFundNotice, sendTestPush } from '../api/fundNotices'
+import Pagination from '../components/Pagination'
 import { createPushTemplate, deletePushTemplate, listPushTemplates, updatePushTemplate } from '../api/pushTemplates'
 import { apiErrorDetail, apiErrorMessage } from '../lib/apiError'
 import { minScheduleLocal, renderPushText, todayKst } from '../lib/pushText'
@@ -51,6 +52,8 @@ export default function FundNoticesPage() {
   )
 }
 
+const SENDS_PAGE_SIZE = 30 // 발송 이력 한 쪽 크기(기존에 한 번에 보이던 30건과 맞춤)
+
 function SendPanel() {
   const [date, setDate] = useState(todayKst())
   const [templates, setTemplates] = useState<PushTemplateOut[]>([])
@@ -61,14 +64,31 @@ function SendPanel() {
   const [scheduleAt, setScheduleAt] = useState('')
   const [busy, setBusy] = useState(false)
   const [sends, setSends] = useState<PushSendOut[]>([])
+  const [sendPage, setSendPage] = useState(1)
+  const [sendTotal, setSendTotal] = useState(0)
+  const sendPages = Math.max(1, Math.ceil(sendTotal / SENDS_PAGE_SIZE))
 
+  // 발송 이력 한 쪽 — 서버는 limit/offset + total 을 준다(응답 모양은 그대로)
   const loadSends = useCallback(async () => {
     try {
-      setSends((await listPushSends(30)).items)
+      const res = await listPushSends(SENDS_PAGE_SIZE, (sendPage - 1) * SENDS_PAGE_SIZE)
+      const pages = Math.max(1, Math.ceil(res.total / SENDS_PAGE_SIZE))
+      if (sendPage > pages) {
+        setSendPage(pages) // 이력이 줄어 쪽이 넘치면 마지막 쪽으로(바뀐 쪽으로 다시 불러온다)
+        return
+      }
+      setSends(res.items)
+      setSendTotal(res.total)
     } catch (e) {
       showToast(apiErrorMessage(e), { icon: '⚠️' })
     }
-  }, [])
+  }, [sendPage])
+
+  // 새로 보낸 건은 맨 위에 생기므로 1쪽으로 간다(이미 1쪽이면 바로 다시 불러온다)
+  const loadSendsFirstPage = useCallback(async () => {
+    if (sendPage !== 1) setSendPage(1)
+    else await loadSends()
+  }, [sendPage, loadSends])
 
   const loadPreview = useCallback(async () => {
     if (!date) return
@@ -97,6 +117,9 @@ function SendPanel() {
         setTemplateId((cur) => cur ?? first.id)
       })
       .catch((e) => showToast(apiErrorMessage(e), { icon: '⚠️' }))
+  }, [])
+
+  useEffect(() => {
     void loadSends()
   }, [loadSends])
 
@@ -150,7 +173,7 @@ function SendPanel() {
         ...(mode === 'scheduled' ? { scheduled_at: new Date(scheduleAt).toISOString() } : {}),
       })
       showToast(mode === 'test' ? '내 기기로 테스트 발송했어요.' : mode === 'now' ? '발송을 시작했어요.' : '예약했어요.', { icon: '✅' })
-      await Promise.all([loadSends(), loadPreview()])
+      await Promise.all([loadSendsFirstPage(), loadPreview()])
     } catch (e) {
       if (errorCode(e) === 'already_sent' && !force) {
         if (await confirmAction('이 기준일에 이미 보냈거나 예약된 알림이 있어요. 그래도 보낼까요?')) await submit(mode, true)
@@ -298,6 +321,7 @@ function SendPanel() {
             )}
           </tbody>
         </table>
+        <Pagination page={sendPage} pages={sendPages} total={sendTotal} onChange={setSendPage} unit="건" />
       </section>
     </div>
   )
