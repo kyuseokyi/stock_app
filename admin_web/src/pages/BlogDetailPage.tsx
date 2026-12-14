@@ -7,7 +7,8 @@ import {
   deleteComment,
   listComments,
 } from '../api/comments'
-import type { BlogOut, CommentOut } from '../types/api'
+import Pagination from '../components/Pagination'
+import type { BlogOut, CommentOut, PagedList } from '../types/api'
 import { confirmAction } from '@/lib/confirm'
 
 export default function BlogDetailPage() {
@@ -15,14 +16,16 @@ export default function BlogDetailPage() {
   const [post, setPost] = useState<BlogOut | null>(null)
   const [boardName, setBoardName] = useState('')
   const [commentsEnabled, setCommentsEnabled] = useState(true)
-  const [comments, setComments] = useState<CommentOut[]>([])
+  // 지금 보고 있는 댓글 쪽(오래된순)
+  const [cpage, setCpage] = useState<PagedList<CommentOut>>({ items: [], total: 0, page: 1, page_size: 20, pages: 1 })
+  const comments = cpage.items
   const [newComment, setNewComment] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
 
-  const loadComments = async () => {
+  const loadComments = async (page = cpage.page) => {
     try {
-      setComments(await listComments(id!)) // /blogs/:id 라우트 → id 존재
+      setCpage(await listComments(id!, page)) // /blogs/:id 라우트 → id 존재
     } catch {
       setError('댓글을 불러오지 못했습니다.')
     }
@@ -38,7 +41,7 @@ export default function BlogDetailPage() {
         const b = boards.find((bd) => bd.id === p.board_id)
         setBoardName(b?.name ?? '-')
         setCommentsEnabled(b?.comments_enabled ?? true)
-        await loadComments()
+        await loadComments(1)
       } catch {
         setError('게시글을 불러오지 못했습니다.')
       } finally {
@@ -54,7 +57,7 @@ export default function BlogDetailPage() {
     try {
       await createComment(id!, newComment.trim()) // /blogs/:id 라우트 → id 존재
       setNewComment('')
-      loadComments()
+      loadComments(cpage.pages + 1) // 새 댓글은 마지막 쪽 끝 — 넘치면 서버가 마지막 쪽으로 맞춘다
     } catch {
       setError('댓글 작성에 실패했습니다.')
     }
@@ -106,7 +109,7 @@ export default function BlogDetailPage() {
       {/* 댓글 */}
       <section className="rounded-xl border border-slate-200 bg-white p-6">
         <h2 className="mb-4 text-lg font-bold text-slate-900">
-          댓글 <span className="text-indigo-600">{comments.length}</span>
+          댓글 <span className="text-indigo-600">{cpage.total}</span>
         </h2>
 
         {error && (
@@ -145,6 +148,11 @@ export default function BlogDetailPage() {
             ))
           )}
         </ul>
+        {cpage.pages > 1 && (
+          <div className="mb-5">
+            <Pagination page={cpage.page} pages={cpage.pages} total={cpage.total} onChange={(p) => void loadComments(p)} />
+          </div>
+        )}
 
         {commentsEnabled ? (
           <form onSubmit={onAddComment} className="flex gap-2">
