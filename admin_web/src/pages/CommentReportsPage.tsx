@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { listCommentReports, resolveCommentReport } from '../api/moderation'
+import Pagination from '../components/Pagination'
 import { apiErrorDetail, apiErrorMessage } from '../lib/apiError'
 import { formatDateTime, reasonCountEntries } from '../lib/moderation'
 import { showToast } from '../lib/toast'
@@ -51,6 +52,8 @@ function ContentCell({ content }: { content: string }) {
 export default function CommentReportsPage() {
   const [status, setStatus] = useState<ReportStatusFilter>('pending')
   const [rows, setRows] = useState<ReportedCommentOut[]>([])
+  const [page, setPage] = useState(1)
+  const [meta, setMeta] = useState({ total: 0, pages: 1 })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState<number | null>(null)
@@ -59,13 +62,16 @@ export default function CommentReportsPage() {
     setLoading(true)
     setError('')
     try {
-      setRows(await listCommentReports(status))
+      const res = await listCommentReports(status, page)
+      setRows(res.items)
+      setMeta({ total: res.total, pages: res.pages })
+      if (res.page !== page) setPage(res.page) // 처리로 쪽이 줄면 서버가 마지막 쪽으로 맞춰 준다
     } catch (e) {
       setError(apiErrorMessage(e, '신고 목록을 불러오지 못했습니다. 백엔드가 실행 중인지 확인하세요.'))
     } finally {
       setLoading(false)
     }
-  }, [status])
+  }, [status, page])
 
   useEffect(() => {
     load()
@@ -101,7 +107,10 @@ export default function CommentReportsPage() {
         {FILTERS.map((f) => (
           <button
             key={f.value}
-            onClick={() => setStatus(f.value)}
+            onClick={() => {
+              setStatus(f.value)
+              setPage(1) // 필터를 바꾸면 1쪽부터
+            }}
             className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
               status === f.value
                 ? 'bg-indigo-600 text-white'
@@ -233,6 +242,7 @@ export default function CommentReportsPage() {
           </tbody>
         </table>
       </div>
+      <Pagination page={page} pages={meta.pages} total={meta.total} onChange={setPage} disabled={loading} unit="건" />
     </div>
   )
 }
