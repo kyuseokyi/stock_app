@@ -89,7 +89,7 @@
     "build:ios:devipa": "bash ./scripts/build-ios-local.sh dev",
     "build:ios:preview": "bash ./scripts/build-ios-local.sh preview",
     "build:ios:ipa": "bash ./scripts/build-ios-local.sh store",
-    "submit:ios": "eas submit --platform ios --profile production --path",
+    "submit:ios": "APP_ENV=production eas submit --platform ios --profile production --path",
     "build:android:dev": "eas build --platform android --profile development --local",
     "build:android:devapk": "bash ./scripts/build-dev-apk.sh",
     "build:android:preview": "bash ./scripts/build-preview-apk.sh",
