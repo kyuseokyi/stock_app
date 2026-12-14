@@ -23,4 +23,5 @@
 - `eas update --environment` 는 `.env` 를 무시한다 → 반드시 `scripts/publish-ota.sh`(`npm run ota:*`)로 발행한다.
 - `.env.*` 의 BLOG/AUTH 주소는 도메인까지만 쓴다(코드가 `/api/v1` 를 붙인다).
 - APK 는 **메인 폴더에서** 빌드한다(worktree 의 심볼릭 링크로 빌드하면 지문이 달라져 OTA 를 못 받는다).
+- Play 스토어 제출: `npm run build:android:prod`(EAS 키로 서명, versionCode 자동 증가) → `APP_ENV=production npx eas-cli submit -p android --profile production --path <aab> --non-interactive`(기본 트랙 internal). `APP_ENV` 를 빼면 개발 앱(`com.stockapp.dev`) 자격 증명을 찾는다. 제출 설정을 위해 `eas.json` 을 고치지 않는다(지문이 바뀌어 이미 낸 스토어 앱이 OTA 를 못 받는다). 스토어 앱의 OTA 채널은 production(`npm run ota:prod`).
 - 네이티브 모듈을 추가하면 지문(runtime version)이 바뀐다 → 새 APK 를 깔아야 OTA 를 받는다. 설치 전 `unzip -p <apk> assets/fingerprint` 를 `eas update:list` 의 runtimeVersion 과 대조한다(OTA 쪽 값만 보고 "일치"라 하지 않는다).
