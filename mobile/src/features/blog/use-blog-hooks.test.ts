@@ -8,7 +8,7 @@ import { ApiError } from '@/lib/api';
 
 import { fetchBlog, fetchBlogList } from './api';
 import { createComment, fetchComments } from './comments-api';
-import type { BlogListResponse, BlogPost, Comment } from './types';
+import type { BlogListResponse, BlogPost, Comment, CommentPage } from './types';
 import { useBlogDetail } from './use-blog-detail';
 import { useComments } from './use-comments';
 import { useFeaturedPosts } from './use-featured-posts';
@@ -50,6 +50,8 @@ const comment = (id: number): Comment => ({
   id, postId: 1, authorId: null, authorName: null, content: `댓글${id}`,
   createdAt: '2026-11-27', updatedAt: '2026-11-27', hidden: false, isMine: false,
 });
+/** 댓글 한 쪽 — 기본은 한 쪽짜리, more 로 남은 쪽 흉내 */
+const pg = (...items: Comment[]): CommentPage => ({ items, total: items.length, page: 1, pageSize: 20, pages: 1 });
 const list = (ids: number[]): BlogListResponse => ({ total: ids.length, page: 1, size: 20, items: ids.map(post) });
 
 describe('useBlogDetail', () => {
@@ -162,12 +164,12 @@ describe('useBlogDetail', () => {
 
 describe('useComments', () => {
   it('처음엔 loading, 받으면 목록(요청 1회)', async () => {
-    mockFetchComments.mockResolvedValueOnce([comment(1)]);
+    mockFetchComments.mockResolvedValueOnce(pg(comment(1)));
     const { result } = await renderHook(() => useComments(5));
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.data.map((c) => c.id)).toEqual([1]);
     expect(mockFetchComments).toHaveBeenCalledTimes(1);
-    expect(mockFetchComments).toHaveBeenCalledWith(5);
+    expect(mockFetchComments).toHaveBeenCalledWith(5, 1);
   });
 
   it('실패하면 목록을 비우고 문구', async () => {
@@ -185,12 +187,12 @@ describe('useComments', () => {
   });
 
   it('로그인 사용자가 바뀌면 목록을 둔 채 loading 으로 바꾸고 다시 받는다. 토큰만 바뀌면 다시 받지 않는다', async () => {
-    mockFetchComments.mockResolvedValueOnce([comment(1)]);
+    mockFetchComments.mockResolvedValueOnce(pg(comment(1)));
     const { result, rerender } = await renderHook((p: { n: number }) => (void p.n, useComments(5)), {
       initialProps: { n: 0 },
     });
     await waitFor(() => expect(result.current.loading).toBe(false));
-    const d = deferred<Comment[]>();
+    const d = deferred<CommentPage>();
     mockFetchComments.mockReturnValueOnce(d.promise);
     mockAuth.token = 't1';
     mockAuth.user = { id: 9 };
@@ -198,7 +200,7 @@ describe('useComments', () => {
     expect(result.current.loading).toBe(true);
     expect(result.current.data.map((c) => c.id)).toEqual([1]);
     expect(mockFetchComments).toHaveBeenCalledTimes(2);
-    await act(async () => d.resolve([comment(2)]));
+    await act(async () => d.resolve(pg(comment(2))));
     expect(result.current.data.map((c) => c.id)).toEqual([2]);
     mockAuth.token = 't2'; // 토큰 갱신만
     await rerender({ n: 2 });
@@ -206,20 +208,20 @@ describe('useComments', () => {
   });
 
   it('글 번호가 바뀐 뒤 늦게 온 이전 글 댓글은 버린다(B 먼저, A 나중)', async () => {
-    const a = deferred<Comment[]>();
-    const b = deferred<Comment[]>();
+    const a = deferred<CommentPage>();
+    const b = deferred<CommentPage>();
     mockFetchComments.mockReturnValueOnce(a.promise).mockReturnValueOnce(b.promise);
     const { result, rerender } = await renderHook((p: { id: number }) => useComments(p.id), { initialProps: { id: 1 } });
     await rerender({ id: 2 });
-    await act(async () => b.resolve([comment(20)]));
-    await act(async () => a.resolve([comment(10)]));
+    await act(async () => b.resolve(pg(comment(20))));
+    await act(async () => a.resolve(pg(comment(10))));
     expect(result.current.data.map((c) => c.id)).toEqual([20]);
     expect(result.current.loading).toBe(false);
   });
 
   it('로그인 사용자가 바뀐 뒤 늦게 온 이전 사용자 댓글은 버린다', async () => {
-    const before = deferred<Comment[]>();
-    const after = deferred<Comment[]>();
+    const before = deferred<CommentPage>();
+    const after = deferred<CommentPage>();
     mockFetchComments.mockReturnValueOnce(before.promise).mockReturnValueOnce(after.promise);
     const { result, rerender } = await renderHook((p: { n: number }) => (void p.n, useComments(5)), {
       initialProps: { n: 0 },
@@ -227,26 +229,26 @@ describe('useComments', () => {
     mockAuth.token = 't1';
     mockAuth.user = { id: 9 };
     await rerender({ n: 1 });
-    await act(async () => after.resolve([comment(2)]));
-    await act(async () => before.resolve([comment(1)]));
+    await act(async () => after.resolve(pg(comment(2))));
+    await act(async () => before.resolve(pg(comment(1))));
     expect(result.current.data.map((c) => c.id)).toEqual([2]);
   });
 
   it('글 번호가 바뀌면 다시 받는다', async () => {
-    mockFetchComments.mockResolvedValue([comment(1)]);
+    mockFetchComments.mockResolvedValue(pg(comment(1)));
     const { result, rerender } = await renderHook((p: { id: number }) => useComments(p.id), { initialProps: { id: 1 } });
     await waitFor(() => expect(result.current.loading).toBe(false));
     await rerender({ id: 2 });
     expect(mockFetchComments).toHaveBeenCalledTimes(2);
-    expect(mockFetchComments).toHaveBeenLastCalledWith(2);
+    expect(mockFetchComments).toHaveBeenLastCalledWith(2, 1);
     await waitFor(() => expect(result.current.loading).toBe(false));
   });
 
   it('reload 는 loading 으로 바꾸고 다시 받는다, refresh 실패는 throw 하고 그대로', async () => {
-    mockFetchComments.mockResolvedValueOnce([comment(1)]);
+    mockFetchComments.mockResolvedValueOnce(pg(comment(1)));
     const { result } = await renderHook(() => useComments(5));
     await waitFor(() => expect(result.current.loading).toBe(false));
-    const d = deferred<Comment[]>();
+    const d = deferred<CommentPage>();
     mockFetchComments.mockReturnValueOnce(d.promise);
     let p!: Promise<void>;
     await act(async () => {
@@ -254,7 +256,7 @@ describe('useComments', () => {
     });
     expect(result.current.loading).toBe(true);
     await act(async () => {
-      d.resolve([comment(3)]);
+      d.resolve(pg(comment(3)));
       await p;
     });
     expect(result.current.data.map((c) => c.id)).toEqual([3]);
@@ -267,7 +269,7 @@ describe('useComments', () => {
   });
 
   it('submit 성공은 목록 끝에 붙인다', async () => {
-    mockFetchComments.mockResolvedValueOnce([comment(1)]);
+    mockFetchComments.mockResolvedValueOnce(pg(comment(1)));
     mockCreate.mockResolvedValueOnce(comment(2));
     const { result } = await renderHook(() => useComments(5));
     await waitFor(() => expect(result.current.loading).toBe(false));
@@ -278,6 +280,63 @@ describe('useComments', () => {
     expect(ok).toBe(true);
     expect(mockCreate).toHaveBeenCalledWith(5, '안녕');
     expect(result.current.data.map((c) => c.id)).toEqual([1, 2]);
+    expect(result.current.total).toBe(2);
+  });
+
+  it('남은 쪽이 있으면 hasMore, loadMore 는 다음 쪽을 이어 붙이고 겹친 댓글은 한 번만', async () => {
+    mockFetchComments.mockResolvedValueOnce({ items: [comment(1), comment(2)], total: 4, page: 1, pageSize: 2, pages: 2 });
+    const { result } = await renderHook(() => useComments(5));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current).toMatchObject({ hasMore: true, total: 4, page: 1, pages: 2 });
+    // 삭제로 쪽 경계가 당겨져 2번이 다시 온 경우
+    mockFetchComments.mockResolvedValueOnce({ items: [comment(2), comment(3)], total: 3, page: 2, pageSize: 2, pages: 2 });
+    await act(async () => {
+      await result.current.loadMore();
+    });
+    expect(mockFetchComments).toHaveBeenLastCalledWith(5, 2);
+    expect(result.current.data.map((c) => c.id)).toEqual([1, 2, 3]);
+    expect(result.current).toMatchObject({ hasMore: false, total: 3, page: 2 });
+    await act(async () => {
+      await result.current.loadMore(); // 마지막 쪽이면 요청 안 함
+    });
+    expect(mockFetchComments).toHaveBeenCalledTimes(2);
+  });
+
+  it('남은 쪽이 있어도 새 댓글은 끝에 바로 보이고, 이후 받은 쪽은 그 앞에 정렬된다', async () => {
+    const c = (id: number, t: string): Comment => ({ ...comment(id), createdAt: t });
+    mockFetchComments.mockResolvedValueOnce({ items: [c(1, '2026-12-01T00:00:01')], total: 2, page: 1, pageSize: 1, pages: 2 });
+    mockCreate.mockResolvedValueOnce(c(9, '2026-12-01T00:00:09'));
+    const { result } = await renderHook(() => useComments(5));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(async () => {
+      await result.current.submit('새 댓글');
+    });
+    expect(result.current.data.map((x) => x.id)).toEqual([1, 9]);
+    expect(result.current.total).toBe(3);
+    mockFetchComments.mockResolvedValueOnce({ items: [c(2, '2026-12-01T00:00:02')], total: 3, page: 2, pageSize: 1, pages: 3 });
+    await act(async () => {
+      await result.current.loadMore();
+    });
+    expect(result.current.data.map((x) => x.id)).toEqual([1, 2, 9]);
+  });
+
+  it('refresh 는 받아 둔 쪽 수만큼 1쪽부터 다시 받는다', async () => {
+    mockFetchComments.mockResolvedValueOnce({ items: [comment(1)], total: 2, page: 1, pageSize: 1, pages: 2 });
+    const { result } = await renderHook(() => useComments(5));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    mockFetchComments.mockResolvedValueOnce({ items: [comment(2)], total: 2, page: 2, pageSize: 1, pages: 2 });
+    await act(async () => {
+      await result.current.loadMore();
+    });
+    mockFetchComments
+      .mockResolvedValueOnce({ items: [comment(1)], total: 2, page: 1, pageSize: 1, pages: 2 })
+      .mockResolvedValueOnce({ items: [comment(3)], total: 2, page: 2, pageSize: 1, pages: 2 });
+    await act(async () => {
+      await result.current.refresh();
+    });
+    expect(mockFetchComments.mock.calls.slice(-2)).toEqual([[5, 1], [5, 2]]);
+    expect(result.current.data.map((x) => x.id)).toEqual([1, 3]);
+    expect(result.current).toMatchObject({ page: 2, pages: 2, total: 2 });
   });
 });
 

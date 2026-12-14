@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from shared.auth import get_current_user, get_optional_user
@@ -29,14 +29,19 @@ def _raise(e: moderation.ModerationError) -> None:
     raise HTTPException(e.status_code, detail={"code": e.code, "message": e.message}) from e
 
 
-@router.get("/blogs/{blog_id}/comments", response_model=list[schemas.CommentOut])
+@router.get("/blogs/{blog_id}/comments", response_model=list[schemas.CommentOut] | schemas.CommentPage)
 async def list_comments(
     blog_id: int,
+    page: int | None = Query(None, ge=1, description="주면 쪽 응답 {items,total,page,page_size,pages}, 없으면 기존 배열(구버전 앱)"),
+    page_size: int = Query(20, ge=5, le=100),
     db: AsyncSession = Depends(get_db),
     viewer: User | None = Depends(get_optional_user),
 ):
+    """오래된순(작성 시각 → id). page 를 넘기면 마지막 쪽으로 맞춘다."""
     if await crud.get_blog(db, blog_id) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "게시글을 찾을 수 없습니다.")
+    if page is not None:
+        return await moderation.page_comments(db, blog_id, viewer, page, page_size)
     return await moderation.list_comments(db, blog_id, viewer)
 
 

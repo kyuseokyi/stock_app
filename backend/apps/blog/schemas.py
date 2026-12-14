@@ -111,3 +111,13 @@ class CommentOut(BaseModel):
     hidden: bool = False
     # 요청자의 댓글이면 true(익명이면 항상 false)
     is_mine: bool = False
+
+
+class CommentPage(BaseModel):
+    """댓글 목록 쪽 응답 — page 쿼리를 줄 때만(없으면 기존 배열). 답글 구조가 없어 댓글 단위로 나눈다."""
+
+    items: list[CommentOut]
+    total: int
+    page: int
+    page_size: int
+    pages: int

@@ -15,7 +15,7 @@ import type {
 export const REPORTS_PAGE_SIZE = 30
 
 /** 쪽 응답으로 맞춤 — 옛 서버(page 모름)는 배열을 주므로 한 쪽짜리로 감싼다(서버·웹 배포 순서와 무관하게 동작) */
-function toPaged<T>(data: PagedList<T> | T[], pageSize: number): PagedList<T> {
+export function toPaged<T>(data: PagedList<T> | T[], pageSize: number): PagedList<T> {
   if (Array.isArray(data)) return { items: data, total: data.length, page: 1, page_size: pageSize, pages: 1 }
   return data
 }

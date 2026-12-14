@@ -78,6 +78,15 @@ export interface CommentOut {
   is_mine?: boolean
 }
 
+/** 댓글 목록 한 쪽 — page 를 주면 서버가 준다(옛 서버의 배열 응답은 api/blog 가 한 쪽짜리로 맞춘다) */
+export interface CommentPage {
+  items: CommentOut[]
+  total: number
+  page: number
+  page_size: number
+  pages: number
+}
+
 /** 신고 사유(서버 값) */
 export type ReportReason = 'abuse' | 'spam' | 'sexual' | 'privacy' | 'scam' | 'other'
 
