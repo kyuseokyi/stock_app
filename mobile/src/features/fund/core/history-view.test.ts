@@ -23,6 +23,13 @@ describe('toHistoryView', () => {
     expect(v.total).toBe(2);
   });
 
+  it('현재 평가금 — 평가금 있는 마지막 실제 기록(기간 무관), 없으면 null', () => {
+    const v = toHistoryView(h({ A: [p('2026-10-01', 1000), p('2026-10-02', 2500), p('2026-10-03', null, null, null)] }), 'A', '1m');
+    expect(v.current).toEqual({ value: expect.objectContaining({ text: '2,500', unit: '원' }), date: '2026.10.02' });
+    expect(toHistoryView(h({ A: [p('2026-10-01', null, null, null)] }), 'A', 'all').current).toBeNull();
+    expect(toHistoryView(h({ A: [p('2026-10-01', 1000)] }), 'A', 'all').rows[0].flowLabel).toBe('');
+  });
+
   it('값이 없으면 대시', () => {
     const v = toHistoryView(h({ A: [p('2026-10-01', null, null, null)] }), 'A', 'all');
     expect(v.rows[0].value.text).toBe('—');
@@ -185,6 +192,8 @@ describe('toHistoryView — 빈 날 채우기·입출금', () => {
     expect(v.rows[0].flowNote).toBe('12.2~12.8 사이');
     expect(v.rows[1].flow?.text).toBe('+300');
     expect(v.rows[1].flowNote).toBe(''); // 12-01 은 달 첫 평일 — 날짜 확정
+    expect(v.rows[0].flowLabel).toBe('입금');
+    expect(v.rows[1].flowLabel).toBe('입금');
   });
 });
 

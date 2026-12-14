@@ -34,6 +34,12 @@ const CSS = `
 .hrow.soft .v, .hrow.soft .sub .num { opacity:.62; }
 .hrow .vnote { font-size:12px; color:var(--text-2); white-space:nowrap; }
 .hrow .flow { margin-top:2px; text-align:right; font-size:12px; color:var(--text-2); }
+.hrow .fstat { font-size:13px; font-weight:600; white-space:nowrap; text-align:right; }
+.hrow .fnote { display:block; font-size:11px; font-weight:400; color:var(--text-2); }
+.cur { display:flex; justify-content:space-between; align-items:baseline; gap:16px; }
+.cur .ck { font-size:14px; color:var(--text-2); }
+.cur .ck .muted { font-size:12px; }
+.cur .cv { font-size:20px; font-weight:800; white-space:pre; }
 .legend { font-size:12px; line-height:1.6; }
 .legend b { display:inline-block; margin-right:4px; }
 .ycard .yt { font-size:15px; font-weight:700; margin-bottom:6px; }
@@ -114,10 +120,13 @@ const PAGE_SCRIPT = String.raw`
         h('div', 'sub muted', [r.label])
       ]);
     }
+    // 행에는 평가금 대신 그날 입출금 상태만(2026-12-14) — 평가금은 목록 위 '현재 평가금' 한 곳
+    var flow = r.flow && r.flowLabel
+      ? h('div', 'fstat', [h('span', 'muted', [r.flowLabel + ' ']), val(r.flow), r.flowNote ? h('span', 'fnote', [r.flowNote]) : null])
+      : null;
     return h('div', 'hrow' + (r.kind === 'real' ? '' : ' soft'), [
-      h('div', 'line', [h('div', 'k', date), r.valueNote ? h('div', 'vnote', [r.valueNote]) : val(approx(r.value, est), 'v', 'div')]),
-      h('div', 'sub', [h('span', 'muted', ['당일 ']), val(approx(r.day, est)), h('span', 'muted', [' · 월 ']), val(approx(r.month, est))]),
-      r.flow ? h('div', 'flow', ['입출금 ', val(r.flow), r.flowNote ? ' (' + r.flowNote + ')' : '']) : null
+      h('div', 'line', [h('div', 'k', date), flow]),
+      h('div', 'sub', [h('span', 'muted', ['당일 ']), val(approx(r.day, est)), h('span', 'muted', [' · 월 ']), val(approx(r.month, est))])
     ]);
   }
 
@@ -139,6 +148,12 @@ const PAGE_SCRIPT = String.raw`
     }
     if (SHOW_LEGEND && v.filled) app.appendChild(legend());
     app.appendChild(v.chart ? chart(v.chart, '당일 손익') : noChart(v));
+    if (v.current) {
+      app.appendChild(h('div', 'card cur', [
+        h('div', 'ck', ['현재 평가금 ', h('span', 'muted', [v.current.date + ' 기준'])]),
+        val(v.current.value, 'cv', 'div')
+      ]));
+    }
     app.appendChild(h('div', 'card', [h('div', 'kv', v.rows.map(row))]));
   }
 
