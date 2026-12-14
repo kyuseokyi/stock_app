@@ -14,16 +14,22 @@ import type {
 
 export const REPORTS_PAGE_SIZE = 30
 
+/** 쪽 응답으로 맞춤 — 옛 서버(page 모름)는 배열을 주므로 한 쪽짜리로 감싼다(서버·웹 배포 순서와 무관하게 동작) */
+function toPaged<T>(data: PagedList<T> | T[], pageSize: number): PagedList<T> {
+  if (Array.isArray(data)) return { items: data, total: data.length, page: 1, page_size: pageSize, pages: 1 }
+  return data
+}
+
 /** 신고 목록 한 쪽 — page 를 주면 서버가 쪽 응답을 준다(없으면 옛 배열 응답) */
 export const listCommentReports = async (
   status: ReportStatusFilter = 'pending',
   page = 1,
   pageSize = REPORTS_PAGE_SIZE,
 ): Promise<PagedList<ReportedCommentOut>> => {
-  const { data } = await client.get<PagedList<ReportedCommentOut>>('/admin/comment-reports', {
+  const { data } = await client.get<PagedList<ReportedCommentOut> | ReportedCommentOut[]>('/admin/comment-reports', {
     params: { status, page, page_size: pageSize },
   })
-  return data
+  return toPaged(data, pageSize)
 }
 
 export const resolveCommentReport = async (
@@ -74,8 +80,8 @@ export const listChartPosts = async (
   page = 1,
   pageSize = CHART_POSTS_PAGE_SIZE,
 ): Promise<PagedList<ChartPostOut>> => {
-  const { data } = await client.get<PagedList<ChartPostOut>>('/admin/blog/chart-posts', {
+  const { data } = await client.get<PagedList<ChartPostOut> | ChartPostOut[]>('/admin/blog/chart-posts', {
     params: { page, page_size: pageSize },
   })
-  return data
+  return toPaged(data, pageSize)
 }
