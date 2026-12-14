@@ -1,7 +1,7 @@
 import { blogApi } from '@/lib/api';
 
 import type { ReportReason } from './comment-actions';
-import type { BlockedUser, Comment } from './types';
+import type { BlockedUser, Comment, CommentPage } from './types';
 
 // 서버(FastAPI) 원응답 형태(snake_case). backend/apps/blog/schemas.py CommentOut와 일치.
 type RawComment = {
@@ -31,10 +31,38 @@ function toComment(r: RawComment): Comment {
   };
 }
 
-/** 댓글 목록 조회. GET /api/v1/blogs/{id}/comments (blog 서비스, 포트 8000, 토큰 선택 — 있으면 is_mine·차단 반영) */
-export async function fetchComments(blogId: number): Promise<Comment[]> {
-  const raw = await blogApi.get<RawComment[]>(`/api/v1/blogs/${blogId}/comments`);
-  return raw.map(toComment);
+export const COMMENTS_PAGE_SIZE = 20;
+
+type RawCommentPage = { items: RawComment[]; total: number; page: number; page_size: number; pages: number };
+
+/** 쪽 응답으로 맞춤 — 옛 서버(page 모름)는 배열을 주므로 한 쪽짜리로 감싼다(서버·앱 배포 순서와 무관하게 동작) */
+export function toCommentPage(raw: RawCommentPage | RawComment[], pageSize: number): CommentPage {
+  if (Array.isArray(raw)) {
+    return { items: raw.map(toComment), total: raw.length, page: 1, pageSize, pages: 1 };
+  }
+  return {
+    items: raw.items.map(toComment),
+    total: raw.total,
+    page: raw.page,
+    pageSize: raw.page_size,
+    pages: raw.pages,
+  };
+}
+
+/**
+ * 댓글 목록 한 쪽(오래된순). GET /api/v1/blogs/{id}/comments?page=&page_size=
+ * (blog 서비스, 포트 8000, 토큰 선택 — 있으면 is_mine·차단 반영). 범위 밖 page 는 서버가 마지막 쪽으로 맞춘다.
+ */
+export async function fetchComments(
+  blogId: number,
+  page = 1,
+  pageSize = COMMENTS_PAGE_SIZE,
+): Promise<CommentPage> {
+  const raw = await blogApi.get<RawCommentPage | RawComment[]>(`/api/v1/blogs/${blogId}/comments`, {
+    page,
+    page_size: pageSize,
+  });
+  return toCommentPage(raw, pageSize);
 }
 
 /** 댓글 작성. POST /api/v1/blogs/{id}/comments (Bearer는 http 클라이언트가 자동 부착) */

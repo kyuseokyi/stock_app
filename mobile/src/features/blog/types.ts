@@ -34,6 +34,15 @@ export type Comment = {
   isMine: boolean;
 };
 
+/** 댓글 목록 한 쪽 — 옛 서버(배열 응답)는 한 쪽짜리로 맞춘다(comments-api) */
+export type CommentPage = {
+  items: Comment[];
+  total: number;
+  page: number;
+  pageSize: number;
+  pages: number;
+};
+
 /** 내가 차단한 사용자 */
 export type BlockedUser = {
   userId: number;

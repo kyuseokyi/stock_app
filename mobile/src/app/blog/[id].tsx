@@ -25,7 +25,7 @@ import { useComments } from '@/features/blog/use-comments';
 import { useBoardStore } from '@/features/boards/store';
 import { formatKstShort } from '@/features/game/lib/weekly';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
-import { showToast } from '@/ui';
+import { Button, showToast } from '@/ui';
 
 function fmtDateTime(iso: string): string {
   const d = new Date(iso);
@@ -96,6 +96,10 @@ export default function BlogDetailScreen() {
     error: commentsListError,
     reload: reloadComments,
     refresh: refreshComments,
+    total: commentsTotal,
+    hasMore: commentsHasMore,
+    loadMore: loadMoreComments,
+    loadingMore: commentsLoadingMore,
     submit,
     submitting,
     submitError,
@@ -223,7 +227,7 @@ export default function BlogDetailScreen() {
 
         <View style={styles.commentsSection}>
           <Text style={styles.commentsTitle}>
-            댓글 <Text style={styles.commentsCount}>{comments.length}</Text>
+            댓글 <Text style={styles.commentsCount}>{commentsTotal}</Text>
           </Text>
 
           {commentsLoading ? (
@@ -269,6 +273,16 @@ export default function BlogDetailScreen() {
               );
             })
           )}
+
+          {/* 오래된순이라 다음 쪽을 아래에 이어 붙인다 — 글 화면 안의 짧은 목록이라 쪽 번호 대신 '더 보기' */}
+          {!commentsLoading && !commentsListError && commentsHasMore ? (
+            <Button
+              label={`댓글 더 보기 (${comments.length}/${commentsTotal})`}
+              variant="secondary"
+              loading={commentsLoadingMore}
+              onPress={() => void loadMoreComments()}
+            />
+          ) : null}
 
           {/* 401로 인한 자동 로그아웃 시 아래 분기가 compose→loginPrompt로 즉시 전환되므로,
               submitError는 그 전환에 영향받지 않도록 분기 밖(공통 위치)에서 렌더한다. */}
