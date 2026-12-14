@@ -21,6 +21,7 @@ export type HistoryRowView = {
   kind: RowKind;
   label: string;
   flow: ViewCell | null;
+  flowLabel: '' | '입금' | '출금'; // 그날 입출금 상태(순액 부호) — 없으면 ''
   flowNote: string;
   valueNote: string; // 채운 날 평가금을 비운 이유(사이 입출금·달 바뀜으로 입금일을 모름). 그 밖엔 ''
 };
@@ -39,6 +40,7 @@ export type HistoryView = {
   chart: HistoryChartView | null; // 고른 기간의 당일 손익 기록이 CHART_MIN 건 미만이면 null
   chartNeed: number; // 차트까지 더 쌓여야 할 기록 수(계좌 전체 기준, 0 = 기다릴 필요 없음)
   rows: HistoryRowView[]; // 최신이 위
+  current: { value: ViewCell; date: string } | null; // 목록 위 '현재 평가금' — 계좌의 마지막 실제 기록(기간 무관)
   total: number; // 선택 계좌의 전체 기록 수(기간 무관)
   filled: boolean; // 계산·추정·합계 줄이 하나라도 있으면 안내를 보여준다
 };
@@ -139,6 +141,12 @@ function flowsByDate(all: HistoryPoint[], rates: DisclosureRates): Map<string, F
   return out;
 }
 
+/** 마지막 실제 기록 중 평가금이 있는 것 — 목록 위 '현재 평가금' */
+function currentOf(all: HistoryPoint[]): HistoryView['current'] {
+  const p = [...all].reverse().find((x) => typeof x.value === 'number');
+  return p ? { value: cell('현재평가금', p.value), date: dot(p.date) } : null;
+}
+
 export function toHistoryView(h: FundHistory, account: string, range: HistoryRange, opts: HistoryOptions = {}): HistoryView {
   const accounts = Object.keys(h.accounts);
   const name = accounts.includes(account) ? account : (accounts[0] ?? '');
@@ -170,6 +178,7 @@ export function toHistoryView(h: FundHistory, account: string, range: HistoryRan
             kind: 'sum',
             label: `${r.days}일 합계`,
             flow: null,
+            flowLabel: '',
             flowNote: '',
             valueNote: '',
           };
@@ -184,12 +193,14 @@ export function toHistoryView(h: FundHistory, account: string, range: HistoryRan
           kind: r.kind,
           label: '',
           flow: f ? flowCell(f.amount) : null,
+          flowLabel: !f || f.amount === 0 ? '' : f.amount > 0 ? '입금' : '출금',
           flowNote: f ? flowNote(f) : '',
           valueNote: r.kind !== 'real' && r.value === null ? VALUE_NOTE_NO_FLOW_DATE : '',
         };
       })
       .reverse(),
     total: all.length,
+    current: currentOf(all),
     filled: shown.some((r) => r.kind !== 'real'),
   };
 }

@@ -28,9 +28,11 @@ describe('history-page', () => {
     expect(HISTORY_HTML).toContain('renderMonth(msg.month)');
   });
 
-  it('채운 날 평가금을 비웠으면 대시 대신 화면 모델의 이유 문구, 안내에도 설명', () => {
-    expect(HISTORY_HTML).toContain("r.valueNote ? h('div', 'vnote', [r.valueNote])");
-    expect(HISTORY_HTML).toContain('입금일을 몰라');
+  it('행에는 평가금 대신 그날 입출금 상태만, 평가금은 목록 위 현재 평가금 한 곳', () => {
+    expect(HISTORY_HTML).not.toContain('val(approx(r.value, est)');
+    expect(HISTORY_HTML).toContain("r.flow && r.flowLabel");
+    expect(HISTORY_HTML).toContain("'현재 평가금 '");
+    expect(HISTORY_HTML).toContain("if (v.current)");
   });
 
   it('그래프 위 안내 상자는 코드는 남기고 숨긴다', () => {
@@ -46,7 +48,7 @@ describe('history-page', () => {
   it('주입 스크립트는 JSON 그대로 전달하고 true 로 끝난다', () => {
     const s = toHistoryScript({
       type: 'render',
-      view: { accounts: [], account: '', range: 'all', chart: null, chartNeed: 5, rows: [], total: 0, filled: false },
+      view: { accounts: [], account: '', range: 'all', chart: null, chartNeed: 5, rows: [], current: null, total: 0, filled: false },
       month: null,
       colors: {} as ReportColors,
     });
